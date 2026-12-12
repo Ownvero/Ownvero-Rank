@@ -1,0 +1,1105 @@
+{
+  "checks": [
+    {
+      "screen": "overview-1920-light",
+      "geometry": {
+        "viewport": 1920,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 204,
+      "violations": []
+    },
+    {
+      "screen": "research-1920-light",
+      "geometry": {
+        "viewport": 1920,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 208,
+      "violations": []
+    },
+    {
+      "screen": "visibility-1920-light",
+      "geometry": {
+        "viewport": 1920,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 263,
+      "violations": []
+    },
+    {
+      "screen": "website-1920-light",
+      "geometry": {
+        "viewport": 1920,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 120,
+      "violations": []
+    },
+    {
+      "screen": "opportunities-1920-light",
+      "geometry": {
+        "viewport": 1920,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 288,
+      "violations": []
+    },
+    {
+      "screen": "content-1920-light",
+      "geometry": {
+        "viewport": 1920,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 203,
+      "violations": []
+    },
+    {
+      "screen": "automation-1920-light",
+      "geometry": {
+        "viewport": 1920,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 147,
+      "violations": []
+    },
+    {
+      "screen": "reports-1920-light",
+      "geometry": {
+        "viewport": 1920,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 147,
+      "violations": []
+    },
+    {
+      "screen": "settings-1920-light",
+      "geometry": {
+        "viewport": 1920,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 188,
+      "violations": []
+    },
+    {
+      "screen": "onboarding-1920-light",
+      "geometry": {
+        "viewport": 1920,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 105,
+      "violations": []
+    },
+    {
+      "screen": "overview-1440-light",
+      "geometry": {
+        "viewport": 1440,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 177,
+      "violations": []
+    },
+    {
+      "screen": "research-1440-light",
+      "geometry": {
+        "viewport": 1440,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 173,
+      "violations": []
+    },
+    {
+      "screen": "visibility-1440-light",
+      "geometry": {
+        "viewport": 1440,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 181,
+      "violations": []
+    },
+    {
+      "screen": "website-1440-light",
+      "geometry": {
+        "viewport": 1440,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 100,
+      "violations": []
+    },
+    {
+      "screen": "opportunities-1440-light",
+      "geometry": {
+        "viewport": 1440,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 238,
+      "violations": []
+    },
+    {
+      "screen": "content-1440-light",
+      "geometry": {
+        "viewport": 1440,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 120,
+      "violations": []
+    },
+    {
+      "screen": "automation-1440-light",
+      "geometry": {
+        "viewport": 1440,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 160,
+      "violations": []
+    },
+    {
+      "screen": "reports-1440-light",
+      "geometry": {
+        "viewport": 1440,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 142,
+      "violations": []
+    },
+    {
+      "screen": "settings-1440-light",
+      "geometry": {
+        "viewport": 1440,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 162,
+      "violations": []
+    },
+    {
+      "screen": "onboarding-1440-light",
+      "geometry": {
+        "viewport": 1440,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 94,
+      "violations": []
+    },
+    {
+      "screen": "overview-1280-light",
+      "geometry": {
+        "viewport": 1280,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 164,
+      "violations": []
+    },
+    {
+      "screen": "research-1280-light",
+      "geometry": {
+        "viewport": 1280,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 192,
+      "violations": []
+    },
+    {
+      "screen": "visibility-1280-light",
+      "geometry": {
+        "viewport": 1280,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 179,
+      "violations": []
+    },
+    {
+      "screen": "website-1280-light",
+      "geometry": {
+        "viewport": 1280,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 82,
+      "violations": []
+    },
+    {
+      "screen": "opportunities-1280-light",
+      "geometry": {
+        "viewport": 1280,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 233,
+      "violations": []
+    },
+    {
+      "screen": "content-1280-light",
+      "geometry": {
+        "viewport": 1280,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 120,
+      "violations": []
+    },
+    {
+      "screen": "automation-1280-light",
+      "geometry": {
+        "viewport": 1280,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 133,
+      "violations": []
+    },
+    {
+      "screen": "reports-1280-light",
+      "geometry": {
+        "viewport": 1280,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 151,
+      "violations": []
+    },
+    {
+      "screen": "settings-1280-light",
+      "geometry": {
+        "viewport": 1280,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 164,
+      "violations": []
+    },
+    {
+      "screen": "onboarding-1280-light",
+      "geometry": {
+        "viewport": 1280,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 94,
+      "violations": []
+    },
+    {
+      "screen": "overview-768-light",
+      "geometry": {
+        "viewport": 768,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 150,
+      "violations": []
+    },
+    {
+      "screen": "research-768-light",
+      "geometry": {
+        "viewport": 768,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 153,
+      "violations": []
+    },
+    {
+      "screen": "visibility-768-light",
+      "geometry": {
+        "viewport": 768,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 167,
+      "violations": []
+    },
+    {
+      "screen": "website-768-light",
+      "geometry": {
+        "viewport": 768,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 92,
+      "violations": []
+    },
+    {
+      "screen": "opportunities-768-light",
+      "geometry": {
+        "viewport": 768,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 241,
+      "violations": []
+    },
+    {
+      "screen": "content-768-light",
+      "geometry": {
+        "viewport": 768,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 114,
+      "violations": []
+    },
+    {
+      "screen": "automation-768-light",
+      "geometry": {
+        "viewport": 768,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 146,
+      "violations": []
+    },
+    {
+      "screen": "reports-768-light",
+      "geometry": {
+        "viewport": 768,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 128,
+      "violations": []
+    },
+    {
+      "screen": "settings-768-light",
+      "geometry": {
+        "viewport": 768,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 157,
+      "violations": []
+    },
+    {
+      "screen": "onboarding-768-light",
+      "geometry": {
+        "viewport": 768,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 94,
+      "violations": []
+    },
+    {
+      "screen": "overview-390-light",
+      "geometry": {
+        "viewport": 390,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 136,
+      "violations": []
+    },
+    {
+      "screen": "research-390-light",
+      "geometry": {
+        "viewport": 390,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 180,
+      "violations": []
+    },
+    {
+      "screen": "visibility-390-light",
+      "geometry": {
+        "viewport": 390,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 204,
+      "violations": []
+    },
+    {
+      "screen": "website-390-light",
+      "geometry": {
+        "viewport": 390,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 88,
+      "violations": []
+    },
+    {
+      "screen": "opportunities-390-light",
+      "geometry": {
+        "viewport": 390,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 290,
+      "violations": []
+    },
+    {
+      "screen": "content-390-light",
+      "geometry": {
+        "viewport": 390,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 126,
+      "violations": []
+    },
+    {
+      "screen": "automation-390-light",
+      "geometry": {
+        "viewport": 390,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 206,
+      "violations": []
+    },
+    {
+      "screen": "reports-390-light",
+      "geometry": {
+        "viewport": 390,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 221,
+      "violations": []
+    },
+    {
+      "screen": "settings-390-light",
+      "geometry": {
+        "viewport": 390,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 179,
+      "violations": []
+    },
+    {
+      "screen": "onboarding-390-light",
+      "geometry": {
+        "viewport": 390,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 171,
+      "violations": []
+    },
+    {
+      "screen": "overview-1920-dark",
+      "geometry": {
+        "viewport": 1920,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 327,
+      "violations": []
+    },
+    {
+      "screen": "research-1920-dark",
+      "geometry": {
+        "viewport": 1920,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 264,
+      "violations": []
+    },
+    {
+      "screen": "visibility-1920-dark",
+      "geometry": {
+        "viewport": 1920,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 264,
+      "violations": []
+    },
+    {
+      "screen": "website-1920-dark",
+      "geometry": {
+        "viewport": 1920,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 99,
+      "violations": []
+    },
+    {
+      "screen": "opportunities-1920-dark",
+      "geometry": {
+        "viewport": 1920,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 311,
+      "violations": []
+    },
+    {
+      "screen": "content-1920-dark",
+      "geometry": {
+        "viewport": 1920,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 172,
+      "violations": []
+    },
+    {
+      "screen": "automation-1920-dark",
+      "geometry": {
+        "viewport": 1920,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 209,
+      "violations": []
+    },
+    {
+      "screen": "reports-1920-dark",
+      "geometry": {
+        "viewport": 1920,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 203,
+      "violations": []
+    },
+    {
+      "screen": "settings-1920-dark",
+      "geometry": {
+        "viewport": 1920,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 225,
+      "violations": []
+    },
+    {
+      "screen": "onboarding-1920-dark",
+      "geometry": {
+        "viewport": 1920,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 138,
+      "violations": []
+    },
+    {
+      "screen": "overview-1440-dark",
+      "geometry": {
+        "viewport": 1440,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 153,
+      "violations": []
+    },
+    {
+      "screen": "research-1440-dark",
+      "geometry": {
+        "viewport": 1440,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 180,
+      "violations": []
+    },
+    {
+      "screen": "visibility-1440-dark",
+      "geometry": {
+        "viewport": 1440,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 178,
+      "violations": []
+    },
+    {
+      "screen": "website-1440-dark",
+      "geometry": {
+        "viewport": 1440,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 98,
+      "violations": []
+    },
+    {
+      "screen": "opportunities-1440-dark",
+      "geometry": {
+        "viewport": 1440,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 245,
+      "violations": []
+    },
+    {
+      "screen": "content-1440-dark",
+      "geometry": {
+        "viewport": 1440,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 150,
+      "violations": []
+    },
+    {
+      "screen": "automation-1440-dark",
+      "geometry": {
+        "viewport": 1440,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 166,
+      "violations": []
+    },
+    {
+      "screen": "reports-1440-dark",
+      "geometry": {
+        "viewport": 1440,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 183,
+      "violations": []
+    },
+    {
+      "screen": "settings-1440-dark",
+      "geometry": {
+        "viewport": 1440,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 190,
+      "violations": []
+    },
+    {
+      "screen": "onboarding-1440-dark",
+      "geometry": {
+        "viewport": 1440,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 122,
+      "violations": []
+    },
+    {
+      "screen": "overview-1280-dark",
+      "geometry": {
+        "viewport": 1280,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 195,
+      "violations": []
+    },
+    {
+      "screen": "research-1280-dark",
+      "geometry": {
+        "viewport": 1280,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 248,
+      "violations": []
+    },
+    {
+      "screen": "visibility-1280-dark",
+      "geometry": {
+        "viewport": 1280,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 214,
+      "violations": []
+    },
+    {
+      "screen": "website-1280-dark",
+      "geometry": {
+        "viewport": 1280,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 86,
+      "violations": []
+    },
+    {
+      "screen": "opportunities-1280-dark",
+      "geometry": {
+        "viewport": 1280,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 272,
+      "violations": []
+    },
+    {
+      "screen": "content-1280-dark",
+      "geometry": {
+        "viewport": 1280,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 155,
+      "violations": []
+    },
+    {
+      "screen": "automation-1280-dark",
+      "geometry": {
+        "viewport": 1280,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 145,
+      "violations": []
+    },
+    {
+      "screen": "reports-1280-dark",
+      "geometry": {
+        "viewport": 1280,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 151,
+      "violations": []
+    },
+    {
+      "screen": "settings-1280-dark",
+      "geometry": {
+        "viewport": 1280,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 204,
+      "violations": []
+    },
+    {
+      "screen": "onboarding-1280-dark",
+      "geometry": {
+        "viewport": 1280,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 138,
+      "violations": []
+    },
+    {
+      "screen": "overview-768-dark",
+      "geometry": {
+        "viewport": 768,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 262,
+      "violations": []
+    },
+    {
+      "screen": "research-768-dark",
+      "geometry": {
+        "viewport": 768,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 244,
+      "violations": []
+    },
+    {
+      "screen": "visibility-768-dark",
+      "geometry": {
+        "viewport": 768,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 266,
+      "violations": []
+    },
+    {
+      "screen": "website-768-dark",
+      "geometry": {
+        "viewport": 768,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 144,
+      "violations": []
+    },
+    {
+      "screen": "opportunities-768-dark",
+      "geometry": {
+        "viewport": 768,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 313,
+      "violations": []
+    },
+    {
+      "screen": "content-768-dark",
+      "geometry": {
+        "viewport": 768,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 141,
+      "violations": []
+    },
+    {
+      "screen": "automation-768-dark",
+      "geometry": {
+        "viewport": 768,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 171,
+      "violations": []
+    },
+    {
+      "screen": "reports-768-dark",
+      "geometry": {
+        "viewport": 768,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 185,
+      "violations": []
+    },
+    {
+      "screen": "settings-768-dark",
+      "geometry": {
+        "viewport": 768,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 278,
+      "violations": []
+    },
+    {
+      "screen": "onboarding-768-dark",
+      "geometry": {
+        "viewport": 768,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 166,
+      "violations": []
+    },
+    {
+      "screen": "overview-390-dark",
+      "geometry": {
+        "viewport": 390,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 159,
+      "violations": []
+    },
+    {
+      "screen": "research-390-dark",
+      "geometry": {
+        "viewport": 390,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 272,
+      "violations": []
+    },
+    {
+      "screen": "visibility-390-dark",
+      "geometry": {
+        "viewport": 390,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 233,
+      "violations": []
+    },
+    {
+      "screen": "website-390-dark",
+      "geometry": {
+        "viewport": 390,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 114,
+      "violations": []
+    },
+    {
+      "screen": "opportunities-390-dark",
+      "geometry": {
+        "viewport": 390,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 371,
+      "violations": []
+    },
+    {
+      "screen": "content-390-dark",
+      "geometry": {
+        "viewport": 390,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 183,
+      "violations": []
+    },
+    {
+      "screen": "automation-390-dark",
+      "geometry": {
+        "viewport": 390,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 240,
+      "violations": []
+    },
+    {
+      "screen": "reports-390-dark",
+      "geometry": {
+        "viewport": 390,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 210,
+      "violations": []
+    },
+    {
+      "screen": "settings-390-dark",
+      "geometry": {
+        "viewport": 390,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 244,
+      "violations": []
+    },
+    {
+      "screen": "onboarding-390-dark",
+      "geometry": {
+        "viewport": 390,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 180,
+      "violations": []
+    }
+  ],
+  "errors": []
+}

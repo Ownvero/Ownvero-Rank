@@ -1,0 +1,193 @@
+$ pnpm typecheck && pnpm test && pnpm test:benchmarks && pnpm test:python
+$ pnpm -r --workspace-concurrency=2 typecheck
+packages/contracts typecheck$ tsc --noEmit -p tsconfig.json
+packages/contracts typecheck: Done
+packages/ai-visibility typecheck$ tsc --noEmit -p tsconfig.json
+apps/web typecheck$ tsc --noEmit
+packages/ai-visibility typecheck: Done
+packages/db typecheck$ tsc --noEmit -p tsconfig.json
+apps/web typecheck: Done
+packages/search-infra typecheck$ tsc --noEmit -p tsconfig.json
+packages/db typecheck: Done
+packages/jobs typecheck$ tsc --noEmit -p tsconfig.json
+packages/search-infra typecheck: Done
+packages/intelligence typecheck$ tsc --noEmit -p tsconfig.json
+packages/intelligence typecheck: Done
+packages/content-execution typecheck$ tsc --noEmit -p tsconfig.json
+packages/jobs typecheck: Done
+packages/content-execution typecheck: Done
+apps/mcp typecheck$ tsc --noEmit -p tsconfig.json
+apps/api typecheck$ tsc --noEmit -p tsconfig.json
+apps/mcp typecheck: Done
+apps/api typecheck: Done
+$ vitest run
+
+ RUN  v3.2.7 <checkout>
+
+ ❯ apps/api/src/publication-guard.test.ts (4 tests | 4 skipped) 13300ms
+   ↓ Version-bound external publication > refuses replacement evidence, another project, disabled or changed destinations, and unsigned legacy approvals
+   ↓ Version-bound external publication > commits one claim before dispatch and serializes edits, duplicate publication and rollback
+   ↓ Version-bound external publication > keeps ambiguous responses out of published state and prevents automatic retry
+   ↓ Version-bound external publication > rejects a stale rollback after a later revision and a modified rollback receipt
+ ❯ apps/api/src/api.test.ts (13 tests | 13 skipped) 13447ms
+   ↓ @signal/api integration & security > refuses to start without a strong master key
+   ↓ @signal/api integration & security > requires authentication and ignores client-supplied identity/role headers
+   ↓ @signal/api integration & security > enforces tenant isolation from memberships, CSRF on cookie writes, and server-side RBAC
+   ↓ @signal/api integration & security > issues tenant-bound API tokens capped by role, and revokes them
+   ↓ @signal/api integration & security > refuses restoring a backup into a different workspace
+   ↓ @signal/api integration & security > accepts only correctly signed, fresh OVELIO webhooks and deduplicates by externalRef
+   ↓ @signal/api integration & security > fails closed when production setup has no bootstrap token
+   ↓ @signal/api integration & security > never simulates silently, labels pasted answers as imported, and uses vault keys without double execution
+   ↓ @signal/api integration & security > refuses caller-supplied lift and learns only from measured experiments
+   ↓ @signal/api integration & security > previews recurring spend without writes and requires a provider before scheduling rank checks
+   ↓ @signal/api integration & security > runs scheduled work only through an authenticated, bounded cron tick
+   ↓ @signal/api integration & security > completes onboarding with confirmed facts, metric-free portfolios and capability-aware monitoring
+   ↓ @signal/api integration & security > executes complete onboarding -> audit -> loop -> approval -> publish -> rollback -> vault -> OVELIO workflow
+ ❯ apps/api/src/content-revisions.test.ts (3 tests | 3 skipped) 13456ms
+   ↓ Content revisions > serializes concurrent writes and keeps restore history across reload
+   ↓ Content revisions > keeps failed gates in draft and never autosaves over an approval
+   ↓ Content revisions > serializes approval decisions, validates the action and keeps approval separate from publication
+ ❯ apps/api/src/research-grid.test.ts (6 tests | 6 skipped) 13461ms
+   ↓ Research workbench > pages and sorts in PostgreSQL with literal filters, clamped pages and nulls last
+   ↓ Research workbench > exports all matching pages or selected IDs with safe CSV cells
+   ↓ Research workbench > authorises each request, isolates projects and audits atomic bulk changes
+   ↓ Research workbench > keeps recent search snapshots separate and reconciles domain and gap response fields
+   ↓ Research workbench > preserves historical rank, explicit currency and unknown demand through CSV import and re-import
+   ↓ Research workbench > keeps impressions distinct from demand and records CPC currency when explicitly stated
+ ❯ apps/api/src/crawl-jobs.test.ts (4 tests | 4 skipped) 13706ms
+   ↓ durable site crawl > authorises jobs and schedules, validates scope and budgets, strips untrusted fields and deduplicates
+   ↓ durable site crawl > stops after cancellation during a fetch, clears checkpoints and publishes no partial results
+   ↓ durable site crawl > recovers after loss of a lease, fences stale attempts and commits one 25-page result
+   ↓ durable site crawl > rolls back all crawl evidence if the final audit write fails, then retries from the checkpoint
+ ❯ apps/api/src/hardening.test.ts (6 tests | 6 skipped) 14351ms
+   ↓ @signal/api spending, security hardening, real workforce & commercial release gates > enforces atomic budget reservation, idempotency deduplication, and failure reservation release on paid DataForSEO routes
+   ↓ @signal/api spending, security hardening, real workforce & commercial release gates > rejects stale approvals (409 STALE_APPROVAL) when content version changes after approval submission
+   ↓ @signal/api spending, security hardening, real workforce & commercial release gates > executes real multi-step Workforce workflows producing persisted deliverables and enforces independent RBAC tool gates
+   ↓ @signal/api spending, security hardening, real workforce & commercial release gates > supports opportunity lifecycle PATCH, real binary PDF download, integration connection tests, secret revocation, and offline perpetual licensing
+   ↓ @signal/api spending, security hardening, real workforce & commercial release gates > rejects oversized CSV/log payloads and SSRF onboarding URLs cleanly
+   ↓ @signal/api spending, security hardening, real workforce & commercial release gates > verifies Ed25519 offline perpetual licenses, production PGlite guard, internal linking opportunities, connector CRUD, task retry, experiments, and confirmed tenant erasure
+ ✓ apps/api/src/outcomes.test.ts (5 tests) 14877ms
+   ✓ controlled outcomes > filters live evidence, rejects inconclusive learning, and atomically consumes a significant result once  14832ms
+ ✓ packages/search-infra/src/search-completion.test.ts (4 tests) 1304ms
+   ✓ @signal/search-infra completion adapters & multi-page crawler > multi-page crawler discovers sitemap URLs, flags robots AI blocks, detects orphan pages, skips unchanged hashes, and groups issues  1275ms
+ ↓ packages/db/src/migrations.pg.test.ts (1 test | 1 skipped)
+ ✓ packages/contracts/src/contracts.test.ts (4 tests) 21ms
+ ✓ packages/search-infra/src/crawl-policy.test.ts (8 tests) 224ms
+ ✓ packages/search-infra/src/safe-http.test.ts (3 tests) 333ms
+   ✓ safeFetch SSRF guard > blocks public-looking hostnames that resolve (or rebind) to private addresses at connect time  309ms
+ ✓ packages/content-execution/src/completion.test.ts (3 tests) 367ms
+   ✓ Slice 5: Connectors, Executable Workforce, Auto-Opportunities, Adaptive Benchmark & Reporting > auto-generates rich opportunities, benchmarks adaptive vs fixed strategies, and builds white-label reports  327ms
+ ✓ packages/search-infra/src/search-infra.test.ts (4 tests) 434ms
+ ✓ packages/intelligence/src/intelligence.test.ts (3 tests) 32ms
+ ✓ packages/content-execution/src/reporting.test.ts (3 tests) 266ms
+ ✓ packages/search-infra/src/site-discovery.test.ts (3 tests) 113ms
+ ✓ apps/api/src/portfolio.test.ts (1 test) 8205ms
+   ✓ period and source isolation > keeps adjacent windows disjoint and respects origin, tenant and conversion type  8202ms
+ ✓ packages/content-execution/src/content-execution.test.ts (2 tests) 42ms
+ ✓ packages/ai-visibility/src/ai-visibility.test.ts (5 tests) 28ms
+ ✓ packages/ai-visibility/src/provider-adapters.test.ts (9 tests) 43ms
+ ✓ apps/web/src/navigation.test.ts (1 test) 5ms
+ ✓ apps/api/src/completion.test.ts (5 tests) 10514ms
+   ✓ @signal/api completion endpoints > ingests AI crawler logs, manages prompts, and auto-generates evidence-backed opportunities  333ms
+   ✓ @signal/api completion endpoints > bumps content versions, creates connectors, executes specialist tasks, and enforces RBAC  498ms
+ ✓ packages/db/src/db.test.ts (2 tests) 11631ms
+   ✓ @signal/db > encrypts and decrypts secrets with AES-256-GCM and rejects tampering  634ms
+   ✓ @signal/db > enforces tenant isolation and verifies checksummed backup/restore roundtrip on real PostgreSQL (PGlite)  10994ms
+ ✓ packages/db/src/auth.test.ts (2 tests) 11917ms
+   ✓ @signal/db auth > bootstraps exactly one first owner and derives tenant/role from memberships only  8639ms
+   ✓ @signal/db auth > caps API tokens by live membership, honours revocation and protects the last owner  3275ms
+ ✓ packages/jobs/src/jobs.test.ts (6 tests | 1 skipped) 14853ms
+   ✓ @signal/jobs durable queue (PGlite) > deduplicates by idempotency key without re-reserving budget  7378ms
+   ✓ @signal/jobs durable queue (PGlite) > reserves budget atomically and settles actual cost exactly once  3656ms
+   ✓ @signal/jobs durable queue (PGlite) > recovers crashed leases, stops stale workers settling, and fails exhausted jobs releasing budget  1464ms
+   ✓ @signal/jobs durable queue (PGlite) > retries with backoff, then fails permanently; cancellation releases reservations  1038ms
+   ✓ @signal/jobs durable queue (PGlite) > enqueues each schedule slot exactly once across repeated ticks  1316ms
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  apps/api/src/api.test.ts > @signal/api integration & security
+Error: Hook timed out in 10000ms.
+If this is a long-running hook, pass a timeout value as the last argument or configure it globally with "hookTimeout".
+ ❯ apps/api/src/api.test.ts:33:3
+     31|   }
+     32|
+     33|   beforeAll(async () => {
+       |   ^
+     34|     dbHandle = await createTestDatabase();
+     35|     const seeded = await seedDemoWorkspace(dbHandle.db);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  apps/api/src/content-revisions.test.ts > Content revisions
+Error: Hook timed out in 10000ms.
+If this is a long-running hook, pass a timeout value as the last argument or configure it globally with "hookTimeout".
+ ❯ apps/api/src/content-revisions.test.ts:16:3
+     14|   const headers = () => ({ cookie, 'x-signal-tenant': DEMO_TENANT_ID, …
+     15|
+     16|   beforeAll(async () => {
+       |   ^
+     17|     handle = await createTestDatabase();
+     18|     const { db } = handle;
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  apps/api/src/crawl-jobs.test.ts > durable site crawl
+Error: Hook timed out in 10000ms.
+If this is a long-running hook, pass a timeout value as the last argument or configure it globally with "hookTimeout".
+ ❯ apps/api/src/crawl-jobs.test.ts:57:3
+     55|   const results = () => handle.db.select().from(crawlRuns).where(eq(cr…
+     56|
+     57|   beforeAll(async () => {
+       |   ^
+     58|     handle = await createTestDatabase();
+     59|     queue = new DurableJobQueue(handle.db);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  apps/api/src/hardening.test.ts > @signal/api spending, security hardening, real workforce & commercial release gates
+Error: Hook timed out in 10000ms.
+If this is a long-running hook, pass a timeout value as the last argument or configure it globally with "hookTimeout".
+ ❯ apps/api/src/hardening.test.ts:89:3
+     87|   };
+     88|
+     89|   beforeAll(async () => {
+       |   ^
+     90|     dbHandle = await createTestDatabase();
+     91|     const seeded = await seedDemoWorkspace(dbHandle.db);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+ FAIL  apps/api/src/publication-guard.test.ts > Version-bound external publication
+Error: Hook timed out in 10000ms.
+If this is a long-running hook, pass a timeout value as the last argument or configure it globally with "hookTimeout".
+ ❯ apps/api/src/publication-guard.test.ts:22:3
+     20|   const patch = (url: string, payload: Record<string, unknown>) => req…
+     21|   const ok = () => new Response('{}', { headers: { 'x-request-id': 'lo…
+     22|   beforeAll(async () => {
+       |   ^
+     23|     handle = await createTestDatabase();
+     24|     const { db } = handle;
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+
+ FAIL  apps/api/src/research-grid.test.ts > Research workbench
+Error: Hook timed out in 10000ms.
+If this is a long-running hook, pass a timeout value as the last argument or configure it globally with "hookTimeout".
+ ❯ apps/api/src/research-grid.test.ts:24:3
+     22|   });
+     23|
+     24|   beforeAll(async () => {
+       |   ^
+     25|     handle = await createTestDatabase();
+     26|     const { db } = handle;
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
+
+
+ Test Files  6 failed | 19 passed | 1 skipped (26)
+      Tests  72 passed | 38 skipped (110)
+   Start at  01:04:27
+   Duration  35.43s (transform 2.52s, setup 0ms, collect 41.32s, tests 156.93s, environment 6ms, prepare 8.29s)
+
+[ELIFECYCLE] Test failed. See above for more details.
+[ELIFECYCLE] Command failed with exit code 1.

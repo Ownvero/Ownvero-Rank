@@ -1,0 +1,12 @@
+PASS portfolio, Back and priority drawer
+PASS command palette and filter
+PASS saved columns and keyword evidence survive navigation
+PASS selected and filtered CSV contents and cluster update
+PASS queue and cancel before worker execution
+PASS audit inspection
+PASS missing provider rejected by authenticated API
+PASS navigation guard, autosave, diff and non-destructive restore
+PASS notifications, local v4 approval, no outbound publication and replay rejected
+PASS create weekly HTML schedule, pause and confirm removal
+PASS mobile approval history and dark preference after reload
+{"checks": 11, "errors": []}

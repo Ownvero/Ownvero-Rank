@@ -1,8 +1,8 @@
-# SIGNAL V1.0 — Search Intelligence Platform
+# SIGNAL V2 · Search intelligence
 
-Commercial, self-hostable and cloud-deployable SEO, GEO, AEO, and AI Search Visibility platform combining multi-page technical auditing, grounded multi-engine AI visibility measurement, a proprietary Search Knowledge Graph, pre-spend retrieval simulation, controlled versioned adaptive optimisation, executable AI workforce specialists, white-label binary PDF reporting, and OVELIO revenue attribution.
+**Draft integration branch.** See the [execution ledger](docs/v2/LEDGER.md), [requirement coverage](docs/v2/COVERAGE.md), [architecture and upgrade guide](docs/v2/ARCHITECTURE.md) and [security findings](docs/v2/security_best_practices_report.md) before deploying or enabling external writes. The prior release notes describe V1. Commercial approval is outstanding.
 
-Built in TypeScript + React 19 + Meta Astryx (Stone theme) + Fastify + PostgreSQL.
+SIGNAL connects site audits, search terms, AI answers and conversion events with evidence, owner assignments and reviewed editorial work. The self-hosted stack uses React 19 with SIGNAL light and dark themes built on Astryx, Fastify, PostgreSQL and a durable worker. Provider-backed operations are optional.
 
 ## Quick Start (Local Development)
 
@@ -12,7 +12,7 @@ pnpm install
 SIGNAL_SEED_DEMO=true pnpm dev
 ```
 
-- **Web App (9-Section Astryx Stone UI)**: `http://localhost:5173`
+- **Web App (SIGNAL workspace)**: `http://localhost:5173`
 - **Fastify REST API**: `http://localhost:4000` (uses embedded PGlite at `.signal-data/pglite` in development; requires PostgreSQL `DATABASE_URL` in production)
 - **MCP Server**: `SIGNAL_API_TOKEN=<token> pnpm dev:mcp`
 

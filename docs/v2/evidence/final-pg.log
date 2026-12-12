@@ -1,0 +1,21 @@
+$ SIGNAL_TEST_PG_ADMIN_URL=${SIGNAL_TEST_PG_ADMIN_URL:-postgres://signal@localhost:5544/postgres} vitest run packages/jobs packages/db
+
+ RUN  v3.2.7 <checkout>
+
+ ✓ packages/db/src/db.test.ts (2 tests) 2790ms
+   ✓ @signal/db > enforces tenant isolation and verifies checksummed backup/restore roundtrip on real PostgreSQL (PGlite)  2646ms
+ ✓ packages/db/src/auth.test.ts (2 tests) 2972ms
+   ✓ @signal/db auth > bootstraps exactly one first owner and derives tenant/role from memberships only  1983ms
+   ✓ @signal/db auth > caps API tokens by live membership, honours revocation and protects the last owner  988ms
+ ✓ packages/jobs/src/jobs.test.ts (6 tests) 6512ms
+   ✓ @signal/jobs durable queue (PostgreSQL) > deduplicates by idempotency key without re-reserving budget  4676ms
+   ✓ @signal/jobs durable queue (PostgreSQL) > recovers crashed leases, stops stale workers settling, and fails exhausted jobs releasing budget  329ms
+   ✓ @signal/jobs durable queue (PostgreSQL) > retries with backoff, then fails permanently; cancellation releases reservations  384ms
+   ✓ @signal/jobs durable queue (PostgreSQL) > enqueues each schedule slot exactly once across repeated ticks  361ms
+   ✓ @signal/jobs durable queue (PostgreSQL) > never overspends or double-claims under real concurrency  464ms
+ ✓ packages/db/src/migrations.pg.test.ts (1 test) 204ms
+
+ Test Files  4 passed (4)
+      Tests  11 passed (11)
+   Start at  01:09:04
+   Duration  10.17s (transform 317ms, setup 0ms, collect 3.39s, tests 12.48s, environment 0ms, prepare 409ms)

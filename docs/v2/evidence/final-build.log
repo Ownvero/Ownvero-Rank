@@ -1,0 +1,40 @@
+$ pnpm -r --workspace-concurrency=2 build
+packages/contracts build$ tsc -p tsconfig.json
+packages/contracts build: Done
+apps/web build$ tsc --noEmit && vite build
+packages/ai-visibility build$ tsc -p tsconfig.json
+packages/ai-visibility build: Done
+packages/db build$ tsc -p tsconfig.json
+apps/web build: vite v6.4.6 building for production...
+apps/web build: transforming...
+packages/db build: Done
+packages/search-infra build$ tsc -p tsconfig.json
+packages/search-infra build: Done
+packages/jobs build$ tsc -p tsconfig.json
+apps/web build: ✓ 2909 modules transformed.
+apps/web build: rendering chunks...
+packages/jobs build: Done
+packages/intelligence build$ tsc -p tsconfig.json
+apps/web build: computing gzip size...
+apps/web build: dist/index.html                                        0.87 kB │ gzip:   0.52 kB
+apps/web build:
+apps/web build: (!) Some chunks are larger than 500 kB after minification. Consider:
+apps/web build: - Using dynamic import() to code-split the application
+apps/web build: - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+apps/web build: - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+apps/web build: dist/assets/index-DOiQcCRv.css                       315.72 kB │ gzip:  50.69 kB
+apps/web build: dist/assets/MenuBottomSheet-J_KdslDk.js                0.69 kB │ gzip:   0.43 kB
+apps/web build: dist/assets/resolveSnapPoint-DDmw8-NE.js               1.11 kB │ gzip:   0.64 kB
+apps/web build: dist/assets/MenuBottomSheetActionList-Bnxcqpji.js      2.16 kB │ gzip:   1.17 kB
+apps/web build: dist/assets/SwipeActionsLayer-DJcebhbS.js             24.10 kB │ gzip:   9.38 kB
+apps/web build: dist/assets/BottomSheet-Cbj5R85E.js                   57.35 kB │ gzip:  19.88 kB
+apps/web build: dist/assets/index-Cm4Daydq.js                      1,815.39 kB │ gzip: 559.17 kB
+apps/web build: ✓ built in 13.77s
+apps/web build: Done
+packages/intelligence build: Done
+packages/content-execution build$ tsc -p tsconfig.json
+packages/content-execution build: Done
+apps/api build$ tsc -p tsconfig.json
+apps/mcp build$ tsc -p tsconfig.json
+apps/mcp build: Done
+apps/api build: Done

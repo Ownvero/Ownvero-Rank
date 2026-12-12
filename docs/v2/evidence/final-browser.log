@@ -1,0 +1,58 @@
+{
+  "checks": [
+    {
+      "check": "01_overview_loaded",
+      "passed": true
+    },
+    {
+      "check": "02_research_keyword_and_url_reload_persistence",
+      "passed": true,
+      "url": "http://127.0.0.1:4197/?section=research&tenant=tenant_demo&range=30d&project=proj_demo_drainage"
+    },
+    {
+      "check": "03_visibility_loaded",
+      "passed": true
+    },
+    {
+      "check": "04_website_crawler_logs_persisted",
+      "passed": true
+    },
+    {
+      "check": "05_opportunities_generated_and_assigned",
+      "passed": true
+    },
+    {
+      "check": "06_content_grounded_brief_and_preview",
+      "passed": true
+    },
+    {
+      "check": "07_automation_real_deliverables_and_benchmark_label",
+      "passed": true
+    },
+    {
+      "check": "08_reports_binary_pdf_verified",
+      "passed": true,
+      "pdfBytes": 5329
+    },
+    {
+      "check": "09_settings_integration_test_and_license",
+      "passed": true
+    },
+    {
+      "check": "10_dark_mode_signal_theme",
+      "passed": true
+    },
+    {
+      "check": "11_tablet_layout_verified",
+      "passed": true
+    },
+    {
+      "check": "12_mobile_layout_verified",
+      "passed": true
+    }
+  ],
+  "allChecksPassed": true,
+  "consoleErrors": [],
+  "pageErrors": [],
+  "screenshotsDir": "../after"
+}

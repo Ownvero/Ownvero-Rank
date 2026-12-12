@@ -35,3 +35,54 @@ GET /api/portfolio accepts range and optional source with server-enforced tenant
 ## Interface milestone
 
 [Shell](../../apps/web/src/App.tsx) and [routing](../../apps/web/src/navigation.ts) restore membership-checked tenant, project, route, time window, tabs, query and evidence drawers. [Overview](../../apps/web/src/views/Overview.tsx) separates conversion value from enquiries, and no data from zero. [Keyword grid](../../apps/web/src/components/ResearchGrid.tsx) provides bulk operations and exports. [Editor](../../apps/web/src/views/OpportunitiesAndContentViews.tsx) stores up to five earlier drafts within a 512 KiB history cap and uses guarded draft-only autosave. [Revision tests](../../apps/api/src/content-revisions.test.ts) cover concurrent saves and approval status. The saved view record is scoped to the signed-in user and workspace.
+
+## Integration checkpoint · 12 December 2026
+
+[Draft PR 3](https://github.com/Ownvero/Seo-Signal/pull/3) targets main from `feat/signal-v2-workbench`. The [requirement ledger](COVERAGE.md) maps all 15 sections to implementation, test paths and remaining work. Start with the [security review](security_best_practices_report.md) and [operator guide](ARCHITECTURE.md) before enabling writes or migrating an installation.
+
+| Area | Evidence and decision |
+| --- | --- |
+| Approval and publication | `0cebd14` serialises [local decisions](../../apps/api/src/app.ts). `7e4b2e0` binds the exact evidence, connector, project and revision, claims the operation before dispatch and verifies rollback metadata. [Publication fixtures](../../apps/api/src/publication-guard.test.ts) check concurrent decisions and uncertain results. Resubmit legacy unsigned approvals. Reconcile ambiguous receipts manually. |
+| Schedules | `5bf5a92` fixes creation and display fields and adds validated rank and report schedules. [API tests](../../apps/api/src/api.test.ts) prove a cost preview creates no schedule and an authenticated tick generates downloadable HTML. [Browser](../../scripts/v2_browser_check.py) checks creation, pause and confirmed removal. No mail delivery. |
+| Reports and imports | [Tests](../../packages/content-execution/src/reporting.test.ts) cover text cell safety, source filtering, conversions, latest readiness and missing values. New automated and manual executive reports share a calculation. Existing archives and the legacy overview API retain older semantics. V1 word-range metadata remains for compatibility. Future briefs omit the fixed summary length from required sections. |
+| Metered operations | The [guard](../../apps/api/src/metered-execution.ts) rejects collisions across projects, operations and parameters. A [regression test](../../apps/api/src/hardening.test.ts) reuses a key without causing another provider request. Keys and tariff estimates do not establish live provider access or a hard cap on invoices. |
+
+### Verification record
+
+The code and test checkpoint is `0c5f78b`. The Chrome captures used `5bf5a92` plus the updated journey scripts. The only subsequent product edit changes one checklist instruction for newly generated briefs. Historical briefs retain their original text. Local execution used Node 22.23.4, pnpm 12.21.0, PostgreSQL 17.3, Python 3.13, Playwright 1.66.0 and system Chrome 158.0.8127.108 on an Apple M2 with 8 GiB memory. Logs omit local home and checkout paths.
+
+| Gate | Status | Result |
+| --- | --- | --- |
+| [Frozen installation](evidence/frozen2.log), [production build](evidence/final-build.log), [Vercel output](evidence/final-vercel.log) | LIVE VERIFIED | Build Output API v3 applied migrations 0001–0007 to an empty local database. The web entry chunk is about 1.82 MB minified, 559 kB gzip, above Vite’s warning threshold. No hosted deployment. |
+| [pnpm check](evidence/final-check.log) | LIVE VERIFIED | All workspaces typechecked. 108 Vitest cases passed, two PostgreSQL-only cases skipped here, three Python cases passed. [A parallel run](evidence/parallel-check.log) timed out starting six PGlite suites during a build. Capped workers at three and allowed 30 seconds for setup. Reran the entire gate successfully. |
+| [Measured algorithm suite](evidence/deterministic.md) | SIMULATED | All targets passed on labelled fixtures, held-out samples and a synthetic reward model. Results are specific to those cases. |
+| [pnpm test:pg](evidence/final-pg.log) and [pnpm test:pg:api](evidence/final-pg-api.log) | LIVE VERIFIED | 11 jobs and database cases, including the two PostgreSQL-only cases. Nine API suites passed 47 tests with disposable server databases. Some pure and embedded cases overlap the default run. Do not sum these totals. |
+| [Upgrade](evidence/final-upgrade.log) and [full backup and restore](evidence/final-restore.log) | LIVE VERIFIED | A V1 clone advanced from five to seven migrations. A second run applied none. All 54 data rows in 28 tables were unchanged. The packaged shell scripts separately dumped and restored the exercised demo to an empty database. Checksum passed, 74 rows across 29 tables including migration history matched. Each comparison used a SHA-256 digest of sorted JSON rows per table. No production records or vault secrets were present. |
+| [Baseline journeys on V2](evidence/final-browser.log) and [additional journeys](evidence/final-v2-browser.log) | LIVE VERIFIED | 12 and 11 checks passed on a standalone demo with zero reported browser errors. These include navigation, CSV contents, binary PDF, saved views, audit inspection, queue cancellation, approvals, restoration, scheduling and a missing-key API response. No worker ran during the cancellation journey. Queue recovery was tested separately. |
+| [Visual and accessibility scan](evidence/checks.json) and [Astryx Doctor](evidence/final-doctor.log) | LIVE VERIFIED | 100 initial route states across ten sections, five widths and two themes. No wrong themes, detected page overflow, exposed controls outside the viewport, console errors or axe violations. Doctor passed 27 checks with zero warnings or failures. |
+| [Scale tests](PERFORMANCE.md) | LIVE VERIFIED | Real timings with synthetic data. A 100,000-URL audit inventory, 100,000 current keywords and 1,000,000 rank snapshots. Keyword history p95 dropped from 223.80 to 2.55 ms after migration 0007. Filtered grid p95 was 27.11 ms. Storage and insertion costs increased. |
+| [Docker production images and service startup](https://github.com/Ownvero/Seo-Signal/actions/runs/48910286813) | LIVE VERIFIED | GitHub Actions at `5bf5a92` built runtime and web targets, started isolated Compose services, checked proxied API and web health and confirmed the worker startup message. [Local Docker](evidence/docker.log) was unavailable. No images were published. Check the PR for CI on subsequent commits. |
+| Provider observations, external CMS and rollback, signed events | CONTRACT VERIFIED | Local fixtures exercise the adapter and connector boundaries. No paid observations, real third-party writes, client mail, or production secrets. |
+| Accessibility conformance, security and feature completeness | PARTIAL | [Coverage](COVERAGE.md) and [security](security_best_practices_report.md) track open work. The scans exclude most nested states, screen-reader use, zoom and cross-browser interactions. |
+| External datasets, public launch and commercial distribution | BLOCKED | Require verified rights, live account testing, credential destination controls, reliable recovery and release review. |
+
+### Visual review
+
+The [V1 overview](evidence/before.png) and [V2 overview](evidence/overview-1440-light.png) show fictional data. Screenshots after actions have extra tasks and saved records. Screen comparisons demonstrate layout and state, never commercial improvement. During review, the research grid, breakpoint-specific tab selector, mobile metric strip, theme controls and owner labels were adjusted. The final overview was inspected at each size. Additional desktop and phone views were sampled. The [scan](../../scripts/visual-check.py) covers all initial section states with axe-core 4.11.1 using WCAG A and AA tags. The run took a median 175 ms per axe scan and p95 288 ms. Scrollable data regions are intentional. The downloadable evidence pack also contains complete, unscaled captures of all 100 states.
+
+| Width | Light | Dark |
+| --- | --- | --- |
+| 1920 | [Desktop](evidence/overview-1920-light.png) | [Desktop](evidence/overview-1920-dark.png) |
+| 1440 | [Workspace](evidence/overview-1440-light.png) | [Workspace](evidence/overview-1440-dark.png) |
+| 1280 | [Laptop](evidence/overview-1280-light.png) | [Laptop](evidence/overview-1280-dark.png) |
+| 768 | [Tablet](evidence/overview-768-light.png) | [Tablet](evidence/overview-768-dark.png) |
+| 390 | [Phone](evidence/overview-390-light.png) | [Phone](evidence/overview-390-dark.png) |
+
+Additional journeys show [portfolio](evidence/13_portfolio.png), [research](evidence/research-1440-light.png), [phone research](evidence/research-390-dark.png), [keyword evidence](evidence/14_keyword.png) and [revision comparison](evidence/15_revisions.png).
+
+### Resume without repeating discovery
+
+1. Check out `feat/signal-v2-workbench`, inspect PR 3 and compare `git log origin/main..HEAD` with the checkpoints. The pinned dependency graph no longer requires the Stone theme. The product version number stays unchanged pending release.
+2. Reconcile the open high-priority findings in the [security review](security_best_practices_report.md). Keep publication disabled in production until egress, credential binding, reconciled receipts and client permissions are verified. Review the legacy destructive endpoints and tenant-level restore separately from the verified PostgreSQL shell scripts.
+3. Use [coverage stages A–F](COVERAGE.md#resume-order) for downstream work. Extend source-consistent reporting and analytics, the editor, worker containment and specialist coverage before expanding licensed observations. Validate on representative infrastructure with genuine supplier permissions.
+4. Follow the [operator checks](ARCHITECTURE.md#verification-checklist) and record evidence for the exact candidate. Keep this PR in draft until security, access, accessibility and product scope are reviewed.

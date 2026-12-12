@@ -70,7 +70,7 @@ apps/web build: dist/assets/SwipeActionsLayer-CRl6sV80.js                       
 apps/web build: dist/assets/BottomSheet-CXpJR_rU.js                                57.47 kB │ gzip:  19.94 kB
 apps/web build: dist/assets/index-TsNTx91a.js                                   1,759.20 kB │ gzip: 536.55 kB
 apps/web build: ✓ built in 10.18s
-apps/web build: 
+apps/web build:
 apps/web build: (!) Some chunks are larger than 500 kB after minification. Consider:
 apps/web build: - Using dynamic import() to code-split the application
 apps/web build: - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks

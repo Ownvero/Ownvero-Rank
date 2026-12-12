@@ -19,4 +19,3 @@ $ SIGNAL_TEST_PG_ADMIN_URL=${SIGNAL_TEST_PG_ADMIN_URL:-postgres://signal@localho
       Tests  11 passed (11)
    Start at  00:29:51
    Duration  5.63s (transform 276ms, setup 0ms, collect 4.06s, tests 10.94s, environment 1ms, prepare 612ms)
-
