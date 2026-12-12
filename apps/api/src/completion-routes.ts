@@ -976,59 +976,100 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
     const project = await getScopedProject(req.tenantCtx.tenantId, projectId);
     if (!project) return reply.code(404).send({ error: 'Project not found' });
 
-    const [doc] = await db
-      .select()
-      .from(contentDocuments)
-      .where(and(eq(contentDocuments.id, documentId), eq(contentDocuments.projectId, projectId), eq(contentDocuments.tenantId, req.tenantCtx.tenantId)));
-    if (!doc) return reply.code(404).send({ error: 'Document not found' });
-
-    const body = req.body as { title?: string; bodyMarkdown?: string; sourceEvidenceText?: string; submitForApproval?: boolean; connectorId?: string };
-    const nextBody = body.bodyMarkdown ?? doc.bodyMarkdown;
-    const factualGate = evaluateFactualFidelity({
-      candidateText: nextBody,
-      sourceEvidenceText: body.sourceEvidenceText?.trim() || '',
-      brandName: project.name,
-    });
-    const nextVersion = doc.version + 1;
-
-    const [updated] = await db
-      .update(contentDocuments)
-      .set({
-        title: body.title ?? doc.title,
-        previousBodyMarkdown: doc.bodyMarkdown,
-        bodyMarkdown: nextBody,
-        version: nextVersion,
-        factualGateReport: factualGate as unknown as Record<string, unknown>,
-        status: body.submitForApproval && factualGate.passed ? 'pending_approval' : 'draft',
-        updatedAt: new Date(),
-      })
-      .where(eq(contentDocuments.id, documentId))
-      .returning();
-
-    let approval = null;
-    if (body.submitForApproval && factualGate.passed) {
-      const [createdAppr] = await db
-        .insert(approvals)
-        .values({
-          id: `appr_${crypto.randomUUID().replace(/-/g, '').slice(0, 10)}`,
-          tenantId: req.tenantCtx.tenantId,
-          projectId,
-          entityType: 'content_publish',
-          entityId: documentId,
-          title: `Publish "${updated!.title}" (v${nextVersion})`,
-          summary: `Version-bound publish approval for v${nextVersion}. Factual Fidelity Gate: ${factualGate.score}/100.`,
-          beforeSnapshot: { version: doc.version, bodyMarkdown: doc.bodyMarkdown },
-          afterSnapshot: { version: nextVersion, bodyMarkdown: nextBody, sourceEvidenceText: body.sourceEvidenceText ?? '' },
-          contentVersion: nextVersion,
-          connectorId: body.connectorId ?? null,
-          status: 'pending_approval',
-          requestedBy: `user:${req.tenantCtx.userId}`,
-        })
-        .returning();
-      approval = createdAppr ?? null;
+    const body = req.body as {
+      title?: string; bodyMarkdown?: string; sourceEvidenceText?: string; submitForApproval?: boolean;
+      connectorId?: string; expectedVersion?: number; expectedStatus?: string; autosave?: boolean;
+    };
+    if (!body || typeof body !== 'object' || Array.isArray(body) ||
+      [body.title, body.bodyMarkdown, body.connectorId, body.expectedStatus].some(
+        value => value !== undefined && (typeof value !== 'string' || !value.trim())) ||
+      (body.sourceEvidenceText !== undefined && typeof body.sourceEvidenceText !== 'string') ||
+      [body.autosave, body.submitForApproval].some(value => value !== undefined && typeof value !== 'boolean') ||
+      (body.expectedVersion !== undefined && (!Number.isSafeInteger(body.expectedVersion) || body.expectedVersion < 1)) ||
+      (body.autosave && (!body.expectedVersion || body.submitForApproval || body.connectorId || !body.bodyMarkdown))) {
+      return reply.code(400).send({ error: 'Invalid revision fields or missing autosave version' });
     }
+    const { computeLineDiff } = await import('@signal/content-execution');
+    const scope = and(eq(contentDocuments.id, documentId), eq(contentDocuments.projectId, projectId),
+      eq(contentDocuments.tenantId, req.tenantCtx.tenantId));
+    const result = await db.transaction(async (tx) => {
+      const [doc] = await tx.select().from(contentDocuments).where(scope).for('update');
+      if (!doc) return { code: 404, error: 'Document not found' };
+      if ((body.expectedVersion !== undefined && doc.version !== body.expectedVersion) ||
+        (body.expectedStatus !== undefined && doc.status !== body.expectedStatus) ||
+        (body.autosave && doc.status !== 'draft')) {
+        return { code: 409, error: 'The document has changed. Reload the latest revision before saving.' };
+      }
+      if (body.submitForApproval && body.expectedVersion !== undefined &&
+        (!body.sourceEvidenceText?.trim() || body.sourceEvidenceText.trim() === (body.bodyMarkdown ?? doc.bodyMarkdown).trim())) {
+        return { code: 400, error: 'Supply separate source evidence before requesting approval.' };
+      }
+      if (body.submitForApproval && body.connectorId) {
+        const [connector] = await tx.select({ id: publishConnectors.id }).from(publishConnectors)
+          .where(and(eq(publishConnectors.id, body.connectorId), eq(publishConnectors.enabled, true),
+            eq(publishConnectors.projectId, projectId), eq(publishConnectors.tenantId, req.tenantCtx.tenantId)));
+        if (!connector) return { code: 400, error: 'Choose an enabled connector for this project' };
+      }
+      // Bound additional history per brief. The existing previousBodyMarkdown still covers oversized drafts.
+      const prior = doc.briefJson?.revisionHistory;
+      const revisionHistory = [
+        { version: doc.version, title: doc.title, bodyMarkdown: doc.bodyMarkdown, updatedAt: doc.updatedAt },
+        ...(Array.isArray(prior) ? prior.slice(0, 4) : []),
+      ];
+      while (revisionHistory.length && Buffer.byteLength(JSON.stringify(revisionHistory)) > 512 * 1024) {
+        revisionHistory.pop();
+      }
+      const nextBody = body.bodyMarkdown ?? doc.bodyMarkdown;
+      const factualGate = evaluateFactualFidelity({
+        candidateText: nextBody,
+        sourceEvidenceText: body.sourceEvidenceText?.trim() || '',
+        brandName: project.name,
+      });
+      const nextVersion = doc.version + 1;
 
-    return { document: updated, factualGate, approval };
+      const [updated] = await tx
+        .update(contentDocuments)
+        .set({
+          title: body.title ?? doc.title,
+          previousBodyMarkdown: doc.bodyMarkdown,
+          briefJson: { ...doc.briefJson, revisionHistory },
+          bodyMarkdown: nextBody,
+          version: nextVersion,
+          factualGateReport: factualGate as unknown as Record<string, unknown>,
+          status: body.submitForApproval && factualGate.passed ? 'pending_approval' : 'draft',
+          updatedAt: new Date(),
+        })
+        .where(scope)
+        .returning();
+
+      let approval = null;
+      if (body.submitForApproval && factualGate.passed) {
+        const [createdAppr] = await tx
+          .insert(approvals)
+          .values({
+            id: `appr_${crypto.randomUUID().replace(/-/g, '').slice(0, 10)}`,
+            tenantId: req.tenantCtx.tenantId,
+            projectId,
+            entityType: 'content_publish',
+            entityId: documentId,
+            title: `Publish "${updated!.title}" (v${nextVersion})`,
+            summary: `Version-bound publish approval for v${nextVersion}. Factual Fidelity Gate: ${factualGate.score}/100.`,
+            beforeSnapshot: { version: doc.version, bodyMarkdown: doc.bodyMarkdown },
+            afterSnapshot: { version: nextVersion, bodyMarkdown: nextBody, sourceEvidenceText: body.sourceEvidenceText ?? '' },
+            contentVersion: nextVersion,
+            connectorId: body.connectorId ?? null,
+            status: 'pending_approval',
+            requestedBy: `user:${req.tenantCtx.userId}`,
+          })
+          .returning();
+        if (!createdAppr) throw new Error('Approval was not created');
+        approval = createdAppr;
+      }
+
+      return { document: { ...updated, diff: computeLineDiff(doc.bodyMarkdown, nextBody) }, factualGate, approval };
+    });
+    if ('code' in result) return reply.code(result.code!).send({ error: result.error });
+    return result;
   });
 
   // 9. Publishing Connectors (WordPress, GitHub PR, Authenticated Webhook) & Version-Bound External Execution

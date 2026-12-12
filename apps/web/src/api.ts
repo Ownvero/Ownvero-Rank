@@ -619,7 +619,7 @@ export const signalApi = {
   updateContent: (
     projectId: string,
     documentId: string,
-    payload: { title?: string; bodyMarkdown: string; sourceEvidenceText: string; submitForApproval?: boolean; connectorId?: string },
+    payload: { title?: string; bodyMarkdown: string; sourceEvidenceText: string; submitForApproval?: boolean; connectorId?: string; expectedVersion: number; expectedStatus: string; autosave?: boolean },
   ) => apiFetch(`/api/projects/${projectId}/content/${documentId}`, { method: 'PATCH', body: JSON.stringify(payload) }),
   createConnector: (projectId: string, payload: { kind: 'wordpress' | 'github_pr' | 'webhook'; name: string; config: Record<string, unknown> }) =>
     apiFetch<{ connector: PublishConnectorRecord }>(`/api/projects/${projectId}/connectors`, { method: 'POST', body: JSON.stringify(payload) }),
