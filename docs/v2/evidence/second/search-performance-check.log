@@ -1,0 +1,12 @@
+PASS empty project and downloadable schema
+PASS 42 daily rows, adjacent periods, trend and idempotent reimport
+search-performance axe []
+search-performance-tablet axe []
+PASS declines, weighted CTR and recurring page overlap
+search-evidence axe []
+PASS query evidence, split landing pages and prior-period rows
+search-performance-mobile axe []
+search-filter-mobile axe []
+search-evidence-mobile axe []
+PASS saved URL filters, mobile dark mode and reverse page-to-query evidence
+{"checks": 5, "errors": []}

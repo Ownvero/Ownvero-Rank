@@ -2,7 +2,19 @@
 
 12 December 2026 · [Measured API revision](https://github.com/Ownvero/Seo-Signal/blob/5fe0280d3f65d76e0fbbaa605e761ed00f50a78e/apps/api/src/page-intelligence.ts) · [Benchmark script](../../scripts/benchmark-pages.ts)
 
-The default 25-row page took **812 ms at the median** and **1.17 s at p95**. A single evidence drawer still took **421 ms at the median**. These are local API times with synthetic records. For large installations, profile the per-source joins and URL hash lookups before setting a latency target.
+## Indexed run
+
+On the same machine, the median detail request fell from **421.29 ms to 33.74 ms** after migration 0009. This is a 92% reduction on the single-client synthetic fixture. The 25-row default list still takes more than half a second. The two runs were sequential and shared host load can vary. The larger list timing difference should be treated cautiously.
+
+| Authenticated read | Median ms | p95 ms | Max ms | Largest response in bytes |
+| --- | ---: | ---: | ---: | ---: |
+| First page, default attention order | 588.12 | 659.67 | 738.33 | 10,221 |
+| Declining pages, sorted by clicks, page 90 | 500.99 | 637.88 | 670.52 | 10,198 |
+| One URL with all evidence types, 20 distinct keys | 33.74 | 38.84 | 40.62 | 1,305 |
+
+The five URL key indexes increased the fixture's storage from 147.70 MiB to 203.92 MiB. Fixture load and commit took 9.81 s. Node RSS rose from 134.89 to 170.44 MiB. The request path continues to read citation JSON and group records across sources. Both runs used the same script and URL sequence. [Indexed raw measurements](evidence/second/pages-indexed.json) · [Original raw measurements](evidence/second/pages-initial.json)
+
+## Original run through migration 0008
 
 | Authenticated read | Median ms | p95 ms | Max ms | Largest response in bytes |
 | --- | ---: | ---: | ---: | ---: |
@@ -10,7 +22,7 @@ The default 25-row page took **812 ms at the median** and **1.17 s at p95**. A s
 | Declining pages, filtered and sorted by clicks, page 90 | 544.59 | 864.77 | 929.58 | 10,198 |
 | One URL with all evidence types, 20 distinct keys | 421.29 | 536.29 | 541.36 | 1,305 |
 
-## Method
+## Original run and shared method
 
 - **LIVE VERIFIED** on local PostgreSQL 17.3, migrations 0001–0008. The database and Node 22.23.4 ran on one shared Apple M2 with eight logical CPUs, 8 GiB RAM and Darwin 27.2.0 arm64. PostgreSQL used 128 MB shared buffers and 4 MB work memory with fsync and synchronous commit on.
 - **SIMULATED** records in one disposable workspace and project. Each URL had one current audit, one tracked keyword and one imported Search Console row dated 1 January 2026. The fixture also included 50,000 active backlinks, 10,000 citing answers, 10,000 conversion events and 1,000 open review tasks. SQL generation and commit took 9.48 s before analysis. The seven tables and indexes occupied 147.70 MiB. Node RSS started at 144.52 MiB and peaked at 165.33 MiB, excluding PostgreSQL and OS cache.

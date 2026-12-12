@@ -1,0 +1,38 @@
+Backup written: ../backups/second/signal-pg-20261212T015019Z.sql.gz
+Checksum file:  ../backups/second/signal-pg-20261212T015019Z.sql.gz.sha256
+../backups/second/signal-pg-20261212T015019Z.sql.gz: OK
+Restore completed from ../backups/second/signal-pg-20261212T015019Z.sql.gz
+Public table names match
+Compared sorted row_to_json SHA-256 per table including empty tables
+Tables: 30 Rows: 134
+Non-empty: 22 Mismatches: 0
+api_tokens 0 rows matched
+approvals 4 rows matched
+audit_logs 17 rows matched
+automation_tasks 1 rows matched
+backlinks 0 rows matched
+content_documents 3 rows matched
+crawl_runs 0 rows matched
+crawler_log_events 4 rows matched
+encrypted_secrets 0 rows matched
+experiments 1 rows matched
+generated_reports 1 rows matched
+jobs 1 rows matched
+keywords 7 rows matched
+memberships 2 rows matched
+opportunities 10 rows matched
+page_audits 4 rows matched
+projects 4 rows matched
+prompts 0 rows matched
+publish_connectors 0 rows matched
+rank_snapshots 0 rows matched
+revenue_events 3 rows matched
+saved_views 1 rows matched
+schedules 0 rows matched
+schema_migrations 9 rows matched
+search_performance 42 rows matched
+sessions 7 rows matched
+strategy_memory 4 rows matched
+tenants 2 rows matched
+users 1 rows matched
+visibility_observations 6 rows matched

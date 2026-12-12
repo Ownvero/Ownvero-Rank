@@ -2,7 +2,7 @@
 
 12 December 2026 · Integration branch · [Feature and verification ledger](LEDGER.md) · [Measured performance](PERFORMANCE.md) · [Provider contracts](PROVIDERS.md)
 
-Use this guide for a fresh installation or an upgrade from PostgreSQL schema 0005. The two new migrations add only indexes. **Plan a write pause for existing installations.** A Vercel build with database credentials can apply migrations before the new application is ready. Run the rehearsal and backup steps before allowing that build.
+Use this guide for a fresh installation or an upgrade from PostgreSQL schema 0005. The four additive migrations through 0009 add indexes, a daily search table and an exact URL key function. **Plan a write pause for existing installations.** A Vercel build with database credentials can apply migrations before the new application is ready. Run the rehearsal and backup steps before allowing that build.
 
 [Runtime](#runtime-and-ownership) · [Data](#which-data-answers-which-question) · [Setup](#configure-the-runtime) · [Upgrade](#upgrade-from-0005) · [Recovery](#backup-restore-and-rollback) · [Verification](#verification-checklist)
 
@@ -33,6 +33,12 @@ Paths below use `/api/projects/:projectId` as their prefix.
 | `PATCH /research/cluster` and `POST /research/export` | A cluster edit locks and verifies up to 250 IDs in one audited transaction. CSV export walks the selected or filtered inventory by ID in 500-row batches, independent of the visible page or sort. Concurrent changes can affect the export. |
 
 The grid treats DataForSEO keyword metrics as provider estimates even when older rows recorded a live request. CPC uses minor units and a source-specific currency where available. Preserve missing values. Consult [the benchmark](PERFORMANCE.md) for tested sizes, hardware and limitations. Its million observations are synthetic rank snapshots, with 100,000 distinct current keywords.
+
+### Page investigation and imported performance
+
+[Page intelligence](PAGES.md) reduces audit, tracking, search import, link, answer and conversion evidence independently before joining. The inventory endpoint returns 25 rows per request. The detail route keys the exact URL by its UTF-8 SHA-256 digest. The digest enables short links and indexed retrieval. Every read still checks the tenant and project. Reviews lock the project row while checking for existing work and recording the task and audit entry in one transaction.
+
+[Search imports](SEARCH-PERFORMANCE.md) store daily query/page pairs with their own date anchor. The API uses adjacent observed periods for comparisons, weighted position and aggregate clicks divided by aggregate impressions for CTR. The overview graph renders up to 90 dates ending at the latest sample. Charts leave gaps when there are no observations.
 
 ### Portfolio and period comparison
 
@@ -97,13 +103,15 @@ The output includes static assets and one Node 22 API function with a configured
 
 1. Record the deployed revision, environment, worker count and database identity. Rehearse on an isolated restored copy with outbound jobs disabled. Check disk headroom for indexes, temporary files and WAL. Review long transactions and measure the write pause. [Local timings and index sizes](PERFORMANCE.md) are workload-specific.
 2. Pause writers, schedules, cron and workers, drain in-flight work and prevent concurrent deployment builds. Take a verified backup using the procedure below. API, worker and MCP startup can all trigger migration through [the database client](../../packages/db/src/client.ts).
-3. Run `pnpm db:migrate` from the target revision with the direct connection configured. For Compose, use a trusted host with access to the target Postgres service, or allow a single upgraded API instance to migrate first while traffic is paused. A fresh database applies 0001–0007 in order.
+3. Run `pnpm db:migrate` from the target revision with the direct connection configured. For Compose, use a trusted host with access to the target Postgres service, or allow a single upgraded API instance to migrate first while traffic is paused. A fresh database applies 0001–0009 in order.
 4. Check the migration and index queries below, then rerun `pnpm db:migrate`. Expect `up to date`. Start matching application and worker revisions and perform the smoke checks before lifting the write pause.
 
 | [Migration](../../packages/db/src/migrations.ts) | Indexes and operational cost |
 | --- | --- |
 | `0006_investigation_indexes` | `keywords_demand_idx`, `page_audits_recent_idx`, `portfolio_answers_idx` and `portfolio_revenue_idx` support project inventory ordering and time-window reads. All four run in one transaction. |
 | `0007_rank_history_lookup` | `rank_snapshots_term_idx` indexes tenant, project, market, `lower(term)` and descending observation time. Budget extra storage and ongoing insert cost. |
+| `0008_search_performance` | Stores tenant, project, source, day and query/page pair keys with clicks, impressions and position. New installations start empty. Importing the same pair for the same date updates the stored metrics. |
+| `0009_page_evidence_indexes` | Creates the immutable SQL function `signal_page_key(text)` using SHA-256 over UTF-8, plus five expression indexes. Ensure the migration role can create a function in the target schema and that runtime connections use that schema. Allow space for index builds and extra write cost. See the [measured trade-off](PAGE-BENCHMARK.md). |
 
 The runner serialises migrations using an advisory lock. Each migration commits its SQL and SHA-256 checksum together. These ordinary [PostgreSQL index builds](https://www.postgresql.org/docs/16/sql-createindex.html) block writes on the affected tables while allowing ordinary reads. Locks can persist until the transaction commits. Monitor `pg_stat_progress_create_index` and blocking sessions. `IF NOT EXISTS` does not verify an existing index definition. Compare all five definitions and validity flags with the source.
 
@@ -115,7 +123,8 @@ FROM pg_class c JOIN pg_index i ON i.indexrelid = c.oid
 WHERE c.relnamespace = current_schema()::regnamespace
   AND c.relname IN ('keywords_demand_idx', 'page_audits_recent_idx',
                     'portfolio_answers_idx', 'portfolio_revenue_idx',
-                    'rank_snapshots_term_idx')
+                    'rank_snapshots_term_idx', 'page_lookup_audit', 'page_lookup_keyword',
+                    'page_lookup_link', 'page_lookup_import', 'page_lookup_event')
 ORDER BY c.relname;
 ```
 
@@ -145,12 +154,12 @@ DATABASE_URL="${SOURCE_DIRECT_URL:?Set a direct source URL}" bash scripts/pg-bac
 
 With no `DATABASE_URL` the scripts target the local Compose `signal` database. The explicit guards above avoid that fallback. [Restore](../../scripts/pg-restore.sh) stops at the first SQL error and can leave a partially populated database. Retry in a fresh empty target. Check migration history, grants, tenant and project counts, representative document versions, scheduled work and a controlled vault decryption. Keep recovered jobs offline until external activity and budget reservations are reconciled.
 
-For an application regression, pause writers and redeploy the prior API, web and worker together. The added indexes can remain. Review queued crawl checkpoints, current approval versions and provider metadata before allowing older software to write. An application rollback leaves newer data in place. For data loss, validate a separate restored database, account for writes since the backup, then switch all database URLs together. Retain the previous database for investigation. Neither recovery path reverses CMS actions or provider charges.
+For an application regression, pause writers and redeploy the prior API, web and worker together. The added indexes, search table and key function can remain. The older application cannot display new search imports or reconstruct review comparisons. Keep the new data and the migration records intact. Review queued crawl checkpoints, current approval versions and provider metadata before allowing older software to write. An application rollback leaves newer data in place. For data loss, validate a separate restored database, account for writes since the backup, then switch all database URLs together. Retain the previous database for investigation. Neither recovery path reverses CMS actions or provider charges.
 
 ## Verification checklist
 
 - Check `GET /api/health` and, on Compose, `GET /healthz`. Both are shallow responses. Sign in through HTTPS, read an authorised project, verify a different tenant is rejected and confirm the project survives a restart.
 - In a disposable workspace, compare inventory counts with the research grid, export a filtered CSV and inspect rank dates. Edit a draft in two tabs and verify the stale save receives 409. Confirm a failed gate produces no approval. Queue a small authorised test site and verify progress, cancellation and completed audit records. Keep paid probes and publishing off during smoke checks.
 - Run `pnpm check` and `pnpm build` locally. For real PostgreSQL tests use a test-only `SIGNAL_TEST_PG_ADMIN_URL` with permission to create disposable databases. The [migration test](../../packages/db/src/migrations.pg.test.ts) also requires `SIGNAL_TEST_PG_MIGRATION_URL` pointing to a fresh empty database for each run. Run `pnpm test:pg` and `pnpm test:pg:api`. Never use production test URLs.
-- Run `(cd apps/web && pnpm exec astryx doctor --built .)` after building. For the browser journeys use only a disposable empty local database, demo seed enabled, no provider credentials, no worker or cron. Serve the development API on loopback with `SIGNAL_SEED_DEMO=true` and no production mode. Serve the built UI with Vite preview on port 4197 with `SIGNAL_API_URL` pointing to that API. The journeys bootstrap a known test account, create records and approve a manual-only demo revision. Never expose this instance publicly. Set `SIGNAL_WEB_URL` to the loopback URL. With Python Playwright and Chromium installed, run `pnpm test:e2e` then `pnpm test:visual`. Set `CHROME_PATH` for a custom browser and `AXE_PATH` to a local copy of axe-core 4.11.1's `axe.min.js`. Review screenshots separately.
+- Run `(cd apps/web && pnpm exec astryx doctor --built .)` after building. For the browser journeys use only a disposable empty local database, demo seed enabled, no provider credentials, no worker or cron. Serve the development API on loopback with `SIGNAL_SEED_DEMO=true` and no production mode. Serve the built UI with Vite preview on port 4197 with `SIGNAL_API_URL` pointing to that API. The journeys bootstrap a known test account, create records and approve a manual-only demo revision. Never expose this instance publicly. Set `SIGNAL_WEB_URL` to the loopback URL. With Python Playwright and Chromium installed, run `pnpm test:e2e`, `pnpm test:investigations` and `pnpm test:visual`. Set up the browser and axe paths first. Allow the ordinary request quota to reset between suites if needed. The investigation suite writes two HTML audits, a review and a separate import fixture. Use a clean QA database for each complete run. Set `CHROME_PATH` for a custom browser and `AXE_PATH` to a local copy of axe-core 4.11.1's `axe.min.js`. Review screenshots separately.
 - Verify Docker and `pnpm build:vercel` with isolated configuration. Local build success cannot establish deployment, real provider availability, commercial clearance or recovery readiness. Record actual outcomes and blockers in the [ledger](LEDGER.md).

@@ -35,6 +35,9 @@ with sync_playwright() as pw:
                 page.locator('#astryx-app-shell-main').first.wait_for()
                 if section=="overview": page.get_by_text("AI citation rate",exact=True).wait_for()
                 if section=="research": page.get_by_text("matching ·", exact=False).first.wait_for()
+                # Network idle can precede a deferred section rendering its controls.
+                if section=="automation":
+                    page.get_by_role("button", name="Execute task", exact=True).wait_for()
                 if section=="onboarding":
                     cancel = page.get_by_role("button", name="Cancel", exact=True)
                     cancel.wait_for()

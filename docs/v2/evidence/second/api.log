@@ -1,0 +1,30 @@
+$ SIGNAL_TEST_PG_ADMIN_URL=${SIGNAL_TEST_PG_ADMIN_URL:-<database-url>} vitest run apps/api/src/search-performance.test.ts apps/api/src/page-intelligence.test.ts apps/api/src/website-investigation.test.ts apps/api/src/api.test.ts apps/api/src/hardening.test.ts apps/api/src/completion.test.ts apps/api/src/publication-guard.test.ts apps/api/src/portfolio.test.ts apps/api/src/research-grid.test.ts apps/api/src/crawl-jobs.test.ts apps/api/src/content-revisions.test.ts apps/api/src/outcomes.test.ts
+
+ RUN  v3.2.7 <repo>
+
+ ✓ apps/api/src/hardening.test.ts (6 tests) 2375ms
+ ✓ apps/api/src/completion.test.ts (5 tests) 2377ms
+   ✓ @signal/api completion endpoints > bumps content versions, creates connectors, executes specialist tasks, and enforces RBAC  385ms
+ ✓ apps/api/src/api.test.ts (13 tests) 2951ms
+   ✓ @signal/api integration & security > enforces tenant isolation from memberships, CSRF on cookie writes, and server-side RBAC  448ms
+   ✓ @signal/api integration & security > fails closed when production setup has no bootstrap token  810ms
+ ✓ apps/api/src/research-grid.test.ts (6 tests) 1574ms
+ ✓ apps/api/src/website-investigation.test.ts (4 tests) 1726ms
+   ✓ Website investigation > compares pasted HTML only with previous independent snapshots of the same URL  317ms
+ ✓ apps/api/src/publication-guard.test.ts (4 tests) 1665ms
+ ✓ apps/api/src/outcomes.test.ts (5 tests) 1856ms
+   ✓ controlled outcomes > filters live evidence, rejects inconclusive learning, and atomically consumes a significant result once  1833ms
+ ✓ apps/api/src/search-performance.test.ts (6 tests) 1900ms
+ ✓ apps/api/src/page-intelligence.test.ts (5 tests) 1901ms
+ ✓ apps/api/src/portfolio.test.ts (1 test) 766ms
+   ✓ period and source isolation > keeps adjacent windows disjoint and respects origin, tenant and conversion type  765ms
+ ✓ apps/api/src/content-revisions.test.ts (3 tests) 664ms
+stdout | apps/api/src/crawl-jobs.test.ts > durable site crawl > recovers after loss of a lease, fences stale attempts and commits one 25-page result
+{"workload":"simulated HTML, 10/25 pages checkpointed","driver":"postgres","resumeAndCommitMs":117,"processRssMiB":158}
+
+ ✓ apps/api/src/crawl-jobs.test.ts (4 tests) 860ms
+
+ Test Files  12 passed (12)
+      Tests  62 passed (62)
+   Start at  01:46:11
+   Duration  14.34s (transform 1.39s, setup 0ms, collect 15.77s, tests 20.62s, environment 3ms, prepare 1.50s)

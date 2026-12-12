@@ -4,6 +4,8 @@
 
 SIGNAL connects site audits, search terms, AI answers and conversion events with evidence, owner assignments and reviewed editorial work. The self-hosted stack uses React 19 with SIGNAL light and dark themes built on Astryx, Fastify, PostgreSQL and a durable worker. Provider-backed operations are optional.
 
+**Try a page investigation.** In the demo, open Overview → Page performance. Follow the link for a converting page without an audit, inspect the URL and start a review. [Investigation guide](docs/v2/PAGES.md) · [Search Console imports](docs/v2/SEARCH-PERFORMANCE.md) · [Answer comparison](docs/v2/ANSWER-EVIDENCE.md) · [Crawl comparisons](docs/v2/WEBSITE.md)
+
 ## Quick Start (Local Development)
 
 ```bash

@@ -1,0 +1,165 @@
+{
+  "checks": [
+    {
+      "state": "citations",
+      "viewport": 1440,
+      "theme": "light",
+      "clipped": 0,
+      "overflow": 0,
+      "violations": []
+    },
+    {
+      "state": "coverage",
+      "viewport": 1440,
+      "theme": "light",
+      "clipped": 0,
+      "overflow": 0,
+      "violations": []
+    },
+    {
+      "state": "metric-options",
+      "viewport": 1440,
+      "theme": "light",
+      "clipped": 0,
+      "overflow": 0,
+      "violations": []
+    },
+    {
+      "state": "mentions",
+      "viewport": 1440,
+      "theme": "light",
+      "clipped": 0,
+      "overflow": 0,
+      "violations": []
+    },
+    {
+      "state": "engines",
+      "viewport": 1440,
+      "theme": "light",
+      "clipped": 0,
+      "overflow": 0,
+      "violations": []
+    },
+    {
+      "state": "group-options",
+      "viewport": 1440,
+      "theme": "light",
+      "clipped": 0,
+      "overflow": 0,
+      "violations": []
+    },
+    {
+      "state": "daily",
+      "viewport": 1440,
+      "theme": "light",
+      "clipped": 0,
+      "overflow": 0,
+      "violations": []
+    },
+    {
+      "state": "sort-options",
+      "viewport": 1440,
+      "theme": "light",
+      "clipped": 0,
+      "overflow": 0,
+      "violations": []
+    },
+    {
+      "state": "value",
+      "viewport": 1440,
+      "theme": "light",
+      "clipped": 0,
+      "overflow": 0,
+      "violations": []
+    },
+    {
+      "state": "page",
+      "viewport": 1440,
+      "theme": "light",
+      "clipped": 0,
+      "overflow": 0,
+      "violations": []
+    },
+    {
+      "state": "back",
+      "viewport": 1440,
+      "theme": "light",
+      "clipped": 0,
+      "overflow": 0,
+      "violations": []
+    },
+    {
+      "state": "collapsed",
+      "viewport": 1440,
+      "theme": "light",
+      "clipped": 0,
+      "overflow": 0,
+      "violations": []
+    },
+    {
+      "state": "expanded",
+      "viewport": 1440,
+      "theme": "light",
+      "clipped": 0,
+      "overflow": 0,
+      "violations": []
+    },
+    {
+      "state": "dark",
+      "viewport": 1440,
+      "theme": "dark",
+      "clipped": 0,
+      "overflow": 0,
+      "violations": []
+    },
+    {
+      "state": "light",
+      "viewport": 1440,
+      "theme": "light",
+      "clipped": 0,
+      "overflow": 0,
+      "violations": []
+    },
+    {
+      "state": "phone",
+      "viewport": 390,
+      "theme": "light",
+      "clipped": 0,
+      "overflow": 0,
+      "violations": []
+    },
+    {
+      "state": "phone-nav",
+      "viewport": 390,
+      "theme": "light",
+      "clipped": 0,
+      "overflow": 0,
+      "violations": []
+    },
+    {
+      "state": "phone-closed",
+      "viewport": 390,
+      "theme": "light",
+      "clipped": 0,
+      "overflow": 0,
+      "violations": []
+    },
+    {
+      "state": "phone-page",
+      "viewport": 390,
+      "theme": "light",
+      "clipped": 0,
+      "overflow": 0,
+      "violations": []
+    },
+    {
+      "state": "phone-page-closed",
+      "viewport": 390,
+      "theme": "light",
+      "clipped": 0,
+      "overflow": 0,
+      "violations": []
+    }
+  ],
+  "errors": []
+}

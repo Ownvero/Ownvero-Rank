@@ -1,0 +1,115 @@
+{
+  "checks": [
+    {
+      "screen": "automation-1920-light",
+      "geometry": {
+        "viewport": 1920,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 281,
+      "violations": []
+    },
+    {
+      "screen": "automation-1440-light",
+      "geometry": {
+        "viewport": 1440,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 154,
+      "violations": []
+    },
+    {
+      "screen": "automation-1280-light",
+      "geometry": {
+        "viewport": 1280,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 223,
+      "violations": []
+    },
+    {
+      "screen": "automation-768-light",
+      "geometry": {
+        "viewport": 768,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 269,
+      "violations": []
+    },
+    {
+      "screen": "automation-390-light",
+      "geometry": {
+        "viewport": 390,
+        "extra": 0,
+        "theme": "light",
+        "outside": []
+      },
+      "axeMs": 377,
+      "violations": []
+    },
+    {
+      "screen": "automation-1920-dark",
+      "geometry": {
+        "viewport": 1920,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 558,
+      "violations": []
+    },
+    {
+      "screen": "automation-1440-dark",
+      "geometry": {
+        "viewport": 1440,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 301,
+      "violations": []
+    },
+    {
+      "screen": "automation-1280-dark",
+      "geometry": {
+        "viewport": 1280,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 177,
+      "violations": []
+    },
+    {
+      "screen": "automation-768-dark",
+      "geometry": {
+        "viewport": 768,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 261,
+      "violations": []
+    },
+    {
+      "screen": "automation-390-dark",
+      "geometry": {
+        "viewport": 390,
+        "extra": 0,
+        "theme": "dark",
+        "outside": []
+      },
+      "axeMs": 937,
+      "violations": []
+    }
+  ],
+  "errors": []
+}

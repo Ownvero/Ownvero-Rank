@@ -1,0 +1,51 @@
+$ node scripts/build-vercel.mjs
+[SIGNAL migrate] applied 0001_baseline, 0002_budget_reservations_schedules_indexes, 0003_onboarding_profile_prompts_nullable_metrics, 0004_product_completion, 0005_pdf_reports, 0006_investigation_indexes, 0007_rank_history_lookup, 0008_search_performance, 0009_page_evidence_indexes
+$ tsc --noEmit && vite build
+vite v6.4.6 building for production...
+transforming...
+✓ 2937 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                           0.96 kB │ gzip:   0.55 kB
+dist/assets/index-DOiQcCRv.css                          315.72 kB │ gzip:  50.69 kB
+dist/assets/tapWobble-EHucWtmb.js                         0.03 kB │ gzip:   0.05 kB
+dist/assets/ProgressBarMarkTooltip-BWNpm4zu.js            0.26 kB │ gzip:   0.21 kB
+dist/assets/arrow-up-right-DFPxHuKB.js                    0.34 kB │ gzip:   0.27 kB
+dist/assets/SectionTabs-UFhhWKde.js                       0.50 kB │ gzip:   0.33 kB
+dist/assets/scan-search-BjVlx1Sc.js                       0.56 kB │ gzip:   0.36 kB
+dist/assets/StackItem-B4tpKNA7.js                         0.79 kB │ gzip:   0.47 kB
+dist/assets/MenuBottomSheet-p56ov-1J.js                   0.83 kB │ gzip:   0.50 kB
+dist/assets/resolveSnapPoint-BxMSm4Lw.js                  1.11 kB │ gzip:   0.65 kB
+dist/assets/statistics-CQlQgheG.js                        2.15 kB │ gzip:   0.98 kB
+dist/assets/Tooltip-DFoxc_fj.js                           2.27 kB │ gzip:   1.03 kB
+dist/assets/MenuBottomSheetActionList-DKteJECg.js         2.27 kB │ gzip:   1.22 kB
+dist/assets/Grid-C7sLMQOi.js                              3.01 kB │ gzip:   1.30 kB
+dist/assets/PageReviewEvidence-CbGsJLxl.js                3.81 kB │ gzip:   1.84 kB
+dist/assets/Link-CzYseq5F.js                              4.91 kB │ gzip:   2.12 kB
+dist/assets/CheckboxListItem-DsRvt_2N.js                  4.97 kB │ gzip:   2.28 kB
+dist/assets/TextArea-B9b8P-4t.js                          5.76 kB │ gzip:   2.66 kB
+dist/assets/useScrollableArea-bx0dBHZ0.js                 7.46 kB │ gzip:   2.86 kB
+dist/assets/Pages-DRFbLfI7.js                            17.07 kB │ gzip:   5.56 kB
+dist/assets/ListItem-E8kL10gw.js                         19.29 kB │ gzip:   8.29 kB
+dist/assets/SwipeActionsLayer-DLJuLmML.js                24.27 kB │ gzip:   9.47 kB
+dist/assets/OpportunitiesAndContentViews-BFvuntcc.js     24.81 kB │ gzip:   8.28 kB
+dist/assets/OnboardingView-d__BFCjT.js                   35.34 kB │ gzip:  11.94 kB
+dist/assets/SegmentedControlItem-DgM0F3h0.js             37.18 kB │ gzip:  13.82 kB
+dist/assets/AutomationReportsSettingsViews-CDGXxDrE.js   47.03 kB │ gzip:  12.05 kB
+dist/assets/Overview-fFgEi61O.js                         52.85 kB │ gzip:  14.35 kB
+dist/assets/BottomSheet-BCbA4dxh.js                      57.51 kB │ gzip:  19.95 kB
+dist/assets/OverviewAndResearchViews-CvuPLOqE.js         60.73 kB │ gzip:  18.96 kB
+dist/assets/evidence-BE083Ij8.js                         72.18 kB │ gzip:  25.04 kB
+dist/assets/VisibilityAndWebsiteViews-0qUdinB8.js        73.15 kB │ gzip:  22.77 kB
+dist/assets/useGestureRecognizer-DNWrx5kq.js             77.65 kB │ gzip:  22.00 kB
+dist/assets/react-runtime-BNsfb0vK.js                   223.37 kB │ gzip:  69.30 kB
+dist/assets/App-YyjypgB6.js                             335.57 kB │ gzip: 112.89 kB
+dist/assets/SignalPrimitives-Dvp-Xfhu.js                403.59 kB │ gzip: 111.52 kB
+dist/assets/index-Dm1YbANT.js                           443.96 kB │ gzip: 148.37 kB
+✓ built in 4.32s
+
+  dist/vercel.mjs      4.9mb ⚠️
+  dist/vercel.mjs.map  8.0mb
+
+⚡ Done in 674ms
+[build-vercel] .vercel/output ready

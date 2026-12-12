@@ -1,0 +1,197 @@
+$ pnpm typecheck && pnpm test && pnpm test:benchmarks && pnpm test:python
+$ pnpm -r --workspace-concurrency=2 typecheck
+packages/contracts typecheck$ tsc --noEmit -p tsconfig.json
+packages/contracts typecheck: Done
+packages/ai-visibility typecheck$ tsc --noEmit -p tsconfig.json
+apps/web typecheck$ tsc --noEmit
+packages/ai-visibility typecheck: Done
+packages/db typecheck$ tsc --noEmit -p tsconfig.json
+apps/web typecheck: Done
+packages/search-infra typecheck$ tsc --noEmit -p tsconfig.json
+packages/db typecheck: Done
+packages/jobs typecheck$ tsc --noEmit -p tsconfig.json
+packages/search-infra typecheck: Done
+packages/intelligence typecheck$ tsc --noEmit -p tsconfig.json
+packages/jobs typecheck: Done
+packages/intelligence typecheck: Done
+packages/content-execution typecheck$ tsc --noEmit -p tsconfig.json
+packages/content-execution typecheck: Done
+apps/api typecheck$ tsc --noEmit -p tsconfig.json
+apps/mcp typecheck$ tsc --noEmit -p tsconfig.json
+apps/mcp typecheck: Done
+apps/api typecheck: Done
+$ vitest run
+
+ RUN  v3.2.7 <repo>
+
+ ✓ packages/db/src/db.test.ts (2 tests) 4333ms
+   ✓ @signal/db > enforces tenant isolation and verifies checksummed backup/restore roundtrip on real PostgreSQL (PGlite)  4043ms
+ ✓ packages/db/src/auth.test.ts (2 tests) 4659ms
+   ✓ @signal/db auth > bootstraps exactly one first owner and derives tenant/role from memberships only  3354ms
+   ✓ @signal/db auth > caps API tokens by live membership, honours revocation and protects the last owner  1301ms
+ ✓ packages/jobs/src/jobs.test.ts (6 tests | 1 skipped) 7115ms
+   ✓ @signal/jobs durable queue (PGlite) > deduplicates by idempotency key without re-reserving budget  2879ms
+   ✓ @signal/jobs durable queue (PGlite) > reserves budget atomically and settles actual cost exactly once  1334ms
+   ✓ @signal/jobs durable queue (PGlite) > recovers crashed leases, stops stale workers settling, and fails exhausted jobs releasing budget  979ms
+   ✓ @signal/jobs durable queue (PGlite) > retries with backoff, then fails permanently; cancellation releases reservations  1021ms
+   ✓ @signal/jobs durable queue (PGlite) > enqueues each schedule slot exactly once across repeated ticks  894ms
+ ✓ apps/api/src/completion.test.ts (5 tests) 3271ms
+   ✓ @signal/api completion endpoints > bumps content versions, creates connectors, executes specialist tasks, and enforces RBAC  612ms
+ ✓ apps/api/src/hardening.test.ts (6 tests) 3304ms
+ ✓ apps/api/src/api.test.ts (13 tests) 4387ms
+   ✓ @signal/api integration & security > fails closed when production setup has no bootstrap token  1441ms
+ ✓ apps/api/src/page-intelligence.test.ts (5 tests) 3193ms
+ ✓ apps/api/src/search-performance.test.ts (6 tests) 3266ms
+ ✓ apps/api/src/outcomes.test.ts (5 tests) 3048ms
+   ✓ controlled outcomes > filters live evidence, rejects inconclusive learning, and atomically consumes a significant result once  3033ms
+ ✓ apps/api/src/publication-guard.test.ts (4 tests) 4449ms
+ ✓ apps/api/src/website-investigation.test.ts (4 tests) 4488ms
+ ✓ apps/api/src/research-grid.test.ts (6 tests) 4497ms
+ ✓ packages/search-infra/src/search-completion.test.ts (4 tests) 1373ms
+   ✓ @signal/search-infra completion adapters & multi-page crawler > multi-page crawler discovers sitemap URLs, flags robots AI blocks, detects orphan pages, skips unchanged hashes, and groups issues  1238ms
+ ✓ apps/api/src/portfolio.test.ts (1 test) 2353ms
+   ✓ period and source isolation > keeps adjacent windows disjoint and respects origin, tenant and conversion type  2352ms
+ ↓ packages/db/src/migrations.pg.test.ts (1 test | 1 skipped)
+ ✓ packages/content-execution/src/completion.test.ts (3 tests) 160ms
+stdout | apps/api/src/crawl-jobs.test.ts > durable site crawl > recovers after loss of a lease, fences stale attempts and commits one 25-page result
+{"workload":"simulated HTML, 10/25 pages checkpointed","driver":"pglite","resumeAndCommitMs":287,"processRssMiB":133}
+
+ ✓ apps/api/src/crawl-jobs.test.ts (4 tests) 3719ms
+   ✓ durable site crawl > recovers after loss of a lease, fences stale attempts and commits one 25-page result  613ms
+   ✓ durable site crawl > rolls back all crawl evidence if the final audit write fails, then retries from the checkpoint  313ms
+ ✓ packages/ai-visibility/src/ai-visibility.test.ts (5 tests) 38ms
+ ✓ packages/content-execution/src/reporting.test.ts (3 tests) 32ms
+ ✓ packages/search-infra/src/crawl-policy.test.ts (8 tests) 178ms
+ ✓ packages/search-infra/src/safe-http.test.ts (3 tests) 24ms
+ ✓ packages/search-infra/src/site-discovery.test.ts (3 tests) 43ms
+ ✓ apps/api/src/content-revisions.test.ts (3 tests) 3080ms
+ ✓ packages/ai-visibility/src/provider-adapters.test.ts (9 tests) 26ms
+ ✓ packages/intelligence/src/intelligence.test.ts (3 tests) 17ms
+ ✓ packages/search-infra/src/search-infra.test.ts (4 tests) 25ms
+ ✓ apps/web/src/visibility.test.ts (4 tests) 27ms
+ ✓ packages/content-execution/src/content-execution.test.ts (2 tests) 11ms
+ ✓ apps/web/src/worklist.test.ts (2 tests) 3ms
+ ✓ packages/contracts/src/contracts.test.ts (4 tests) 6ms
+ ✓ apps/web/src/views/website-findings.test.ts (3 tests) 4ms
+ ✓ apps/web/src/navigation.test.ts (1 test) 2ms
+ ✓ apps/web/src/pulse.test.ts (2 tests) 11ms
+
+ Test Files  32 passed | 1 skipped (33)
+      Tests  134 passed | 2 skipped (136)
+   Start at  01:47:38
+   Duration  32.78s (transform 2.52s, setup 0ms, collect 23.30s, tests 61.14s, environment 6ms, prepare 2.93s)
+
+$ tsx scripts/run-benchmarks.ts
+{
+  "measuredAt": "2026-12-12T01:48:12.442Z",
+  "brand": {
+    "totalCases": 50,
+    "tp": 25,
+    "fp": 0,
+    "tn": 25,
+    "fn": 0,
+    "precisionPct": 100,
+    "recallPct": 100,
+    "f1Pct": 100,
+    "coveragePct": 100,
+    "elapsedMs": 28.58,
+    "targetMet": true
+  },
+  "citation": {
+    "totalCases": 40,
+    "exactMatches": 40,
+    "accuracyPct": 100,
+    "precisionPct": 100,
+    "recallPct": 100,
+    "coveragePct": 100,
+    "elapsedMs": 3.36,
+    "targetMet": true
+  },
+  "technical": {
+    "totalSeededDefects": 27,
+    "detected": 27,
+    "detectionRatePct": 100,
+    "cleanPageFalsePositives": 0,
+    "coveragePct": 100,
+    "elapsedMs": 47.26,
+    "msPerPage": 1.63,
+    "targetMet": true
+  },
+  "simulation": {
+    "iterations": 100,
+    "elapsedMs": 5.27,
+    "msPerSimulation": 0.05,
+    "localCostCents": 0,
+    "equivalentPaidLlmEvalCostCents": 180
+  },
+  "adaptive": {
+    "rounds": 48,
+    "adaptiveCumulativeLift": 14.37,
+    "fixedRuleCumulativeLift": 8.61,
+    "adaptiveAvgCostCents": 115,
+    "fixedRuleAvgCostCents": 210,
+    "adaptiveLiftPerPound": 0.26,
+    "fixedRuleLiftPerPound": 0.085,
+    "adaptiveOutperformedFixed": true,
+    "finalStrategyWeights": [
+      {
+        "strategyKey": "answer_first_pricing_table",
+        "trials": 34,
+        "avgLift": 0.286,
+        "confidence": 0.97
+      },
+      {
+        "strategyKey": "verifiable_statistics_citations",
+        "trials": 2,
+        "avgLift": 0.15,
+        "confidence": 0.5
+      },
+      {
+        "strategyKey": "validated_service_offer_schema",
+        "trials": 18,
+        "avgLift": 0.291,
+        "confidence": 0.97
+      },
+      {
+        "strategyKey": "entity_disambiguation_corroboration",
+        "trials": 2,
+        "avgLift": 0.15,
+        "confidence": 0.5
+      }
+    ],
+    "isSyntheticBenchmark": true
+  },
+  "heldOut": {
+    "domain": "verveacoustics.example",
+    "brand": {
+      "cases": 20,
+      "precisionPct": 100,
+      "recallPct": 90,
+      "f1Pct": 94.74,
+      "targetMet": true
+    },
+    "citation": {
+      "cases": 20,
+      "exactMatches": 20,
+      "accuracyPct": 100,
+      "targetMet": true
+    },
+    "technical": {
+      "seededDefects": 10,
+      "detected": 10,
+      "detectionRatePct": 100,
+      "cleanPageFalsePositives": 0,
+      "targetMet": true
+    }
+  },
+  "allTargetsMet": true
+}
+$ python3 -m unittest discover -s workers/python-research/tests -v
+test_compute_sample_size_per_arm (test_worker.TestPythonResearchWorker.test_compute_sample_size_per_arm) ... ok
+test_extract_main_content_strips_boilerplate (test_worker.TestPythonResearchWorker.test_extract_main_content_strips_boilerplate) ... ok
+test_score_citation_prominence (test_worker.TestPythonResearchWorker.test_score_citation_prominence) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+OK

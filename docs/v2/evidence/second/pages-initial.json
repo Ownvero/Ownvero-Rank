@@ -1,0 +1,133 @@
+{
+  "recordedAt": "2026-12-12T01:43:34.156Z",
+  "codeHash": "bd8827e4dea58d0e222bd51604d8d9be6f84a3f703e2581adbec9c945f55285c",
+  "host": {
+    "platform": "darwin",
+    "release": "27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M2",
+    "logicalCpus": 8,
+    "ramMiB": 8192,
+    "node": "v22.23.4"
+  },
+  "initialRssMiB": 144.52,
+  "peakRssMiB": 165.33,
+  "server": {
+    "disposable": true,
+    "version": "17.3",
+    "buffers": "128MB",
+    "work_mem": "4MB",
+    "fsync": "on",
+    "synchronous_commit": "on",
+    "migrations": [
+      "0001_baseline",
+      "0002_budget_reservations_schedules_indexes",
+      "0003_onboarding_profile_prompts_nullable_metrics",
+      "0004_product_completion",
+      "0005_pdf_reports",
+      "0006_investigation_indexes",
+      "0007_rank_history_lookup",
+      "0008_search_performance"
+    ]
+  },
+  "data": {
+    "tables": {
+      "page_audits": 100000,
+      "keywords": 100000,
+      "search_performance": 100000,
+      "visibility_observations": 10000,
+      "backlinks": 50000,
+      "revenue_events": 10000,
+      "opportunities": 1000
+    },
+    "loadMs": 9479.34,
+    "storageMiB": 147.7
+  },
+  "overview": {
+    "name": "attention",
+    "p50Ms": 811.82,
+    "p95Ms": 1172.86,
+    "maxMs": 1180.86,
+    "maxBytes": 10221,
+    "samplesMs": [
+      1172.86,
+      1180.86,
+      791.31,
+      775.73,
+      811.82,
+      852.5,
+      910.15,
+      1046.58,
+      890.03,
+      792.51,
+      842.57,
+      743.57,
+      750.61,
+      833.32,
+      824.53,
+      770.8,
+      782.41,
+      743.52,
+      1067.66,
+      798.06
+    ]
+  },
+  "filtered": {
+    "name": "filtered",
+    "p50Ms": 544.59,
+    "p95Ms": 864.77,
+    "maxMs": 929.58,
+    "maxBytes": 10198,
+    "samplesMs": [
+      512.65,
+      544.59,
+      498.49,
+      486.79,
+      455.57,
+      475.54,
+      504.93,
+      495.16,
+      530.99,
+      547.85,
+      589.73,
+      503.88,
+      578.88,
+      616.5,
+      855.84,
+      624.67,
+      544.75,
+      929.58,
+      864.77,
+      644.92
+    ]
+  },
+  "detail": {
+    "name": "detail",
+    "p50Ms": 421.29,
+    "p95Ms": 536.29,
+    "maxMs": 541.36,
+    "maxBytes": 1305,
+    "samplesMs": [
+      536.29,
+      502.84,
+      494.35,
+      541.36,
+      447.25,
+      478.38,
+      436.66,
+      464.8,
+      429.65,
+      386.69,
+      518.12,
+      421.29,
+      410.88,
+      416.8,
+      394.97,
+      378.34,
+      367.95,
+      368.08,
+      377.42,
+      376.45
+    ]
+  }
+}
