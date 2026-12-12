@@ -1,8 +1,9 @@
 import crypto from 'node:crypto';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import {
   and,
   approvals,
+  auditLogs,
   automationTasks,
   backlinks,
   contentDocuments,
@@ -66,7 +67,7 @@ import {
   type SpecialistAgentId,
 } from '@signal/content-execution';
 import { registerResearchGrid } from './research-grid.js';
-import { requirePermission } from './auth.js';
+import { httpError, requirePermission } from './auth.js';
 import { persistAudit, resolveProviderKeys } from './job-runtime.js';
 import { runMeteredOperation } from './metered-execution.js';
 import { testProviderConnection } from './integration-tester.js';
@@ -130,6 +131,22 @@ function mapMeteredError(err: unknown): { code: number; body: Record<string, unk
 
 export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionRouteDeps): void {
   const { db, queue, masterKey, fetchImpl, recordAudit } = deps;
+
+  // PostgreSQL JSONB may reorder keys. Bind an approval and its receipt to the
+  // exact reviewed target without copying connector configuration into the approval.
+  function publicationSignature(purpose: 'approval' | 'receipt', values: unknown[]) {
+    const canonical = JSON.stringify(values, (_, value) =>
+      value && typeof value === 'object' && !Array.isArray(value)
+        ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0))
+        : value);
+    return crypto.createHmac('sha256', masterKey).update('signal:publication:v1:' + purpose + '\0').update(canonical).digest('hex');
+  }
+
+  function reviewedPublication(id: string, doc: typeof contentDocuments.$inferSelect,
+    connector: typeof publishConnectors.$inferSelect, evidence: string) {
+    return publicationSignature('approval', [id, doc.tenantId, doc.projectId, doc.id, doc.version, doc.title,
+      doc.bodyMarkdown, doc.previousBodyMarkdown, evidence, connector.id, connector.kind, connector.config]);
+  }
 
   async function getScopedProject(tenantId: string, projectId: string) {
     const [proj] = await db
@@ -995,7 +1012,8 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
     const result = await db.transaction(async (tx) => {
       const [doc] = await tx.select().from(contentDocuments).where(scope).for('update');
       if (!doc) return { code: 404, error: 'Document not found' };
-      if ((body.expectedVersion !== undefined && doc.version !== body.expectedVersion) ||
+      if (doc.status === 'publishing' || doc.status === 'rolling_back' ||
+        (body.expectedVersion !== undefined && doc.version !== body.expectedVersion) ||
         (body.expectedStatus !== undefined && doc.status !== body.expectedStatus) ||
         (body.autosave && doc.status !== 'draft')) {
         return { code: 409, error: 'The document has changed. Reload the latest revision before saving.' };
@@ -1004,8 +1022,9 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
         (!body.sourceEvidenceText?.trim() || body.sourceEvidenceText.trim() === (body.bodyMarkdown ?? doc.bodyMarkdown).trim())) {
         return { code: 400, error: 'Supply separate source evidence before requesting approval.' };
       }
+      let connector: typeof publishConnectors.$inferSelect | undefined;
       if (body.submitForApproval && body.connectorId) {
-        const [connector] = await tx.select({ id: publishConnectors.id }).from(publishConnectors)
+        [connector] = await tx.select().from(publishConnectors)
           .where(and(eq(publishConnectors.id, body.connectorId), eq(publishConnectors.enabled, true),
             eq(publishConnectors.projectId, projectId), eq(publishConnectors.tenantId, req.tenantCtx.tenantId)));
         if (!connector) return { code: 400, error: 'Choose an enabled connector for this project' };
@@ -1044,10 +1063,12 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
 
       let approval = null;
       if (body.submitForApproval && factualGate.passed) {
+        const id = 'appr_' + crypto.randomUUID().replace(/-/g, '').slice(0, 10);
+        const evidence = body.sourceEvidenceText ?? '';
         const [createdAppr] = await tx
           .insert(approvals)
           .values({
-            id: `appr_${crypto.randomUUID().replace(/-/g, '').slice(0, 10)}`,
+            id,
             tenantId: req.tenantCtx.tenantId,
             projectId,
             entityType: 'content_publish',
@@ -1055,7 +1076,10 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
             title: `Publish "${updated!.title}" (v${nextVersion})`,
             summary: `Version-bound publish approval for v${nextVersion}. Factual Fidelity Gate: ${factualGate.score}/100.`,
             beforeSnapshot: { version: doc.version, bodyMarkdown: doc.bodyMarkdown },
-            afterSnapshot: { version: nextVersion, bodyMarkdown: nextBody, sourceEvidenceText: body.sourceEvidenceText ?? '' },
+            afterSnapshot: {
+              version: nextVersion, bodyMarkdown: nextBody, sourceEvidenceText: evidence,
+              ...(connector ? { publicationSignature: reviewedPublication(id, updated!, connector, evidence) } : {}),
+            },
             contentVersion: nextVersion,
             connectorId: body.connectorId ?? null,
             status: 'pending_approval',
@@ -1185,133 +1209,133 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
     return { deleted: true, connectorId };
   });
 
-  app.post('/api/approvals/:approvalId/publish', async (req, reply) => {
+  // Commit the claim before contacting a CMS. Never retry an uncertain write
+  // automatically or hold locks across the remote operation.
+  async function executePublication(req: FastifyRequest, rollback: boolean) {
     requirePermission(req, 'content:approve');
+    const { tenantId, userId } = req.tenantCtx;
     const { approvalId } = req.params as { approvalId: string };
-    const body = req.body as { connectorId?: string; sourceEvidenceText?: string };
+    const body = (req.body ?? {}) as { connectorId?: string; sourceEvidenceText?: string };
+    const pending = rollback ? 'rolling_back' : 'publishing';
+    const scope = and(eq(approvals.tenantId, tenantId), eq(approvals.id, approvalId));
+    const audit = (action: string) => ({
+      id: 'aud_' + crypto.randomUUID(), tenantId, actorId: userId,
+      action, resourceType: 'approval', resourceId: approvalId,
+    });
 
-    const [appr] = await db
-      .select()
-      .from(approvals)
-      .where(and(eq(approvals.id, approvalId), eq(approvals.tenantId, req.tenantCtx.tenantId)));
-    if (!appr) return reply.code(404).send({ error: 'Approval not found' });
-
-    const connectorId = body?.connectorId ?? appr.connectorId;
-    if (!connectorId) {
-      return reply.code(400).send({ error: 'connectorId is required to execute external publish' });
-    }
-    const [conn] = await db
-      .select()
-      .from(publishConnectors)
-      .where(and(eq(publishConnectors.id, connectorId), eq(publishConnectors.tenantId, req.tenantCtx.tenantId)));
-    if (!conn) return reply.code(404).send({ error: 'Publish connector not found' });
-
-    const [doc] = await db
-      .select()
-      .from(contentDocuments)
-      .where(and(eq(contentDocuments.id, appr.entityId), eq(contentDocuments.tenantId, req.tenantCtx.tenantId)));
-    if (!doc) return reply.code(404).send({ error: 'Content document not found' });
-
-    if (appr.contentVersion != null && doc.version !== appr.contentVersion) {
-      return reply.code(409).send({
-        code: 'STALE_APPROVAL',
-        error: `Approval is bound to version v${appr.contentVersion}, but document is now at v${doc.version}. Re-submit for approval before publishing.`,
-      });
-    }
-
-    const [project] = await db.select().from(projects).where(eq(projects.id, doc.projectId));
-    const secretProvider = conn.kind === 'github_pr' ? 'github' : conn.kind;
-    const secretKeyName = conn.kind === 'webhook' ? 'signing_secret' : 'api_key';
-    const credential =
-      (await resolveSecretValue(req.tenantCtx.tenantId, secretProvider, secretKeyName)) ??
-      (await resolveSecretValue(req.tenantCtx.tenantId, secretProvider, 'api_key'));
-
-    try {
-      const receipt = await publishViaConnector({
-        connector: { kind: conn.kind as ConnectorKind, ...(conn.config as Omit<PublishConnectorConfig, 'kind'>) },
-        credential,
-        title: doc.title,
-        markdownBody: doc.bodyMarkdown,
-        sourceEvidenceText:
-          body?.sourceEvidenceText?.trim() || String((appr.afterSnapshot as Record<string, unknown> | null)?.sourceEvidenceText ?? ''),
-        brandName: project?.name ?? 'Brand',
-        documentVersion: doc.version,
-        approvedContentVersion: appr.contentVersion,
-        approvalStatus: appr.status === 'approved' || appr.status === 'executed' ? 'approved' : appr.status,
-        fetchImpl,
-      });
-
-      await db
-        .update(approvals)
-        .set({
-          status: 'executed',
-          connectorId: conn.id,
-          externalVerification: receipt as unknown as Record<string, unknown>,
-          decidedAt: new Date(),
-        })
-        .where(eq(approvals.id, approvalId));
-
-      await db
-        .update(contentDocuments)
-        .set({ status: 'published', publishedAt: new Date(), updatedAt: new Date() })
-        .where(eq(contentDocuments.id, doc.id));
-
-      await recordAudit(req.tenantCtx, 'content.published_external', 'content_document', doc.id, {
-        connector: conn.kind,
-        externalUrl: receipt.externalUrl,
-      });
-      return { receipt };
-    } catch (err) {
-      return reply.code(400).send({ error: err instanceof Error ? err.message : 'External publish failed' });
-    }
-  });
-
-  app.post('/api/approvals/:approvalId/rollback-external', async (req, reply) => {
-    requirePermission(req, 'content:approve');
-    const { approvalId } = req.params as { approvalId: string };
-    const [appr] = await db
-      .select()
-      .from(approvals)
-      .where(and(eq(approvals.id, approvalId), eq(approvals.tenantId, req.tenantCtx.tenantId)));
-    if (!appr) return reply.code(404).send({ error: 'Approval not found' });
-
-    const ext = appr.externalVerification as { connectorKind?: ConnectorKind; rollbackMetadata?: Record<string, unknown> } | null;
-    if (!ext?.connectorKind || !ext?.rollbackMetadata) {
-      return reply.code(400).send({ error: 'No external publish receipt available to roll back' });
-    }
-    const [doc] = await db
-      .select()
-      .from(contentDocuments)
-      .where(and(eq(contentDocuments.id, appr.entityId), eq(contentDocuments.tenantId, req.tenantCtx.tenantId)));
-
-    const secretProvider = ext.connectorKind === 'github_pr' ? 'github' : ext.connectorKind;
-    const secretKeyName = ext.connectorKind === 'webhook' ? 'signing_secret' : 'api_key';
-    const credential =
-      (await resolveSecretValue(req.tenantCtx.tenantId, secretProvider, secretKeyName)) ??
-      (await resolveSecretValue(req.tenantCtx.tenantId, secretProvider, 'api_key'));
-
-    try {
-      const rb = await rollbackViaConnector({
-        connectorKind: ext.connectorKind,
-        credential,
-        rollbackMetadata: ext.rollbackMetadata,
-        previousMarkdown: doc?.previousBodyMarkdown ?? '',
-        fetchImpl,
-      });
-
-      await db.update(approvals).set({ status: 'rolled_back', decidedAt: new Date() }).where(eq(approvals.id, approvalId));
-      if (doc && doc.previousBodyMarkdown) {
-        await db
-          .update(contentDocuments)
-          .set({ bodyMarkdown: doc.previousBodyMarkdown, status: 'rolled_back', version: doc.version + 1, updatedAt: new Date() })
-          .where(eq(contentDocuments.id, doc.id));
+    const claim = await db.transaction(async tx => {
+      const [appr] = await tx.select().from(approvals).where(scope).for('update');
+      if (!appr) throw httpError(404, 'Approval not found');
+      if (appr.entityType !== 'content_publish' || appr.status !== (rollback ? 'executed' : 'approved')
+        || !appr.connectorId || !appr.contentVersion || !appr.decidedBy) {
+        throw httpError(409, 'This action requires a version and connector bound to the correct approval state.');
       }
-      await recordAudit(req.tenantCtx, 'content.rolled_back_external', 'approval', approvalId, { details: rb.details });
-      return { rollback: rb };
-    } catch (err) {
-      return reply.code(400).send({ error: err instanceof Error ? err.message : 'External rollback failed' });
+      const [project] = await tx.select().from(projects)
+        .where(and(eq(projects.tenantId, tenantId), eq(projects.id, appr.projectId)));
+      const docScope = and(eq(contentDocuments.id, appr.entityId), eq(contentDocuments.tenantId, tenantId),
+        eq(contentDocuments.projectId, appr.projectId), eq(contentDocuments.version, appr.contentVersion));
+      const [doc] = await tx.select().from(contentDocuments).where(docScope).for('update');
+      if (!project || !doc || doc.status !== (rollback ? 'published' : 'approved')
+        || doc.bodyMarkdown !== appr.afterSnapshot?.bodyMarkdown || !doc.previousBodyMarkdown
+        || doc.previousBodyMarkdown !== appr.beforeSnapshot?.bodyMarkdown) {
+        throw httpError(409, 'The approved revision is no longer current. Review the latest revision.');
+      }
+      const [connector] = await tx.select().from(publishConnectors)
+        .where(and(eq(publishConnectors.tenantId, tenantId), eq(publishConnectors.projectId, appr.projectId),
+          eq(publishConnectors.id, appr.connectorId), eq(publishConnectors.enabled, true))).for('share');
+      const evidence = appr.afterSnapshot?.sourceEvidenceText;
+      if (!connector || typeof evidence !== 'string' || !evidence.trim() || evidence.trim() === doc.bodyMarkdown.trim()
+        || (body.connectorId !== undefined && body.connectorId !== connector.id)
+        || (body.sourceEvidenceText !== undefined && body.sourceEvidenceText !== evidence)) {
+        throw httpError(409, 'Resubmit with independent evidence and an enabled connector for this project.');
+      }
+      const signature = reviewedPublication(appr.id, doc, connector, evidence);
+      if (signature !== appr.afterSnapshot?.publicationSignature) {
+        throw httpError(409, 'The approved publication target changed or was never bound. Submit a new approval.');
+      }
+      const kind = connector.kind as ConnectorKind;
+      const config = { ...connector.config, kind } as PublishConnectorConfig;
+      const target = kind === 'wordpress' ? config.siteUrl : config.endpointUrl;
+      if (kind !== 'github_pr') {
+        try {
+          if (!['wordpress', 'webhook'].includes(kind) || !target ||
+            new URL(assertSafeOutboundUrl(target)).protocol !== 'https:') throw new Error();
+        } catch {
+          throw httpError(400, 'An HTTPS publication target is required.');
+        }
+      }
+      const ext = appr.externalVerification;
+      const metadata = ext?.rollbackMetadata as Record<string, unknown> | undefined;
+      if (rollback && (!metadata || ext?.verified !== true || ext.connectorKind !== kind ||
+        ext.signature !== publicationSignature('receipt', [signature, metadata]))) {
+        throw httpError(409, 'A verified receipt for this publication is required.');
+      }
+      const provider = kind === 'github_pr' ? 'github' : kind;
+      const secrets = await tx.select().from(encryptedSecrets).where(and(
+        eq(encryptedSecrets.tenantId, tenantId), eq(encryptedSecrets.provider, provider),
+        inArray(encryptedSecrets.keyName, kind === 'webhook' ? ['signing_secret', 'api_key'] : ['api_key']),
+      ));
+      const key = secrets.find(s => s.keyName === 'signing_secret') ?? secrets[0];
+      if (!key || (key.projectId !== null && key.projectId !== appr.projectId)) {
+        throw httpError(409, 'A publication credential for this project is required.');
+      }
+      const credential = decryptSecret(key, masterKey);
+      if (!credential.trim()) throw httpError(409, 'A publication credential is required.');
+      await tx.update(approvals).set({ status: pending }).where(scope);
+      await tx.update(contentDocuments).set({ status: pending }).where(docScope);
+      await tx.insert(auditLogs).values(audit('content.' + pending));
+      return { doc, docScope, config, credential, evidence, signature, metadata, brandName: project.name };
+    });
+
+    const { doc, docScope, config, credential, evidence, signature, metadata } = claim;
+    let receipt: Awaited<ReturnType<typeof publishViaConnector>> | undefined;
+    let reversal: Awaited<ReturnType<typeof rollbackViaConnector>> | undefined;
+    try {
+      if (rollback) {
+        reversal = await rollbackViaConnector({
+          connectorKind: config.kind, credential, rollbackMetadata: metadata!,
+          previousMarkdown: doc.previousBodyMarkdown!, fetchImpl,
+        });
+      } else {
+        receipt = await publishViaConnector({
+          connector: config, credential, title: doc.title, markdownBody: doc.bodyMarkdown,
+          sourceEvidenceText: evidence, brandName: claim.brandName, documentVersion: doc.version,
+          approvedContentVersion: doc.version, approvalStatus: 'approved', fetchImpl,
+        });
+      }
+    } catch {
+      // The destination may have accepted a write before the connection failed.
+      // Keep provider errors and request details out of the client and audit log.
     }
-  });
+    const verified = rollback ? reversal?.rolledBack === true : receipt?.verified === true;
+    await db.transaction(async tx => {
+      const [saved] = await tx.update(approvals).set({
+        status: verified ? (rollback ? 'rolled_back' : 'executed') : 'verification_required',
+        ...(receipt ? { externalVerification: {
+          ...receipt, signature: publicationSignature('receipt', [signature, receipt.rollbackMetadata]),
+        } } : {}),
+      }).where(and(scope, eq(approvals.status, pending))).returning();
+      const [updated] = await tx.update(contentDocuments).set({
+        updatedAt: new Date(),
+        ...(!verified ? { status: 'verification_required' } : rollback ? {
+          bodyMarkdown: doc.previousBodyMarkdown!, previousBodyMarkdown: doc.bodyMarkdown,
+          status: 'rolled_back', version: doc.version + 1, publishedAt: null,
+          factualGateReport: { passed: false, issues: ['Revalidate the restored document before publishing.'] },
+        } : { status: 'published', publishedAt: new Date() }),
+      }).where(and(docScope, eq(contentDocuments.status, pending))).returning();
+      if (!saved || !updated) throw httpError(409, 'Publication state changed. Verify the destination manually.');
+      const action = rollback ? 'content.rolled_back_external' : 'content.published_external';
+      await tx.insert(auditLogs).values({
+        ...audit(verified ? action : 'content.verification_required'),
+        metadata: { connector: config.kind, version: doc.version, operation: pending },
+      });
+    });
+    if (!verified) throw httpError(424, 'External result unconfirmed. Verify the destination before taking further action.');
+    return rollback ? { rollback: reversal } : { receipt };
+  }
+
+  app.post('/api/approvals/:approvalId/publish', req => executePublication(req, false));
+  app.post('/api/approvals/:approvalId/rollback-external', req => executePublication(req, true));
 
   // 10. Real Executable AI Workforce Orchestrator (Central Assistant + 6 Specialists)
   app.get('/api/projects/:projectId/automation/tasks', async (req, reply) => {
