@@ -29,6 +29,9 @@ export type CrawlRunRecord = {
   orphanUrls: string[];
   robotsSummary: {
     fetched?: boolean;
+    found?: boolean;
+    aiCrawlerAccess?: Record<string, string>;
+    blockedByPolicy?: number;
     disallowAll?: boolean;
     blockedAiCrawlers?: string[];
     allowedAiCrawlers?: string[];
@@ -87,6 +90,8 @@ export type AutomationTaskRecord = {
 export interface OverviewResponse {
   project: ProjectRecord;
   kpis: {
+    keywordCount: number;
+    auditCount: number;
     mentionRatePct: number;
     citationRatePct: number;
     mentionCI: { rate: number; low: number; high: number; successes: number; trials: number; sufficientSample: boolean };
@@ -271,6 +276,9 @@ export interface OverviewResponse {
     type: string;
     status: string;
     attempts: number;
+    result?: { progress?: { pagesCrawled: number; maxPages: number } } | null;
+    errorMessage?: string | null;
+    payload?: { seedUrl?: string };
     estimatedCostCents: number;
     actualCostCents: number;
     createdAt: string;
@@ -319,7 +327,7 @@ export function setUnauthenticatedHandler(handler: (() => void) | null) {
   onUnauthenticated = handler;
 }
 
-async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
     ...init,
     credentials: 'same-origin',
@@ -473,7 +481,7 @@ export const signalApi = {
   listProjects: () => apiFetch<{ projects: ProjectRecord[] }>('/api/projects'),
   createProject: (payload: { name: string; primaryDomain: string; market: string; monthlyBudgetCents: number; benchmarkOptIn: boolean }) =>
     apiFetch<{ project: ProjectRecord }>('/api/projects', { method: 'POST', body: JSON.stringify(payload) }),
-  getOverview: (projectId: string) => apiFetch<OverviewResponse>(`/api/projects/${projectId}/overview`),
+  getOverview: (projectId: string) => apiFetch<OverviewResponse>(`/api/projects/${encodeURIComponent(projectId)}/overview?view=workspace`),
 
   // Research & Search Intelligence
   addKeyword: (projectId: string, payload: { term: string; cluster: string; monthlyVolume?: number; currentRank: number | null }) =>

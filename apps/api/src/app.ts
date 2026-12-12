@@ -4,7 +4,7 @@ import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import {
-  and,
+  and, sql,
   approvals,
   auditLogs,
   automationTasks,
@@ -49,6 +49,8 @@ import {
   resolveProviderKeys,
   runClaimedJob,
 } from './job-runtime.js';
+import { readPortfolio } from './portfolio.js';
+import type { EvidenceSource, WindowKey } from '@signal/contracts';
 import { measureExperimentOutcome } from './outcomes.js';
 import { httpError, registerAuth, requirePermission } from './auth.js';
 import { registerCompletionRoutes } from './completion-routes.js';
@@ -449,6 +451,16 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
     });
   });
 
+  app.get('/api/portfolio', async (req, reply) => {
+    requirePermission(req, 'workspace:read');
+    const { range = '30d', source } = req.query as { range?: WindowKey; source?: EvidenceSource };
+    if (!['7d', '30d', '90d', 'all'].includes(range) ||
+      (source !== undefined && !['live_observed', 'demo_seed', 'imported'].includes(source))) {
+      return reply.code(400).send({ error: 'Unsupported date range or evidence source' });
+    }
+    return readPortfolio(db, req.tenantCtx.tenantId, range, source);
+  });
+
   // 2. Command Centre unified overview
   app.get('/api/projects/:projectId/overview', async (req, reply) => {
     requirePermission(req, 'workspace:read');
@@ -456,6 +468,9 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
     const project = await getScopedProject(req.tenantCtx.tenantId, projectId);
     if (!project) return reply.code(404).send({ error: 'Project not found' });
 
+    const compact = (req.query as { view?: string }).view === 'workspace';
+    const keywordScope = and(eq(keywords.tenantId, req.tenantCtx.tenantId), eq(keywords.projectId, projectId));
+    const auditScope = and(eq(pageAudits.tenantId, req.tenantCtx.tenantId), eq(pageAudits.projectId, projectId));
     const [
       kwRows,
       obsRows,
@@ -470,19 +485,19 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
       promptRows,
       connectorRows,
       taskRows,
-      backlinkRows,
+      backlinkRows, keywordTotals, auditTotals,
     ] = await Promise.all([
-      db.select().from(keywords).where(and(eq(keywords.tenantId, req.tenantCtx.tenantId), eq(keywords.projectId, projectId))),
+      compact
+        ? db.select().from(keywords).where(keywordScope).orderBy(sql`${keywords.monthlyVolume} DESC NULLS LAST`, keywords.id).limit(200)
+        : db.select().from(keywords).where(keywordScope),
       db
         .select()
         .from(visibilityObservations)
         .where(and(eq(visibilityObservations.tenantId, req.tenantCtx.tenantId), eq(visibilityObservations.projectId, projectId)))
         .orderBy(desc(visibilityObservations.observedAt)),
-      db
-        .select()
-        .from(pageAudits)
-        .where(and(eq(pageAudits.tenantId, req.tenantCtx.tenantId), eq(pageAudits.projectId, projectId)))
-        .orderBy(desc(pageAudits.fetchedAt)),
+      compact
+        ? db.select().from(pageAudits).where(auditScope).orderBy(desc(pageAudits.fetchedAt), pageAudits.id).limit(100)
+        : db.select().from(pageAudits).where(auditScope).orderBy(desc(pageAudits.fetchedAt)),
       db
         .select()
         .from(opportunities)
@@ -492,7 +507,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
       db.select().from(approvals).where(and(eq(approvals.tenantId, req.tenantCtx.tenantId), eq(approvals.projectId, projectId))),
       db.select().from(revenueEvents).where(and(eq(revenueEvents.tenantId, req.tenantCtx.tenantId), eq(revenueEvents.projectId, projectId))),
       db.select().from(strategyMemory).where(eq(strategyMemory.tenantId, req.tenantCtx.tenantId)),
-      db.select().from(jobs).where(and(eq(jobs.tenantId, req.tenantCtx.tenantId), eq(jobs.projectId, projectId))),
+      db.select().from(jobs).where(and(eq(jobs.tenantId, req.tenantCtx.tenantId), eq(jobs.projectId, projectId))).orderBy(desc(jobs.createdAt)),
       db
         .select()
         .from(crawlRuns)
@@ -523,9 +538,11 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
         .orderBy(desc(automationTasks.createdAt))
         .limit(25),
       db
-        .select({ id: backlinks.id })
+        .select({ count: sql<number>`count(*)::int` })
         .from(backlinks)
         .where(and(eq(backlinks.tenantId, req.tenantCtx.tenantId), eq(backlinks.projectId, projectId))),
+      compact ? db.select({ count: sql<number>`count(*)::int` }).from(keywords).where(keywordScope) : [],
+      compact ? db.select({ count: sql<number>`count(*)::int`, score: sql<number>`avg(readiness_score)` }).from(pageAudits).where(auditScope) : [],
     ]);
 
     const visibilitySummary = summarizeVisibilityObservations(
@@ -568,14 +585,16 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
         citationRatePct: Math.round(visibilitySummary.citationRate.rate * 1000) / 10,
         mentionCI: visibilitySummary.mentionRate,
         citationCI: visibilitySummary.citationRate,
-        avgReadinessScore: avgReadiness,
+        avgReadinessScore: Math.round(auditTotals[0]?.score ?? avgReadiness),
+        keywordCount: keywordTotals[0]?.count ?? kwRows.length,
+        auditCount: auditTotals[0]?.count ?? auditRows.length,
         openOpportunities: oppRows.filter((o) => o.status === 'open').length,
         pendingApprovals: apprRows.filter((a) => a.status === 'pending_approval').length,
         activeExperiments: expRows.length,
         attributedRevenueCents: totalRevenueCents,
         monthlySpendCents: project.monthlySpendCents,
         monthlyBudgetCents: project.monthlyBudgetCents,
-        backlinksCount: backlinkRows.length,
+        backlinksCount: backlinkRows[0]?.count ?? 0,
         trackedPromptsCount: promptRows.length,
       },
       visibilitySummary,
@@ -592,7 +611,11 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
       automationTasks: taskRows,
       revenueEvents: revRows,
       strategies: stratRows,
-      jobs: jobRows,
+      jobs: jobRows.map(job => {
+        if (!job.result?.crawlCheckpoint) return job;
+        const { crawlCheckpoint, ...result } = job.result;
+        return { ...job, result };
+      }),
       knowledgeGraph,
       workforce: EXECUTABLE_WORKFORCE,
       engines: Object.values(ENGINE_CAPABILITIES),

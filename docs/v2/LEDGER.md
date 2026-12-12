@@ -17,3 +17,7 @@ Inspected all six remote heads and v1.0.0. Use main dd54b17. The v1 and hardenin
 ## Contract decisions
 
 Preserve the legacy overview endpoint. Use a bounded web read and a tenant-scoped research query for large inventories. Saved filters use the existing user-owned saved_views record. Keep the synchronous crawl contract and extend queued jobs independently. Do not introduce mandatory providers. External credentials, commercial clearance and deployment remain separate gates.
+
+## Data milestone
+
+GET /api/portfolio accepts range and optional source with server-enforced tenant selection. [Period tests](../../apps/api/src/portfolio.test.ts) cover disjoint windows, empty sources, demo isolation, conversion-only sums and organic exclusion. The web overview requests view=workspace for the 200 highest demand keywords and 100 most recent audits with full counts. Only the full legacy endpoint keeps the original unbounded inventories. Graph and cluster detail in the compact read use the sample. Migration 0006 adds indexes only.

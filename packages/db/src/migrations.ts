@@ -562,6 +562,12 @@ export const MIGRATIONS: readonly Migration[] = [
   { id: '0003_onboarding_profile_prompts_nullable_metrics', sql: ONBOARDING_SQL },
   { id: '0004_product_completion', sql: PRODUCT_COMPLETION_SQL },
   { id: '0005_pdf_reports', sql: PDF_REPORTS_SQL },
+  { id: '0006_investigation_indexes', sql: `
+    CREATE INDEX IF NOT EXISTS keywords_demand_idx ON keywords(tenant_id, project_id, monthly_volume DESC NULLS LAST, id);
+    CREATE INDEX IF NOT EXISTS page_audits_recent_idx ON page_audits(tenant_id, project_id, fetched_at DESC, id);
+    CREATE INDEX IF NOT EXISTS portfolio_answers_idx ON visibility_observations(tenant_id, project_id, data_origin, observed_at DESC);
+    CREATE INDEX IF NOT EXISTS portfolio_revenue_idx ON revenue_events(tenant_id, project_id, data_origin, occurred_at DESC);
+  ` },
 ];
 
 export const MIGRATION_LOCK_KEY = 7_420_118_003;
