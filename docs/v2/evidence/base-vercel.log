@@ -1,0 +1,73 @@
+$ node scripts/build-vercel.mjs
+[build-vercel] No DATABASE_URL_UNPOOLED/DATABASE_URL at build time: skipping migrations.
+$ tsc --noEmit && vite build
+vite v6.4.6 building for production...
+transforming...
+✓ 5004 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                                     0.87 kB │ gzip:   0.52 kB
+dist/assets/jetbrains-mono-greek-400-normal-C190GLew.woff2          4.23 kB
+dist/assets/jetbrains-mono-greek-500-normal-JpySY46c.woff2          4.28 kB
+dist/assets/jetbrains-mono-greek-700-normal-C6CZE3T8.woff2          4.30 kB
+dist/assets/jetbrains-mono-greek-600-normal-H7WoG9Et.woff2          4.31 kB
+dist/assets/jetbrains-mono-cyrillic-400-normal-BEIGL1Tu.woff2       5.33 kB
+dist/assets/jetbrains-mono-cyrillic-700-normal-BWTpRfYl.woff2       5.34 kB
+dist/assets/jetbrains-mono-cyrillic-500-normal-DmUKJPL_.woff2       5.36 kB
+dist/assets/jetbrains-mono-cyrillic-600-normal-EVf6-Yzo.woff2       5.38 kB
+dist/assets/figtree-latin-ext-500-normal-Du0rIuHj.woff2             6.16 kB
+dist/assets/figtree-latin-ext-700-normal-CS4sQkGV.woff2             6.17 kB
+dist/assets/figtree-latin-ext-400-normal-CXAzuTZb.woff2             6.19 kB
+dist/assets/figtree-latin-ext-600-normal-DJlfifZj.woff2             6.24 kB
+dist/assets/jetbrains-mono-latin-ext-400-normal-Bc8Ftmh3.woff2      7.34 kB
+dist/assets/jetbrains-mono-latin-ext-700-normal-CZipNAKV.woff2      7.47 kB
+dist/assets/jetbrains-mono-latin-ext-600-normal-BfB_LPfz.woff2      7.51 kB
+dist/assets/jetbrains-mono-latin-ext-500-normal-Cut-4mMH.woff2      7.53 kB
+dist/assets/montserrat-vietnamese-500-normal-NT-t8RG1.woff2         7.87 kB
+dist/assets/montserrat-vietnamese-400-normal-D4oHqQTd.woff2         7.90 kB
+dist/assets/montserrat-vietnamese-600-normal-DKe6qT_E.woff2         7.90 kB
+dist/assets/montserrat-vietnamese-700-normal-C0x1De3p.woff2         7.90 kB
+dist/assets/montserrat-cyrillic-400-normal-BPq32Q8K.woff2          10.98 kB
+dist/assets/montserrat-cyrillic-600-normal-CQEPC0hM.woff2          11.12 kB
+dist/assets/montserrat-cyrillic-500-normal-T0SG181k.woff2          11.13 kB
+dist/assets/montserrat-cyrillic-700-normal-D-Pqjtdp.woff2          11.16 kB
+dist/assets/figtree-latin-700-normal-th6qEP7c.woff2                11.38 kB
+dist/assets/figtree-latin-400-normal-g7Dtegnw.woff2                11.38 kB
+dist/assets/figtree-latin-500-normal-BWnGEVsr.woff2                11.43 kB
+dist/assets/figtree-latin-600-normal-Cv_xCTDl.woff2                11.54 kB
+dist/assets/montserrat-cyrillic-ext-400-normal-Xqov12YL.woff2      11.94 kB
+dist/assets/montserrat-cyrillic-ext-500-normal-11xBT7e1.woff2      11.96 kB
+dist/assets/montserrat-cyrillic-ext-600-normal-BtBW-rpm.woff2      12.06 kB
+dist/assets/montserrat-cyrillic-ext-700-normal-MyDreaeu.woff2      12.06 kB
+dist/assets/montserrat-latin-600-normal-UVxSCcoG.woff2             18.69 kB
+dist/assets/montserrat-latin-500-normal-DRFEGfly.woff2             18.75 kB
+dist/assets/montserrat-latin-400-normal-BLhwKU8k.woff2             18.78 kB
+dist/assets/montserrat-latin-700-normal-BdjcYUrC.woff2             18.82 kB
+dist/assets/jetbrains-mono-latin-400-normal-V6pRDFza.woff2         21.17 kB
+dist/assets/jetbrains-mono-latin-500-normal-BWZEU5yA.woff2         21.83 kB
+dist/assets/jetbrains-mono-latin-600-normal-C8RAYTDA.woff2         21.86 kB
+dist/assets/jetbrains-mono-latin-700-normal-BYuf6tUa.woff2         21.91 kB
+dist/assets/montserrat-latin-ext-400-normal-B8bwfy6Y.woff2         32.27 kB
+dist/assets/montserrat-latin-ext-500-normal-BKtbrd6n.woff2         32.29 kB
+dist/assets/montserrat-latin-ext-600-normal-DSkTqI9L.woff2         33.19 kB
+dist/assets/montserrat-latin-ext-700-normal-BOP2Nhf0.woff2         33.53 kB
+dist/assets/index-DfKDrQ8v.css                                    382.18 kB │ gzip:  75.67 kB
+dist/assets/MenuBottomSheet-DS_Oensk.js                             0.69 kB │ gzip:   0.43 kB
+dist/assets/resolveSnapPoint-CipgAHtI.js                            1.11 kB │ gzip:   0.64 kB
+dist/assets/MenuBottomSheetActionList-DF8HFTCd.js                   2.15 kB │ gzip:   1.16 kB
+dist/assets/Tooltip-6KHv9Gdw.js                                     2.23 kB │ gzip:   1.00 kB
+dist/assets/SwipeActionsLayer-CRl6sV80.js                          24.10 kB │ gzip:   9.38 kB
+dist/assets/BottomSheet-CXpJR_rU.js                                57.47 kB │ gzip:  19.94 kB
+dist/assets/index-TsNTx91a.js                                   1,759.20 kB │ gzip: 536.55 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 5.94s
+
+  dist/vercel.mjs      4.7mb ⚠️
+  dist/vercel.mjs.map  7.9mb
+
+⚡ Done in 271ms
+[build-vercel] .vercel/output ready
