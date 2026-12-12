@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Avatar } from '@astryxdesign/core/Avatar';
 import { AppShell } from '@astryxdesign/core/AppShell';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
@@ -30,7 +31,7 @@ import {
   Globe,
   Lightbulb,
   Plus,
-  PanelsTopLeft, FileSearch, ChartNoAxesColumnIncreasing, Bell, ChevronRight, RefreshCw, X, LogOut,
+  PanelsTopLeft, FileSearch, AudioLines, Bell, ChevronRight, RefreshCw, X, LogOut,
   Search,
   Settings,
 } from 'lucide-react';
@@ -43,6 +44,7 @@ import {
   type SavedViewRecord,
 } from './api.js';
 import type { SessionContextValue } from './AuthGate.js';
+import { isActive } from './worklist.js';
 import { Pages } from './views/Pages.js';
 import { OnboardingView } from './views/OnboardingView.js';
 import { OverviewSection, ResearchSection, type DateRangeKey } from './views/OverviewAndResearchViews.js';
@@ -228,13 +230,15 @@ export function App({ session, signOut }: SessionContextValue) {
 
   const pending = overview?.approvals.filter(a => a.status === 'pending_approval') ?? [];
   const failed = overview?.jobs.filter(j => j.status === 'failed') ?? [];
+  const activeWork = overview?.opportunities.filter(isActive).length ?? 0;
   const attention = pending.length + failed.length;
   const sideNav = (
+    <Theme theme={themes[defaultThemeSlug]} mode="dark"><Stack height="100%" style={{backgroundColor:'var(--color-background-card)'}}>
     <SideNav collapsible={{ defaultIsCollapsed: readSetting('collapsed') === 'true', onCollapsedChange: v => saveSetting('collapsed', String(v)) }}
       header={<Stack direction="horizontal" justify="between" align="center" paddingInline={2} paddingBlock={2}>
         <Stack direction="horizontal" gap={2} align="center">
-          <Icon icon={ChartNoAxesColumnIncreasing} color="accent" size="lg" />
-          <Text type="large" size="lg" weight="bold">SIGNAL</Text>
+          <Icon icon={AudioLines} color="accent" size="lg" />
+          <Text type="large" size="xl" weight="bold">SIGNAL</Text>
         </Stack>
         <IconButton icon={<Icon icon={Plus} size="sm" />} variant="ghost" size="sm" label="Add a website" onClick={() => go('onboarding')} />
       </Stack>}
@@ -250,7 +254,8 @@ export function App({ session, signOut }: SessionContextValue) {
       footer={<Stack gap={2} paddingInline={2} paddingBlock={2}>
         <Divider />
         <Stack direction="horizontal" align="center" justify="between">
-          <Stack gap={0.5}>
+          <Avatar name={session.user.name} size="sm"/>
+          <Stack gap={0.5} maxWidth="65%">
             <Text weight="semibold" size="sm" maxLines={1}>{session.user.name}</Text>
             <Text color="secondary" size="xsm" maxLines={1}>{currentMembership?.tenantName} · {currentMembership?.role}</Text>
           </Stack>
@@ -266,13 +271,13 @@ export function App({ session, signOut }: SessionContextValue) {
       {groups.map(([name, ids]) => <SideNavSection key={name} title={name}>
         {ids.map(id => <SideNavItem key={id} label={sections[id]} icon={<Icon icon={icons[id]} size="sm" />}
           isSelected={id === activeSection} onClick={() => go(id)}
-          endContent={id === 'opportunities' && overview?.kpis.openOpportunities ? <Token label={String(overview.kpis.openOpportunities)} size="sm" />
+          endContent={id === 'opportunities' && activeWork ? <Token label={String(activeWork)} size="sm" />
             : id === 'automation' && pending.length ? <Token label={String(pending.length)} size="sm" /> : undefined} />)}
       </SideNavSection>)}
       {!!savedViews.length && <SideNavSection title="Saved views">
         {savedViews.slice(0, 6).map(v => <SideNavItem key={v.id} icon={<Icon icon={Bookmark} size="sm" />} label={v.name} onClick={() => openView(v)} />)}
       </SideNavSection>}
-    </SideNav>
+    </SideNav></Stack></Theme>
   );
   const dates = <Selector label="Date range" isLabelHidden size="sm" value={dateRange}
     onChange={v => move({ ...route, range: validRange(v) })} options={ranges} />;

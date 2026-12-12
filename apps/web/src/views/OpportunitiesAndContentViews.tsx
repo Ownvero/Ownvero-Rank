@@ -1,4 +1,11 @@
-import { useNavigation } from '../navigation.js';
+import { useNavigation, useMedia, routeQuery } from '../navigation.js';
+import { Drawer, DrawerHeader } from '@astryxdesign/core/Drawer';
+import { Layout, LayoutContent } from '@astryxdesign/core/Layout';
+import { Link } from '@astryxdesign/core/Link';
+import { Table, pixel, proportional, type TableColumn } from '@astryxdesign/core/Table';
+import { PageReviewEvidence } from '../components/PageReviewEvidence.js';
+import { money } from '../evidence.js';
+import { isActive, ownerOf, worklist, type Priority } from '../worklist.js';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
@@ -15,8 +22,6 @@ import { TextInput } from '@astryxdesign/core/TextInput';
 import { Token } from '@astryxdesign/core/Token';
 import {
   authApi,
-  formatCostPence,
-  formatMoneyGbp,
   signalApi,
   type OverviewResponse,
 } from '../api.js';
@@ -48,56 +53,85 @@ export function OpportunitiesSection({
     });
     return () => { current = false; };
   }, []);
-  const focused = route.filters.opportunity;
-  const categoryFilter = String(route.filters.category || 'all');
-  const setCategoryFilter = (category: string) => filter({ category, opportunity: '' });
+  const narrow = useMedia('(max-width: 74rem)');
+  const phone = useMedia('(max-width: 40rem)');
+  const { owner, category, priorityState, opportunity, q } = route.filters;
   const [busy, setBusy] = useState(false);
+  const [generating, setGenerating] = useState(false);
   const [notice, setNotice] = useState<{ status: 'info' | 'error'; text: string } | null>(null);
-
-  const categories = useMemo(
-    () => Array.from(new Set(data.opportunities.map((o) => o.category))),
-    [data.opportunities],
-  );
-
-  const filtered = useMemo(
-    () =>
-      focused ? data.opportunities.filter(o => o.id === focused) : categoryFilter === 'all'
-        ? data.opportunities
-        : data.opportunities.filter((o) => o.category === categoryFilter),
-    [data.opportunities, categoryFilter, focused],
-  );
+  const tasks = data.opportunities;
+  const selected = tasks.find(item => item.id === opportunity);
+  const results = useMemo(() => worklist(tasks, userId, route.filters), [tasks, userId, route.filters]);
+  const size = 12;
+  const pages = Math.max(1, Math.ceil(results.length / size));
+  const page = Math.max(1, Math.min(pages, Math.floor(Number(route.filters.page)) || 1));
+  const start = (page - 1) * size;
+  const active = tasks.filter(isActive);
+  const mine = active.filter(item => ownerOf(item) === userId);
+  const free = active.filter(item => !ownerOf(item));
+  const reviews = active.filter(item => item.category === 'page_review');
+  const team = new Map(members.map(m => [m.userId, m.name]));
+  team.set(userId, 'Me');
+  const person = (id: string) => !id ? 'Unassigned' : team.get(id) || 'Member · ' + id;
+  function activityDetail(ref: Record<string, unknown>) {
+    const text = String(ref.detail);
+    if (ref.type !== 'assignment') return text;
+    const event = /^(?:Assigned by (\S+) at |Started a page review on )(.+)$/.exec(text);
+    if (!event || !event[2] || !Number.isFinite(Date.parse(event[2]))) return text;
+    const action = event[1] ? 'Assigned by ' + person(event[1]) : 'Review started';
+    return action + ' · ' + new Date(event[2]).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC';
+  }
+  const ownerIds = [...new Set([...team.keys(), ...tasks.map(ownerOf)])].filter(id => id && id !== userId);
+  const choices = [...team].map(([value, label]) => ({ value, label }));
+  const editable = ['open', 'in_progress', 'approved', 'implemented', 'verified', 'dismissed'];
+  const stateOptions = [...new Set([...editable, ...tasks.map(o => o.status)])];
+  const labels = (values: string[]) => values.map(value => ({ value, label: value[0]!.toUpperCase() + value.slice(1).replaceAll('_', ' ') }));
+  const reset = { priorityState: '', category: '', owner: '', q: '', page: '', opportunity: '' };
+  const change = (patch: Record<string, string>) => filter({ opportunity: '', page: '', ...patch });
+  function open(id: string) {
+    setNotice(null);
+    filter({ opportunity: id }, true);
+  }
+  function close() {
+    filter({ opportunity: '' });
+  }
+  const requestedOwner = selected ? owners[selected.id] ?? ownerOf(selected) : '';
+  const assignee = team.has(requestedOwner) ? requestedOwner : userId;
+  const updates = selected?.evidenceRefs?.filter(r => r.type === 'assignment' || r.type === 'outcome_note') || [];
+  const evidence = selected?.evidenceRefs?.filter(r => !['assignment', 'outcome_note', 'page_review'].includes(String(r.type))) || [];
+  const manual = selected?.category === 'page_review';
+  const urls = [...new Set([selected?.targetUrl, ...(selected?.affectedPages || [])].filter(Boolean))];
+  const [allHistory, setAllHistory] = useState('');
+  const [allUrls, setAllUrls] = useState('');
 
   async function handleGenerate() {
+    if (busy) return;
     setBusy(true);
+    setGenerating(true);
     setNotice(null);
     try {
       const res = await signalApi.generateOpportunities(data.project.id);
-      setNotice({
-        status: 'info',
-        text: `Synthesized ${res.generated.length} prioritised opportunities from crawl runs, technical audits, striking-distance keywords, and AI citation gaps.`,
-      });
       await onRefresh();
+      setNotice({ status: 'info', text: res.generated.length ? 'New priorities added · ' + res.generated.length
+        : 'No new priorities found in the available evidence.' });
     } catch (err) {
       setNotice({ status: 'error', text: err instanceof Error ? err.message : 'Unable to generate opportunities.' });
     } finally {
       setBusy(false);
+      setGenerating(false);
     }
   }
 
-  async function handleUpdateOpportunity(
-    opportunityId: string,
-    patch: { status?: 'open' | 'in_progress' | 'approved' | 'implemented' | 'verified' | 'dismissed'; assignedTo?: string; outcomeNote?: string },
-  ) {
+  async function update(item: Priority, patch: Parameters<typeof signalApi.updateOpportunity>[2]) {
+    if (busy) return;
     setBusy(true);
     setNotice(null);
     try {
-      const res = await signalApi.updateOpportunity(data.project.id, opportunityId, patch);
-      setNotice({
-        status: 'info',
-        text: `Updated "${res.opportunity.title}" (${res.opportunity.status.replace(/_/g, ' ')}).`,
-      });
-      if (patch.outcomeNote) setNotes(current => ({ ...current, [opportunityId]: '' }));
+      const res = await signalApi.updateOpportunity(data.project.id, item.id, patch);
+      if (patch.outcomeNote) setNotes(current => ({ ...current, [item.id]: '' }));
+      if (patch.assignedTo) setOwners(current => ({ ...current, [item.id]: patch.assignedTo! }));
       await onRefresh();
+      setNotice({ status: 'info', text: res.opportunity.title + ' · ' + res.opportunity.status.replaceAll('_', ' ') });
     } catch (err) {
       setNotice({ status: 'error', text: err instanceof Error ? err.message : 'Unable to update opportunity.' });
     } finally {
@@ -105,185 +139,148 @@ export function OpportunitiesSection({
     }
   }
 
-  return (
-    <Stack direction="vertical" gap={5}>
-      {!!focused && <Button label="Show all priorities" variant="secondary" size="sm" onClick={() => filter({ opportunity: '' })} />}
-      <Card padding={4}>
-        <Stack direction="horizontal" justify="between" align="center" wrap="wrap" gap={3}>
-          <Stack direction="vertical" gap={0.5}>
-            <Text type="large" size="base" weight="medium">
-              Evidence-backed opportunity centre ({filtered.length})
-            </Text>
-            <Text type="supporting" size="sm" color="secondary">
-              Every opportunity lists supporting evidence, commercial rationale, affected pages, effort, cost, proposed solution, and measurable success criteria.
-            </Text>
-          </Stack>
-          <Stack direction="horizontal" gap={2} align="center">
-            <Selector
-              label="Category"
-              isLabelHidden
-              size="sm"
-              value={categoryFilter}
-              onChange={(v) => { if (typeof v === 'string') setCategoryFilter(v); }}
-              options={[
-                { value: 'all', label: 'All categories' },
-                ...categories.map((c) => ({ value: c, label: c.replace(/_/g, ' ') })),
-              ]}
-            />
-            <Button
-              label={busy ? 'Generating…' : 'Generate from evidence'}
-              variant="primary"
-              size="sm"
-              isDisabled={busy}
-              onClick={() => void handleGenerate()}
-            />
-          </Stack>
-        </Stack>
-      </Card>
+  function assign(item: Priority, id: string) {
+    // Starting open work is explicit. Reassigning must preserve approval and completion states.
+    void update(item, { assignedTo: id, ...(item.status === 'open' ? { status: 'in_progress' } : {}) });
+  }
 
-      {notice && (
-        <Banner
-          status={notice.status}
-          title={notice.status === 'error' ? 'Generation notice' : 'Opportunities updated'}
-          description={notice.text}
-        />
-      )}
-
-      {filtered.length === 0 ? (
-        <EmptyState
-          title="No open opportunities"
-          description="Click Generate from evidence to synthesize prioritised actions from your site audits, keywords, and AI visibility telemetry."
-          actions={<Button label="Generate from evidence" variant="primary" onClick={() => void handleGenerate()} />}
-        />
-      ) : (
-        <Stack direction="vertical" gap={3}>
-          {filtered.map((opp) => (
-            <Card key={opp.id} padding={4}>
-              <Stack direction="vertical" gap={3}>
-                <Stack direction="horizontal" justify="between" align="start" wrap="wrap" gap={2}>
-                  <Stack direction="vertical" gap={0.5}>
-                    <Text type="large" size="base" weight="medium">{opp.title}</Text>
-                    <Text type="body" size="sm" color="secondary">{opp.summary}</Text>
-                  </Stack>
-                  <Stack direction="horizontal" gap={1.5} wrap="wrap">
-                    <Token label={opp.status.replace(/_/g, ' ')} size="sm" />
-                    <Token label={`Priority ${Math.round(opp.priorityScore)}`} size="sm" />
-                    <Token label={opp.category.replace(/_/g, ' ')} size="sm" />
-                    <Token label={`${opp.effortLevel} effort`} size="sm" />
-                    <OriginToken origin={opp.dataOrigin} />
-                  </Stack>
-                </Stack>
-
-                <Grid columns={{ minWidth: 138, max: 4 }} gap={3}>
-                  <Stack>
-                    <Stack direction="vertical" gap={0}>
-                      <Text type="supporting" size="xsm" color="secondary">Commercial value</Text>
-                      <Text type="body" size="sm" weight="semibold" hasTabularNumbers>
-                        {formatMoneyGbp(opp.estimatedMonthlyValueCents)}/mo
-                      </Text>
-                    </Stack>
-                  </Stack>
-                  <Stack>
-                    <Stack direction="vertical" gap={0}>
-                      <Text type="supporting" size="xsm" color="secondary">Confidence</Text>
-                      <Text type="body" size="sm" weight="semibold" hasTabularNumbers>
-                        {Math.round(opp.confidence * 100)}%
-                      </Text>
-                    </Stack>
-                  </Stack>
-                  <Stack>
-                    <Stack direction="vertical" gap={0}>
-                      <Text type="supporting" size="xsm" color="secondary">Est. execution cost</Text>
-                      <Text type="body" size="sm" weight="semibold" hasTabularNumbers>
-                        {formatCostPence(opp.estimatedCostCents)}
-                      </Text>
-                    </Stack>
-                  </Stack>
-                  <Stack>
-                    <Stack direction="vertical" gap={0}>
-                      <Text type="supporting" size="xsm" color="secondary">Affected pages</Text>
-                      <Text type="body" size="sm" weight="semibold" hasTabularNumbers>
-                        {opp.affectedPages?.length ? `${opp.affectedPages.length} URL${opp.affectedPages.length === 1 ? '' : 's'}` : opp.targetUrl ? '1 URL' : 'Site-wide'}
-                      </Text>
-                    </Stack>
-                  </Stack>
-                </Grid>
-
-                {(opp.proposedSolution || opp.successCriteria) && (
-                  <Grid columns={{ minWidth: 280, max: 2 }} gap={3}>
-                    <Stack direction="vertical" gap={0.5}>
-                      <Text type="supporting" size="xsm" weight="semibold">Proposed solution</Text>
-                      <Text type="supporting" size="sm" color="secondary">
-                        {opp.proposedSolution || 'Review evidence and apply structured update.'}
-                      </Text>
-                    </Stack>
-                    <Stack direction="vertical" gap={0.5}>
-                      <Text type="supporting" size="xsm" weight="semibold">Measurable success criteria</Text>
-                      <Text type="supporting" size="sm" color="secondary">
-                        {opp.successCriteria || 'Track lift on target query without regressing holdout queries.'}
-                      </Text>
-                    </Stack>
-                  </Grid>
-                )}
-
-                <Divider />
-                <Stack gap={2}>
-                  <Stack direction="horizontal" align="end" wrap="wrap" gap={2}>
-                    <Selector label="Responsible member" size="sm" value={owners[opp.id] ?? userId}
-                      onChange={v => { if (typeof v === 'string') setOwners({ ...owners, [opp.id]: v }); }}
-                      options={members.length ? members.map(m => ({ value: m.userId, label: m.name })) : [{ value: userId, label: 'Myself' }]} />
-                    <Button label="Assign" variant="secondary" size="sm" isDisabled={busy}
-                      onClick={() => void handleUpdateOpportunity(opp.id, { status: 'in_progress', assignedTo: owners[opp.id] ?? userId })} />
-                    <TextInput label="Outcome or verification evidence" size="sm" value={notes[opp.id] ?? ''}
-                      onChange={value => setNotes({ ...notes, [opp.id]: value.slice(0, 500) })} />
-                    <Button label="Record outcome" size="sm" variant="secondary" isDisabled={busy || !notes[opp.id]?.trim()}
-                      onClick={() => void handleUpdateOpportunity(opp.id, { outcomeNote: notes[opp.id] })} />
-                  </Stack>
-                  {opp.evidenceRefs?.filter(ref => ref.type === 'assignment' || ref.type === 'outcome_note').slice(-4).map((ref, i) =>
-                    <Text key={i} size="sm" color="secondary">{ref.type === 'assignment' ? 'Assigned to ' + (members.find(m => m.userId === ref.ref)?.name ?? String(ref.ref)) : 'Outcome'} · {String(ref.detail)}</Text>)}
-                </Stack>
-                <Stack direction="horizontal" justify="between" align="center" wrap="wrap" gap={2}>
-                  <Text type="code" size="xsm" color="secondary">
-                    {opp.targetUrl || (opp.affectedPages?.[0] ?? '')} {opp.targetQuery ? `· Query: "${opp.targetQuery}"` : ''}
-                  </Text>
-                  <Stack direction="horizontal" gap={2} align="center" wrap="wrap">
-                    <Selector
-                      label="Status"
-                      isLabelHidden
-                      size="sm"
-                      value={opp.status}
-                      onChange={(v) => {
-                        if (
-                          v === 'open' ||
-                          v === 'in_progress' ||
-                          v === 'approved' ||
-                          v === 'implemented' ||
-                          v === 'verified' ||
-                          v === 'dismissed'
-                        ) {
-                          void handleUpdateOpportunity(opp.id, { status: v });
-                        }
-                      }}
-                      options={[
-                        { value: 'open', label: 'Open' },
-                        { value: 'in_progress', label: 'In progress' },
-                        { value: 'approved', label: 'Approved' },
-                        { value: 'implemented', label: 'Implemented' },
-                        { value: 'verified', label: 'Verified' },
-                        { value: 'dismissed', label: 'Dismissed' },
-                      ]}
-                    />
-                    <Button label="Draft in content" variant="primary" size="sm" onClick={() => onDraftInContent(opp)} />
-                    <Button label="Test in optimisation lab" variant="secondary" size="sm" onClick={() => onTestInAutomation(opp)} />
-                  </Stack>
-                </Stack>
-              </Stack>
-            </Card>
-          ))}
-        </Stack>
-      )}
+  const columns: TableColumn<Priority>[] = [
+    { key: 'title', header: 'Priority', width: proportional(3), renderCell: item =>
+      <Stack gap={1}>
+        <Link size="sm" href={routeQuery({ ...route, filters: { ...route.filters, opportunity: item.id } })}
+          onClick={event => {
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            open(item.id);
+          }}>
+          <Text size="sm" color="inherit" weight="medium" wordBreak="break-word" maxLines={narrow ? 3 : 2}>{item.title}</Text>
+        </Link>
+        <Text color="secondary" size="xsm" maxLines={2} wordBreak="break-word">{phone && item.category !== 'page_review' && Math.round(item.priorityScore) + ' · '}{item.category.replaceAll('_', ' ')}
+          {narrow ? ' · ' + item.status.replaceAll('_', ' ') + ' · ' + person(ownerOf(item)) : item.targetQuery ? ' · ' + item.targetQuery : ''}</Text>
+      </Stack> },
+    { key: 'score', header: 'Score', align: 'end', width: pixel(82), renderCell: item =>
+      <Text size="sm" weight="medium" hasTabularNumbers>{item.category === 'page_review' ? 'Manual' : Math.round(item.priorityScore)}</Text> },
+    { key: 'status', header: 'Status', width: proportional(1.25), renderCell: item => <Text size="sm">{item.status.replaceAll('_', ' ')}</Text> },
+    { key: 'owner', header: 'Owner', width: proportional(1), renderCell: item =>
+      <Text size="sm" color={ownerOf(item) ? 'primary' : 'secondary'} wordBreak="break-word" maxLines={2}>{person(ownerOf(item))}</Text> },
+    { key: 'action', header: 'Action', align: 'end', width: pixel(phone ? 110 : 160), renderCell: item =>
+      !ownerOf(item) && isActive(item)
+        ? <Button label={phone ? 'Assign' : 'Assign to me'} size="sm" variant="secondary" isDisabled={busy}
+          onClick={() => phone ? open(item.id) : assign(item, userId)} />
+        : <Button label="Open" size="sm" variant="ghost" onClick={() => open(item.id)} /> },
+  ];
+  const message = notice && <Banner status={notice.status}
+    title={notice.status === 'error' ? 'Opportunity notice' : 'Opportunities updated'} description={notice.text} />;
+  const shortcuts = [
+    { label: 'Active', count: active.length, patch: reset },
+    { label: 'Mine', count: mine.length, patch: { ...reset, owner: 'mine' } },
+    { label: 'Unowned', count: free.length, patch: { ...reset, owner: 'unassigned' } },
+    { label: 'Page reviews', count: reviews.length, patch: { ...reset, category: 'page_review' } },
+  ];
+  return <Stack gap={4}>
+    <Stack direction="horizontal" justify="between" align="center" gap={3} wrap="wrap">
+      <Stack gap={1}>
+        <Text as="h2" size="xl" weight="semibold">Evidence-backed opportunity centre</Text>
+        <Text size="sm" color="secondary">Active work first, ordered by priority score. Manual reviews are unscored.</Text>
+      </Stack>
+      <Button label="Generate from evidence" size="sm" variant="primary" isLoading={generating} isDisabled={busy} onClick={() => void handleGenerate()} />
     </Stack>
-  );
+    {!opportunity && message}
+    <Stack direction="horizontal" align="center" gap={2} wrap="wrap">
+      {shortcuts.map(({ label, count, patch }) => <Button key={label} size="sm" label={label + ' · ' + count}
+        variant={priorityState === 'active' && (owner || '') === patch.owner && (category || '') === patch.category && !q ? 'primary' : 'secondary'}
+        onClick={() => change({ ...patch, priorityState: 'active' })} />)}
+    </Stack>
+    <Grid columns={{ minWidth: 149, max: 4 }} gap={3} align="end">
+      <TextInput label="Find priorities" type="search" placeholder="Title, URL or query" size="sm" hasClear value={String(q || '')}
+        onChange={q => change({ q: q.slice(0, 200) })} />
+      <Selector label="Owner" size="sm" value={String(owner || 'all')} onChange={v => { if (v) change({ owner: v }); }}
+        options={[{ value: 'all', label: 'Any owner' }, { value: 'mine', label: 'Mine' }, { value: 'unassigned', label: 'Unassigned' },
+          ...ownerIds.map(value => ({ value, label: person(value) }))]} />
+      <Selector label="Work status" size="sm" value={String(priorityState || 'all')} onChange={v => { if (v) change({ priorityState: v }); }}
+        options={[{ value: 'all', label: 'All statuses' }, { value: 'active', label: 'Active work' }, ...labels(stateOptions)]} />
+      <Selector label="Category" size="sm" value={String(category || 'all')} onChange={v => { if (v) change({ category: v }); }}
+        options={[{ value: 'all', label: 'All categories' }, ...labels([...new Set([...tasks.map(t => t.category), 'page_review'])].sort())]} />
+    </Grid>
+    <Stack direction="horizontal" justify="between" align="center" wrap="wrap" gap={2}>
+      <Text size="sm" color="secondary" hasTabularNumbers>{results.length} of {tasks.length} priorities</Text>
+      {!!(q || priorityState || owner || category) && <Button label="Clear filters" size="sm" variant="ghost" onClick={() => change(reset)} />}
+    </Stack>
+    <Table columns={narrow ? columns.filter(c => c.key === 'title' || c.key === 'action' || (!phone && c.key === 'score')) : columns}
+      data={results.slice(start, start + size)} idKey="id" density="compact" hasHover
+      emptyState={<EmptyState isCompact title={tasks.length ? 'No matching priorities' : 'No priorities yet'}
+        description={tasks.length ? 'Change the filters or search a different term.' : 'Generate priorities from your evidence or start a review in Pages.'} />} />
+    {pages > 1 && <Stack direction="horizontal" justify="end" align="center" gap={2}>
+      <Button label="Previous" size="sm" isDisabled={page === 1} onClick={() => filter({ page: String(page - 1) }, true)} />
+      <Text size="sm">{page} / {pages}</Text>
+      <Button label="Next" size="sm" isDisabled={page === pages} onClick={() => filter({ page: String(page + 1) }, true)} />
+    </Stack>}
+    {!!opportunity && <Drawer label="Priority details" width="38rem" experimental={{ isFullWidthOnMobile: true }} isOpen onOpenChange={v => { if (!v) close(); }}>
+      <Layout header={<DrawerHeader title="Priority details" onOpenChange={close} />} content={<LayoutContent padding={5}>
+        {!selected ? <EmptyState title="Priority unavailable" description="This record is missing from the current project."
+          actions={<Button label="Show all priorities" onClick={() => change(reset)} />} /> : <Stack gap={4}>
+          {message}
+          <Stack gap={2}>
+            <Stack direction="horizontal" wrap="wrap" gap={1}>
+              <Token size="sm" label={manual ? 'Manual review' : 'Priority ' + Math.round(selected.priorityScore)} />
+              <Token size="sm" label={selected.status.replaceAll('_', ' ')} />
+              {!manual && <Token size="sm" label={selected.category.replaceAll('_', ' ')} />}
+              <OriginToken origin={selected.dataOrigin} />
+            </Stack>
+            <Text as="h2" size="lg" weight="semibold" wordBreak="break-word">{selected.title}</Text>
+            <Text size="sm" wordBreak="break-word">{selected.summary}</Text>
+            <Text size="sm" color="secondary" wordBreak="break-word">Owner · {person(ownerOf(selected))}</Text>
+          </Stack>
+          <Grid columns={{ minWidth: 150, max: 3 }} gap={2} align="end">
+            <Selector label="Status" size="sm" value={selected.status} isDisabled={busy}
+              onChange={v => { if (v && editable.includes(v) && v !== selected.status) void update(selected, { status: v }); }}
+              options={labels([...new Set([...editable, selected.status])])} />
+            <Selector label="Responsible member" size="sm" isDisabled={busy} value={assignee}
+              onChange={v => { if (v) setOwners({ ...owners, [selected.id]: v }); }} options={choices} />
+            <Button label="Assign" size="sm" variant="secondary" isDisabled={busy || ownerOf(selected) === assignee}
+              onClick={() => assign(selected, assignee)} />
+          </Grid>
+          {selected.status === 'open' && <Text size="sm" color="secondary">Assigning open work moves it to in progress.</Text>}
+          {selected.proposedSolution && <Stack gap={1}><Text weight="semibold">Proposed solution</Text>
+            <Text size="sm" wordBreak="break-word">{selected.proposedSolution}</Text></Stack>}
+          {selected.successCriteria && <Stack gap={1}><Text weight="semibold">Verification</Text>
+            <Text size="sm" wordBreak="break-word">{selected.successCriteria}</Text></Stack>}
+          <Divider />
+          {manual ? <PageReviewEvidence opportunity={selected} data={data} /> : <>
+            <Grid columns={2} gap={3}>{[
+              ['Est. monthly value', selected.estimatedMonthlyValueCents > 0 ? money(selected.estimatedMonthlyValueCents, data.project.currency) : 'Unestimated'],
+              ['Est. cost', selected.estimatedCostCents > 0 ? money(selected.estimatedCostCents, data.project.currency) : 'Unestimated'],
+              ['Model confidence', Math.round(selected.confidence * 100) + '%'],
+              ['Effort · risk', selected.effortLevel + ' · ' + selected.riskLevel],
+            ].map(([key, value]) => <Stack key={key} gap={1}><Text size="sm" color="secondary">{key}</Text>
+              <Text size="sm" weight="medium">{value}</Text></Stack>)}</Grid>
+            {selected.targetQuery && <Text size="sm" wordBreak="break-word">Query · {selected.targetQuery}</Text>}
+            {!!urls.length && <Stack gap={1}><Text weight="medium" size="sm">Affected pages · {urls.length}</Text>
+              {urls.slice(0, allUrls === selected.id ? undefined : 5).map(url => <Text key={url} size="sm" wordBreak="break-word">{url}</Text>)}
+              {urls.length > 5 && allUrls !== selected.id && <Button size="sm" label="Show all pages" onClick={() => setAllUrls(selected.id)} />}</Stack>}
+            {evidence.map((ref, i) => <Text key={i} size="sm" wordBreak="break-word">{String(ref.ref)} · {String(ref.detail)}</Text>)}
+          </>}
+          <Divider />
+          <Stack gap={2}>
+            <TextArea label="Outcome or verification evidence" rows={2} value={notes[selected.id] || ''} isDisabled={busy}
+              onChange={value => setNotes({ ...notes, [selected.id]: value.slice(0, 500) })} />
+            <Stack align="end"><Button label="Record outcome" size="sm" variant="primary" isDisabled={busy || !notes[selected.id]?.trim()}
+              onClick={() => void update(selected, { outcomeNote: notes[selected.id] })} /></Stack>
+            {!!updates.length && <Text weight="medium">Activity</Text>}
+            {updates.slice(allHistory === selected.id ? 0 : -4).reverse().map((ref, i) =>
+              <Text key={i} size="sm" color="secondary" wordBreak="break-word">
+                {ref.type === 'assignment' ? 'Assigned to ' : 'Outcome by '}{person(String(ref.ref))} · {activityDetail(ref)}
+              </Text>)}
+            {updates.length > 4 && allHistory !== selected.id && <Button size="sm" label="Show full history" onClick={() => setAllHistory(selected.id)} />}
+          </Stack>
+          <Stack direction="horizontal" wrap="wrap" gap={2}>
+            <Button label="Draft in content" variant="secondary" size="sm" onClick={() => onDraftInContent(selected)} />
+            <Button label="Test in optimisation lab" variant="secondary" size="sm" onClick={() => onTestInAutomation(selected)} />
+          </Stack>
+        </Stack>}
+      </LayoutContent>} />
+    </Drawer>}
+  </Stack>;
 }
 
 // ============================================================================

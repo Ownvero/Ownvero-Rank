@@ -50,6 +50,21 @@ describe('Page intelligence', () => {
     expect(detail.json().terms).toHaveLength(2);
     expect(detail.json().page).toEqual(page);
   });
+  it('separates missing coverage from actual issues on converting pages and respects the selected scope',async()=>{
+    const missing=(await get('?segment=coverage')).json<PageInventory>();
+    expect(missing.counts).toMatchObject({converting:2,coverage:1,attention:0});
+    expect(missing.rows[0]).toMatchObject({auditId:null,issues:null,revenue:240000});
+    expect((await get('?segment=coverage&source=imported')).json().total).toBe(0);
+    expect((await get('?q=relining&segment=coverage')).json().total).toBe(0);
+    await handle.db.execute(sql`update page_audits set defects='[{"code":"title"}]'::jsonb where project_id=${id} and url=${target}`);
+    try {
+      const attention=(await get('?segment=attention')).json<PageInventory>();
+      expect(attention.total).toBe(1);
+      expect(attention.rows[0]).toMatchObject({url:target,issues:1,revenue:185000});
+    } finally {
+      await handle.db.execute(sql`update page_audits set defects='[]'::jsonb where project_id=${id} and url=${target}`);
+    }
+  });
   it('uses a distinct import anchor, no demo leakage and literal filtering',async()=>{
     const data=(await get('?source=imported&range=30d')).json<PageInventory>();
     expect(data.latestImport).toBe('2026-03-01');

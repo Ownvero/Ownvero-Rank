@@ -9,20 +9,24 @@ import { IconButton } from '@astryxdesign/core/IconButton';
 import { Grid } from '@astryxdesign/core/Grid';
 import { Selector } from '@astryxdesign/core/Selector';
 import { Skeleton } from '@astryxdesign/core/Skeleton';
-import { Stack } from '@astryxdesign/core/Stack';
+import { Stack, StackItem } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import { ArrowUpRight, ArrowRight, X, Activity, Globe, CircleDollarSign, MessageCircle, Clock3 } from 'lucide-react';
 import type { PeriodMetrics, Portfolio, WindowKey } from '@signal/contracts';
-import { summarizeVisibilityObservations, wilsonConfidenceInterval } from '@signal/contracts/statistics';
+import { wilsonConfidenceInterval } from '@signal/contracts/statistics';
 import { apiFetch, signalApi, type ProjectRecord, type OverviewResponse } from '../api.js';
-import { EngineVisibilityChart, KnowledgeGraphPanel, OriginToken } from '../components/SignalPrimitives.js';
+import { PageHighlights } from './Pages.js';
+import { PerformancePulse } from '../components/PerformancePulse.js';
+import { PageReviewEvidence } from '../components/PageReviewEvidence.js';
+import { ownerOf, worklist } from '../worklist.js';
+import { KnowledgeGraphPanel, OriginToken } from '../components/SignalPrimitives.js';
 import { useNavigation, useMedia } from '../navigation.js';
 import { dateLabel, selectAnswers, money, percentage, evidenceSource, sources } from '../evidence.js';
 
 type Opportunity = OverviewResponse['opportunities'][number];
 function assignment(opp: Opportunity, viewer: { id: string; name: string }) {
-  const ref = opp.evidenceRefs?.findLast(r => r.type === 'assignment')?.ref;
-  return typeof ref === 'string' ? 'Assigned · ' + (ref === viewer.id ? viewer.name : ref) : 'Unassigned';
+  const ref = ownerOf(opp);
+  return ref ? 'Assigned · ' + (ref === viewer.id ? viewer.name : ref) : 'Unassigned';
 }
 const pct = (n: number | null) => n == null ? '—' : n + '%';
 const citation = (p: PeriodMetrics) => percentage(p.citations, p.observations);
@@ -76,9 +80,9 @@ export function OverviewSection({ viewer, data, dateRange, projects, onDraftOppo
   const current = row?.current;
   const previous = row?.previous;
   const answers = selectAnswers(data, dateRange, source, portfolio ? Date.parse(portfolio.asOf) : Date.now());
-  const stats = summarizeVisibilityObservations(answers);
+  const wide = useMedia('(min-width: 74rem)');
   const interval = current && wilsonConfidenceInterval(current.citations, current.observations);
-  const priorities = data.opportunities.filter(o => ['open', 'in_progress', 'awaiting_approval', 'approved'].includes(o.status));
+  const priorities = worklist(data.opportunities, viewer.id, {priorityState:'active'});
   const metricItems = current && interval ? [
     { label: 'AI citation rate', icon: Activity, value: pct(citation(current)),
       note: current.observations ? `${current.citations} of ${current.observations} answers · 95% CI ${Math.round(interval.low*100)}–${Math.round(interval.high*100)}%` : 'No answers',
@@ -95,10 +99,10 @@ export function OverviewSection({ viewer, data, dateRange, projects, onDraftOppo
       open: () => go('reports') },
   ] : [];
   const clipped = data.kpis.keywordCount > data.keywords.length || data.kpis.auditCount > data.audits.length;
-  return <Stack gap={5}>
+  return <Stack gap={4}>
     <Stack direction="horizontal" justify="between" align="center" wrap="wrap" gap={3}>
       <Stack gap={1}>
-        <Text as="h2" size="xl" weight="semibold">{comparing ? 'Project portfolio' : data.project.name}</Text>
+        <Text as="h2" size={small?"xl":"2xl"} weight="semibold">{comparing ? 'Project portfolio' : data.project.name}</Text>
         <Stack direction="horizontal" gap={1.5} align="center" wrap="wrap">
           <Icon icon={Clock3} size="xsm" color="secondary" />
           <Text size="sm" color="secondary">{comparing ? 'Live observations or labelled demo records per project'
@@ -138,23 +142,26 @@ export function OverviewSection({ viewer, data, dateRange, projects, onDraftOppo
         </Stack>;
       })}
     </Stack></Card> : <>
-      {!!metricItems.length && <Card padding={4}>
-        <Grid columns={{ minWidth: small ? 140 : 196, max: small ? 2 : 4 }} gap={4}>
-          {metricItems.map(item => <Stack gap={1.5} key={item.label}>
-            <Stack direction="horizontal" align="center" gap={2}>
+      {!!metricItems.length &&
+        <Grid columns={wide?4:2} gap={small?2:4}>
+          {metricItems.map(item => <Card key={item.label} padding={small?3:4}><Stack gap={1}>
+            <Stack direction="horizontal" align="center" justify="between" gap={1}>
+              <Stack direction="horizontal" align="center" gap={2}>
               {!small && <Icon icon={item.icon} size="sm" color="accent" />}
-              <Text size="sm" weight="medium">{item.label}</Text>
+              <Text size="sm" weight="medium">{item.label}</Text></Stack>
               <IconButton size="sm" variant="ghost" label={'Inspect ' + item.label} icon={<Icon icon={ArrowUpRight} size="xsm" />} onClick={item.open} />
             </Stack>
             <Text type="display-3" size={small ? "xl" : "3xl"} weight="semibold" hasTabularNumbers>{item.value}</Text>
-            <Text size="sm" color="secondary" hasTabularNumbers>{item.note}</Text>
+            <Text size={small?"xsm":"sm"} color="secondary" hasTabularNumbers>{item.note}</Text>
             {dateRange !== 'all' && item.delta !== 'No comparison' && <Text size="sm" weight="medium">{item.delta}</Text>}
-          </Stack>)}
-        </Grid>
-      </Card>}
-      <Grid columns={{ minWidth: 400, max: 2 }} gap={4}>
-        <EngineVisibilityChart data={stats.byEngine} observations={answers} onInspect={() => go('visibility', { source })} />
-        <Card padding={5}><Stack gap={3}>
+          </Stack></Card>)}
+        </Grid>}
+      <Stack direction={wide?'horizontal':'vertical'} gap={4}>
+        <StackItem size="fill">
+          <PerformancePulse key={data.project.id+source+dateRange} data={data} answers={answers} source={source} total={current?.observations}/>
+        </StackItem>
+        <Stack width={wide?'41%':'100%'}>
+        <Card padding={4} height="100%"><Stack gap={2} height="100%" justify="between">
           <Stack direction="horizontal" align="center" justify="between" wrap="wrap" gap={2}>
             <Text as="h2" size="lg" weight="semibold">What to do next</Text>
             <Button label="All priorities" size="sm" variant="ghost" icon={<Icon icon={ArrowRight} size="sm" />} onClick={() => go('opportunities')} />
@@ -163,21 +170,25 @@ export function OverviewSection({ viewer, data, dateRange, projects, onDraftOppo
             <Text color="accent" size="sm" weight="medium">{data.kpis.pendingApprovals} awaiting approval</Text>
             <Button label="Review" size="sm" variant="secondary" onClick={() => go('automation', { tab: 'approvals' })} />
           </Stack>}
-          {priorities.slice(0, 3).map(o => <Stack key={o.id} gap={2}>
+          {priorities.slice(0, 3).map(o => <Stack key={o.id} gap={1.5}>
             <Divider />
-            <Text weight="medium" size="base" maxLines={2}>{o.title}</Text>
-            <Stack direction="horizontal" align="center" justify="between" wrap="wrap" gap={1}>
-              <Text size="sm" color="secondary" hasTabularNumbers>{Math.round(o.priorityScore)} priority · {o.effortLevel} effort · {assignment(o, viewer)}</Text>
-              <Button size="sm" variant="ghost" label="Inspect" onClick={() => filter({ opportunity: o.id }, true)} />
+            <Stack direction="horizontal" align="center" gap={3}>
+              <Text color="accent" size="xl" weight="semibold" hasTabularNumbers>{o.category==='page_review'?'—':Math.round(o.priorityScore)}</Text>
+              <StackItem size="fill"><Stack gap={0.5}>
+              <Text weight="medium" size="base" maxLines={2}>{o.title}</Text>
+            <Text size="sm" color="secondary" maxLines={1}>{o.category==='page_review'?'Page review':o.effortLevel+' effort'} · {assignment(o, viewer)}</Text>
+              </Stack></StackItem>
+              <IconButton size="sm" variant="ghost" label="Inspect" icon={<Icon icon={ArrowUpRight} size="sm" />} onClick={() => filter({ opportunity: o.id }, true)} />
             </Stack>
           </Stack>)}
           {!priorities.length && <Text color="secondary">Run a crawl or add keywords, then generate priorities from the findings.</Text>}
           <Stack direction="horizontal" align="center" gap={2} justify="between" wrap="wrap">
-            <Text size="sm" color="secondary">All open work · independent of dates</Text>
+            <Text size="sm" color="secondary">Priority score · all dates</Text>
             <Button size="sm" variant="secondary" label="Refresh priorities" isDisabled={busy} onClick={() => void generate()} />
           </Stack>
-        </Stack></Card>
-      </Grid>
+        </Stack></Card></Stack>
+      </Stack>
+      <PageHighlights data={data}/>
       <Card padding={4}><Stack gap={3}>
         <Stack direction="horizontal" align="center" justify="between" wrap="wrap" gap={2}>
           <Text as="h2" size="lg" weight="semibold">Organic search</Text>
@@ -187,7 +198,7 @@ export function OverviewSection({ viewer, data, dateRange, projects, onDraftOppo
         <Stack direction="horizontal" wrap="wrap" gap={2}>
           <Button variant="secondary" size="sm" label="Quick wins" onClick={() => go('research', { movement: 'quick' })} />
           <Button variant="secondary" size="sm" label="Declining rankings" onClick={() => go('research', { movement: 'declining' })} />
-          <Button variant="ghost" size="sm" label="Import search data" onClick={() => go('research', { tab: 'imports' })} />
+          <Button variant="ghost" size="sm" label="Search Console" onClick={() => go('research', { tab: 'performance', period:dateRange })} />
           <Button variant="ghost" size="sm" label="Connect a provider" onClick={() => go('settings')} />
         </Stack>
       </Stack></Card>
@@ -220,8 +231,9 @@ export function OverviewSection({ viewer, data, dateRange, projects, onDraftOppo
         <Divider />
         <Text weight="semibold">Suggested action</Text>
         <Text size="sm">{focus.proposedSolution ?? 'Investigate the supporting evidence before drafting.'}</Text>
+        {focus.category==='page_review'?<PageReviewEvidence opportunity={focus} data={data}/>:<>
         <Text size="sm" color="secondary">{Math.round(focus.confidence * 100)}% confidence · {focus.effortLevel} effort · {focus.riskLevel} risk</Text>
-        <Text size="sm">Estimated monthly value {money(focus.estimatedMonthlyValueCents, data.project.currency)} · estimated cost {money(focus.estimatedCostCents, data.project.currency)}</Text>
+        <Text size="sm">Estimated monthly value {money(focus.estimatedMonthlyValueCents, data.project.currency)} · estimated cost {money(focus.estimatedCostCents, data.project.currency)}</Text></>}
         <Text weight="semibold">Verification</Text>
         <Text size="sm">{focus.successCriteria ?? 'Verification criteria have not been recorded.'}</Text>
         {(focus.affectedPages ?? []).slice(0, 8).map(url => <Text key={url} size="sm" maxLines={2}>{url}</Text>)}

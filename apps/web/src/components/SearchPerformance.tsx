@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Download, Search, Upload, ScanSearch } from 'lucide-react';
+import { Search, Upload, ScanSearch } from 'lucide-react';
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
@@ -11,6 +11,7 @@ import { Grid } from '@astryxdesign/core/Grid';
 import { Icon } from '@astryxdesign/core/Icon';
 import { IconButton } from '@astryxdesign/core/IconButton';
 import { Layout, LayoutContent } from '@astryxdesign/core/Layout';
+import { Link } from '@astryxdesign/core/Link';
 import { Selector } from '@astryxdesign/core/Selector';
 import { Skeleton } from '@astryxdesign/core/Skeleton';
 import { Stack } from '@astryxdesign/core/Stack';
@@ -163,13 +164,6 @@ function ImportForm({ base, project, done }: { base: string; project: ProjectRec
   const [csv, setCsv] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  function download() {
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob([headings + '\r\n'], { type: 'text/csv;charset=utf-8' }));
-    link.download = 'search-console-daily.csv';
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-  }
   async function submit() {
     setBusy(true);
     setError('');
@@ -183,9 +177,14 @@ function ImportForm({ base, project, done }: { base: string; project: ProjectRec
   }
   return <Stack gap={4}>
     <Text size="base" weight="semibold" wordBreak="break-all">{project.primaryDomain}</Text>
-    <Text size="sm">Use Google Search Console web results grouped by date, query and page together. Keep country and device filters off. Separate summary exports cannot reconstruct those combinations.</Text>
-    <Text size="sm" color="secondary">Use YYYY-MM-DD dates, absolute project URLs, whole counts and a decimal position. One UTF-8 CSV can contain up to 5,000 rows and 512 KiB.</Text>
-    <Button label="Download template" icon={<Icon icon={Download} size="sm" />} size="sm" onClick={download} />
+    <Text size="sm">Request final web results from the <Link href="https://developers.google.com/webmaster-tools/v1/searchanalytics/query"
+      isExternalLink referrerPolicy="no-referrer" hasUnderline>Search Analytics API</Link> grouped by date, query and page together. Leave country and device filters off.</Text>
+    <Text size="sm" color="secondary">Separate Search Console summaries cannot reconstruct those rows. Fill the template with YYYY-MM-DD dates, absolute project URLs, whole counts and average position.</Text>
+    <Stack gap={1}>
+      <Link isStandalone size="sm" weight="medium" hasUnderline href="/templates/search-console-daily.csv"
+        download="search-console-daily.csv">Download template</Link>
+      <Text size="xsm" color="secondary">Headers only · UTF-8 CSV · Up to 5,000 data rows and 512 KiB per file</Text>
+    </Stack>
     <FileInput label="CSV file" value={file} accept=".csv,text/csv" maxSize={524288} isDisabled={busy || Boolean(csv)}
       onChange={v => setFile(Array.isArray(v) ? v[0] ?? null : v)} />
     {!file && <TextArea label="Or paste CSV" rows={5} placeholder={headings} value={csv} onChange={setCsv} isDisabled={busy} />}

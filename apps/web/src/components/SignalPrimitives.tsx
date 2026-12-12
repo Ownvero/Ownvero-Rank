@@ -75,8 +75,9 @@ export function StatMetric({
   );
 }
 
-export function EngineVisibilityChart({ data, observations = [], onInspect }: {
+export function EngineVisibilityChart({ data, observations = [], onInspect, embedded = false }: {
   data: Array<{ engine: string; mentionRate: number; citationRate: number; observations: number }>;
+  embedded?: boolean;
   observations?: OverviewResponse['observations'];
   onInspect?: () => void;
 }) {
@@ -99,9 +100,9 @@ export function EngineVisibilityChart({ data, observations = [], onInspect }: {
     ['mentionRate', 'Mentions', 'var(--color-icon-secondary)'],
     ['citationRate', 'Citations', 'var(--color-text-accent)'],
   ] as const;
-  return <Card padding={5}><Stack gap={3}>
+  const chart = <Stack gap={3}>
     <Stack direction="horizontal" justify="between" align="center" wrap="wrap" gap={2}>
-      <Text as="h2" size="lg" weight="semibold">AI visibility</Text>
+      {!embedded && <Text as="h2" size="lg" weight="semibold">AI visibility</Text>}
       <Selector label="Chart grouping" size="sm" isLabelHidden value={daily ? 'daily' : 'engine'}
         onChange={v => filter({ chart: v }, true)} options={[{ value: 'engine', label: 'By engine' }, { value: 'daily', label: 'By day' }]} />
     </Stack>
@@ -129,7 +130,8 @@ export function EngineVisibilityChart({ data, observations = [], onInspect }: {
       <Text size="sm" color="secondary">{daily ? 'Sampled days only · UTC' : 'Share of answers per engine'}</Text>
       {onInspect && <Button label="View evidence" variant="ghost" size="sm" onClick={onInspect} />}
     </Stack>
-  </Stack></Card>;
+  </Stack>;
+  return embedded ? chart : <Card padding={5}>{chart}</Card>;
 }
 
 /**

@@ -6,6 +6,8 @@ import { httpError, requirePermission } from './auth.js';
 
 const segments = {
   all: sql`true`, declining: sql`losing > 0`, fix: sql`issues > 0`, near: sql`near > 0`,
+  coverage: sql`conversions>0 and "auditId" is null`,
+  attention: sql`conversions>0 and (losing>0 or issues>0)`,
   cited: sql`citations > 0`, converting: sql`conversions > 0`, unreviewed: sql`"auditId" is null`,
 };
 const sorting = {
@@ -85,15 +87,15 @@ export function pageAdvice(row:PageRecord): PageInvestigation['advice'] {
   if (row.status && row.status>=400) return {title:'Restore access',reason:'Latest audit returned HTTP '+row.status+'.',
     next:'Check whether the URL should still exist. Restore the page or review its replacement with the site owner.',
     verify:'Repeat the audit and check that the intended destination is accessible.'};
-  if (row.losing) return {title:'Investigate ranking losses',reason:row.losing+' tracked terms moved down since the previous rank.',
+  if (row.losing) return {title:'Investigate ranking losses',reason:row.losing+(row.losing===1?' tracked term':' tracked terms')+' moved down since the previous rank.',
     next:'Compare the affected queries, search results and landing page intent. Check recent page changes before editing.',
     verify:'Collect a fresh ranking for the same query, market and device. Record changes and possible confounders.'};
-  if (row.issues) return {title:'Resolve audit findings',reason:row.issues+' issues recorded in the latest matching audit.',
+  if (row.issues) return {title:'Resolve audit findings',reason:row.issues+(row.issues===1?' issue':' issues')+' recorded in the latest matching audit.',
     next:'Check the affected elements and prioritise the defects that prevent access or indexing.',
     verify:'Re-audit this URL and compare the original issue codes against the latest result.'};
   if (!row.auditId) return {title:'Establish an audit baseline',reason:'No matching page audit in this period.',
     next:'Confirm the URL is in scope and run a page audit.',verify:'Check the HTTP status, canonical and indexability in the saved audit.'};
-  if (row.near) return {title:'Review first-page rankings',reason:row.near+' tracked terms rank between 4 and 10.',
+  if (row.near) return {title:'Review first-page rankings',reason:row.near+(row.near===1?' tracked term ranks':' tracked terms rank')+' between 4 and 10.',
     next:'Compare the page against the search intent and identify missing evidence.',verify:'Repeat the same search cohort and check recorded positions.'};
   return {title:'Review page coverage',reason:'No rank decline or technical defect recorded for this selection.',
     next:'Review the queries and citation sources for evidence gaps.',verify:'Record the next observation and any change in coverage.'};
@@ -128,6 +130,7 @@ export function registerPageIntelligence(app:FastifyInstance,db:SignalDb) {
       listing as (select *,${keyFor(sql`url`)} as key from narrowed order by ${sorting[s.sort]}, url limit ${size} offset ${(s.page-1)*size})
       select count(*)::int as "all",count(*) filter(where losing>0)::int declining,count(*) filter(where issues>0)::int fix,
         count(*) filter(where near>0)::int near,count(*) filter(where citations>0)::int cited,
+        count(*) filter(where ${segments.coverage})::int coverage,count(*) filter(where ${segments.attention})::int attention,
         count(*) filter(where conversions>0)::int converting,count(*) filter(where "auditId" is null)::int unreviewed,
         (select day::text from anchor) anchor,(select jsonb_agg(listing) from listing) listing from valid`);
     const {listing,anchor,...totals}=result.rows[0]!;

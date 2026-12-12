@@ -1,6 +1,6 @@
 import type { EvidenceSource, WindowKey } from './portfolio.js';
 
-export type PageSegment = 'all' | 'declining' | 'fix' | 'near' | 'cited' | 'converting' | 'unreviewed';
+export type PageSegment = 'all' | 'declining' | 'fix' | 'near' | 'cited' | 'converting' | 'unreviewed' | 'coverage' | 'attention';
 export type PageRecord = {
   key: string;
   url: string;

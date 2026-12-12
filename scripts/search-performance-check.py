@@ -77,19 +77,25 @@ with sync_playwright() as pw:
         visible("No daily search data")
         button("Import CSV").click()
         with page.expect_download() as download:
-            button("Download template").click()
-        assert list(csv.reader(io.StringIO(download.value.path().read_text(encoding="utf-8-sig")))) == [columns]
+            template = page.get_by_role("link", name="Download template", exact=True)
+            assert template.get_attribute("href") == "/templates/search-console-daily.csv"
+            template.click()
+        header = download.value.path().read_text(encoding="utf-8-sig")
+        assert list(csv.reader(io.StringIO(header))) == [columns]
+        assert download.value.suggested_filename == "search-console-daily.csv"
         passed("empty project and downloadable schema")
 
         data = io.StringIO()
         writer = csv.writer(data)
-        writer.writerow(columns)
+        data.write(header.rstrip("\r\n") + "\r\n")
         for i in range(1, 15):
             day = "2025-03-%02d" % i
             writer.writerow([day, query, landing, 10 if i <= 7 else [3, 1, 4, 2, 3, 1, 0][i - 8], 100, 4.2])
             writer.writerow([day, query, landing + "/prices", 1, 20, 9])
             writer.writerow([day, "pipe repairs", landing + "/repair", 4, 30, 3.5])
-        page.get_by_label("Or paste CSV").fill(data.getvalue())
+        page.locator('input[type="file"]').set_input_files({
+            "name": download.value.suggested_filename, "mimeType": "text/csv", "buffer": data.getvalue().encode("utf-8"),
+        })
         button("Import rows").click()
         visible("42 added or updated")
         visible("2 matching queries")
@@ -98,7 +104,10 @@ with sync_playwright() as pw:
         assert summary["comparable"] and len(summary["trend"]) == 7
         assert summary["current"]["clicks"] == 49 and summary["previous"]["clicks"] == 105
         assert summary["current"]["impressions"] == 1050
-        assert page.request.post(endpoint + "/import", headers=headers, data={"csv": data.getvalue()}).json()["unchanged"] == 42
+        button("Import CSV").click()
+        page.get_by_label("Or paste CSV").fill(data.getvalue())
+        button("Import rows").click()
+        visible("42 unchanged")
         passed("42 daily rows, adjacent periods, trend and idempotent reimport")
         capture("search-performance")
         page.set_viewport_size({"width": 768, "height": 1024})

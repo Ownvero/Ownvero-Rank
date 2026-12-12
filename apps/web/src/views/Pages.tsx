@@ -21,7 +21,7 @@ import { apiFetch, type OverviewResponse } from '../api.js';
 import { evidenceSource, sources, money, dateLabel } from '../evidence.js';
 import { routeQuery, useMedia, useNavigation } from '../navigation.js';
 
-const segmentLabels = {all:'All pages',fix:'Audit issues',near:'Positions 4–10',declining:'Rank declines',cited:'Cited in AI',converting:'Conversions',unreviewed:'No audit'};
+const segmentLabels = {all:'All pages',fix:'Audit issues',near:'Positions 4–10',declining:'Rank declines',cited:'Cited in AI',converting:'Conversions',unreviewed:'No audit',coverage:'Conversions without an audit',attention:'Conversions with issues or rank losses'};
 const order = {attention:'Needs attention',clicks:'Imported clicks',revenue:'Conversion value',cited:'AI citations',readiness:'Lowest readiness',url:'URL'};
 const number=(v:number|null)=>v==null?'—':v.toLocaleString('en-GB');
 export function pagePath(url:string,domain:string) {
@@ -85,6 +85,20 @@ function Detail({item, data, onReview, busy}:{
     {!!item.events.length&&<><Divider/><Text weight="semibold">Recorded conversions</Text>
       {item.events.map((v,i)=><Text key={i} size="sm">{dateLabel(v.date)} · {v.channel.replaceAll('_',' ')} · {money(v.value,data.project.currency)}</Text>)}</>}
     <Text size="sm" color="secondary">Up to 20 tracked terms and 15 rows per other evidence type. A shared page URL does not establish which visit caused a conversion.</Text>
+  </Stack>;
+}
+
+function ConversionLinks({inventory,open}:{inventory:PageInventory;open:(segment:PageSegment)=>void}) {
+  const {route}=useNavigation();
+  const {coverage,attention}=inventory.counts;
+  if (!coverage && !attention) return null;
+  return <Stack direction="horizontal" wrap="wrap" gap={3} align="center">
+    {([['attention',attention],['coverage',coverage]] as const).map(([key,count])=>count>0&&
+      <Link size="sm" key={key} weight="medium" href={routeQuery({section:'pages',tenant:route.tenant,project:route.project,range:inventory.range,
+        filters:{source:inventory.source,segment:key,sort:'revenue',q:route.section==='pages'?route.filters.q:undefined}})}
+        onClick={e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();open(key);}}>
+        {count} converting {count===1?'page':'pages'} {key==='attention'?'with issues or rank losses':'without an audit'}
+      </Link>)}
   </Stack>;
 }
 
@@ -165,13 +179,14 @@ export function Pages({data,onRefresh}:{data:OverviewResponse;onRefresh:()=>Prom
       </Stack>
       <Selector label="Evidence source" isLabelHidden options={sources} value={source} onChange={v=>{if(v)change({source:v});}}/>
     </Stack>
-    <Card padding={4}><Grid columns={{minWidth:130,max:4}} gap={3}>
+    <Card padding={4}><Grid columns={small?2:4} gap={3}>
       {(['all','declining','cited','converting'] as const).map(k=><Stack key={k} align="start" gap={1}>
         <Text size="2xl" weight="semibold" hasTabularNumbers>{inventory?number(inventory.counts[k]):'—'}</Text>
         <Button label={k==='all'?'Matching pages':k==='converting'?'With conversions':segmentLabels[k]} variant={segment===k?'secondary':'ghost'} size="sm"
           onClick={()=>change({segment:k})}/>
       </Stack>)}
     </Grid></Card>
+    {inventory&&<ConversionLinks inventory={inventory} open={k=>change({segment:k,sort:'revenue'})}/>}
     <Grid columns={{minWidth:218,max:3}} gap={3} align="end">
       <TextInput label="Find pages" placeholder="URL or title" value={q} type="search" hasClear startIcon={<Icon icon={Search} size="sm"/>} onChange={v=>change({q:v.slice(0,160)})}/>
       <Selector label="Filter by" value={segment} options={Object.entries(segmentLabels).map(([value,label])=>({value,label}))}
@@ -184,7 +199,7 @@ export function Pages({data,onRefresh}:{data:OverviewResponse;onRefresh:()=>Prom
           emptyState={<EmptyState title="No matching pages" description="Change the period or source, or run an audit to start collecting page evidence."
             actions={<Button label="Page audits" onClick={()=>go('website',{tab:'audits'})}/>}/>}/>
         <Stack direction="horizontal" justify="between" wrap="wrap" align="center" gap={2}>
-          <Text size="sm" color="secondary">{number(inventory.total)} pages · Exact URL matches</Text>
+          <Text size="sm" color="secondary">{number(inventory.total)} {inventory.total===1?'page':'pages'} · Exact URL matches</Text>
           {(totalPages>1||inventory.page>1)&&<Stack direction="horizontal" align="center" gap={2}>
             <Button label="Previous" size="sm" isDisabled={inventory.page===1} onClick={()=>filter({page:String(inventory.page-1)})}/>
             <Text size="sm">{inventory.page} / {totalPages}</Text>
@@ -202,4 +217,57 @@ export function Pages({data,onRefresh}:{data:OverviewResponse;onRefresh:()=>Prom
       </Stack></LayoutContent>}/>
     </Drawer>
   </Stack>;
+}
+
+export function PageHighlights({data}:{data:OverviewResponse}) {
+  const {route,go,filter}=useNavigation();
+  const source=evidenceSource(data,route.filters.source);
+  const compact=useMedia('(max-width: 65rem)');
+  const phone=useMedia('(max-width: 40rem)');
+  const [inventory,setInventory]=useState<PageInventory>();
+  const [failed,setFailed]=useState(false);
+  const sort=Object.hasOwn(order,String(route.filters.insight))?String(route.filters.insight):'attention';
+  const path='/api/projects/'+encodeURIComponent(data.project.id)+'/pages?'+new URLSearchParams({source,range:route.range,sort});
+  useEffect(()=>{
+    const abort=new AbortController();
+    setInventory(undefined);setFailed(false);
+    void apiFetch<PageInventory>(path,{signal:abort.signal})
+      .then(r=>{if(!abort.signal.aborted)setInventory(r);})
+      .catch(()=>{if(!abort.signal.aborted)setFailed(true);});
+    return ()=>abort.abort();
+  },[data,path]);
+  const columns:TableColumn<PageRecord>[]=[
+    {key:'url',header:'Page',width:proportional(3,{minWidth:phone?134:216}),renderCell:p=>
+      <Link href={routeQuery({...route,section:'pages',filters:{source,sort,pageKey:p.key}})}
+        onClick={e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();go('pages',{source,sort,pageKey:p.key});}}>
+        <Text color="inherit" size="sm" weight="medium" wordBreak="break-word" maxLines={2}>{pagePath(p.url,data.project.primaryDomain)}</Text>
+      </Link>},
+    {key:'issues',header:'Audit issues',align:'end',renderCell:p=><Text size="sm" weight={p.issues?'semibold':'normal'} hasTabularNumbers>{number(p.issues)}</Text>},
+    {key:'rank',header:'Best rank',align:'end',renderCell:p=><Text size="sm" hasTabularNumbers>{p.bestRank?'#'+p.bestRank:'—'}</Text>},
+    {key:'terms',header:'Keywords',align:'end',renderCell:p=><Text size="sm" hasTabularNumbers>{number(p.terms)}</Text>},
+    {key:'cited',header:'Citing answers',align:'end',renderCell:p=><Text size="sm" hasTabularNumbers>{number(p.citations)}</Text>},
+    {key:'clicks',header:'Clicks',align:'end',renderCell:p=><Text size="sm" hasTabularNumbers>{number(p.clicks)}</Text>},
+    {key:'revenue',header:'Value',align:'end',renderCell:p=><Text size="sm" weight="medium" hasTabularNumbers>{p.revenue==null?'—':money(p.revenue,data.project.currency)}</Text>},
+  ];
+  const shown=columns.filter(c=>c.key!=='clicks'||inventory?.latestImport)
+    .filter(c=>phone?['url',sort==='revenue'||sort==='clicks'||sort==='cited'?sort:'issues'].includes(c.key):!compact||!['terms','rank'].includes(c.key));
+  return <Card padding={4}><Stack gap={3}>
+    <Stack direction="horizontal" gap={2} justify="between" align="center" wrap="wrap">
+      <Text size="lg" as="h2" weight="semibold">Page performance</Text>
+      <Stack direction="horizontal" align="center" gap={2} wrap="wrap">
+        <Selector label="Prioritise pages" isLabelHidden size="sm" value={sort} options={Object.entries(order)
+          .filter(([key])=>key!=='clicks'||inventory?.latestImport||sort==='clicks').map(([value,label])=>({value,label}))}
+          onChange={v=>filter({insight:v})}/>
+        <Button label="All pages" variant="ghost" size="sm" icon={<Icon icon={ArrowUpRight} size="sm"/>} onClick={()=>go('pages',{source,sort})}/>
+      </Stack>
+    </Stack>
+    {failed?<Text size="sm">Unable to load page performance. Open All pages to retry.</Text>:!inventory?<Skeleton height={120}/>:
+      inventory.rows.length?<><ConversionLinks inventory={inventory} open={segment=>go('pages',{source,sort:'revenue',segment})}/><Table columns={shown} data={inventory.rows.slice(0,5)} idKey="key" hasHover/>
+        <Text color="secondary" size="sm">Showing {Math.min(inventory.total,5)} of {number(inventory.total)} {inventory.total===1?'page':'pages'} · Ranks use current snapshots. Value is recorded by landing URL.
+          {inventory.latestImport?' Clicks use imports through '+dateLabel(inventory.latestImport)+'.':''}</Text></>:
+      <Stack direction="horizontal" align="center" justify="between" gap={2} wrap="wrap">
+        <Text color="secondary" size="sm">Run a website audit or import search data to investigate your first page.</Text>
+        <Button label="Start an audit" size="sm" onClick={()=>go('website',{tab:'audits'})}/>
+      </Stack>}
+  </Stack></Card>;
 }
