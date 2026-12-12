@@ -147,6 +147,13 @@ with sync_playwright() as playwright:
         expect(combo("Chart metric")).to_have_text("Citations")
         latest = read_latest()
         inspect("citations")
+        coverage = page.get_by_role("link", name="1 converting page without an audit", exact=True)
+        coverage.press("Enter")
+        routed(section="pages", segment="coverage", sort="revenue")
+        expect(page.get_by_role("table").get_by_role("link")).to_have_text("/guides/collapsed-drain-insurance")
+        inspect("coverage")
+        page.go_back()
+        expect(link).to_be_visible()
 
         choose("Chart metric", "Mentions", "metric-options")
         routed(metric="mentions")

@@ -137,12 +137,12 @@ export function OnboardingView({ onCreated, onCancel }: { onCreated: (projectId:
 
   return (
     <Stack direction="vertical" gap={4}>
-      <Stack direction="horizontal" justify="between" align="center">
-        <Stack direction="vertical" gap={0.5}>
+      <Stack gap={1}>
+        <Stack direction="horizontal" justify="between" align="center" gap={2} wrap="wrap">
           <Heading level={2}>Add a website</Heading>
-          <Text color="secondary">SIGNAL reads your site, shows what it found and where, and you confirm before anything is created.</Text>
+          {onCancel && <Button label="Cancel" variant="ghost" onClick={onCancel} />}
         </Stack>
-        {onCancel && <Button label="Cancel" variant="ghost" onClick={onCancel} />}
+        <Text color="secondary">Review what SIGNAL finds on your site before creating the project.</Text>
       </Stack>
       <Stepper activeStep={step} label="Onboarding progress">
         <Step step={0} label="Website" description="Address, market and goal" />

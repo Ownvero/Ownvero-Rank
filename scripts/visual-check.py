@@ -35,6 +35,11 @@ with sync_playwright() as pw:
                 page.locator('#astryx-app-shell-main').first.wait_for()
                 if section=="overview": page.get_by_text("AI citation rate",exact=True).wait_for()
                 if section=="research": page.get_by_text("matching ·", exact=False).first.wait_for()
+                if section=="onboarding":
+                    cancel = page.get_by_role("button", name="Cancel", exact=True)
+                    cancel.wait_for()
+                    assert cancel.evaluate("""el => [el,...el.querySelectorAll('*')].every(
+                        part => !part.clientWidth || part.scrollWidth <= part.clientWidth+1)"""), "Cancel label clipped"
                 page.evaluate("document.fonts.ready")
                 name = f"{section}-{width}-{mode}"
                 page.screenshot(path=str(OUT / (name + ".png")))

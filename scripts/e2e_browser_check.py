@@ -66,7 +66,7 @@ def run() -> None:
                 page.get_by_text("SIGNAL Demo Workspace (fictional data)").first.click()
             page.wait_for_selector("text=AI citation rate", timeout=15000)
 
-        page.wait_for_selector("text=harbourline.example", timeout=10000)
+        page.get_by_role("button", name="harbourline.example", exact=True).wait_for(timeout=10000)
         page.get_by_text("AI citation rate", exact=True).wait_for()
 
         # Clear expected pre-auth /api/auth/me 401 probe; enforce zero console errors after login

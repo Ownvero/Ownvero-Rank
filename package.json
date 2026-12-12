@@ -19,6 +19,7 @@
     "test:watch": "vitest",
     "test:benchmarks": "tsx scripts/run-benchmarks.ts",
     "test:e2e": "python3 scripts/e2e_browser_check.py && python3 scripts/v2_browser_check.py",
+    "test:investigations": "python3 scripts/pages-check.py && python3 scripts/overview-check.py && python3 scripts/visibility-check.py && python3 scripts/website-check.py && python3 scripts/search-performance-check.py",
     "test:visual": "python3 scripts/visual-check.py",
     "test:python": "python3 -m unittest discover -s workers/python-research/tests -v",
     "check": "pnpm typecheck && pnpm test && pnpm test:benchmarks && pnpm test:python",
