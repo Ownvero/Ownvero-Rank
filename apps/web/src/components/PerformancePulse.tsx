@@ -69,7 +69,7 @@ export function PerformancePulse({data,answers,source,total}:{data:OverviewRespo
   },[project,source,range,data]);
   const imported=source!=='demo_seed'&&report?.current;
   const options=[
-    {label:'Citations',value:'citations'},{label:'Mentions',value:'mentions'},{label:'By engine',value:'engine'},
+    {label:'Citations',value:'citations'},{label:'Mentions',value:'mentions'},{label:'Breakdown',value:'engine'},
     ...imported?[{label:'Search clicks',value:'clicks'},{label:'Impressions',value:'impressions'}]:[],
   ];
   const metric=options.find(o=>o.value===route.filters.metric)?.value??(imported?'clicks':'citations');

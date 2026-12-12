@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { useState } from 'react';
 import { ArrowLeftRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
@@ -49,9 +50,8 @@ function AnswerText({ record, shared }: { record: Answer; shared?: Set<string> }
     </Grid>
     <Divider />
     <Text weight="semibold" size="sm">Saved response</Text>
-    <Stack style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-      <Text size="base" wordBreak="break-word">{raw.length > 1800 && !expanded ? raw.slice(0, 1800) + '…' : raw || 'No saved text'}</Text>
-    </Stack>
+    <Text size="base" wordBreak="break-word">{(raw.length > 1800 && !expanded ? raw.slice(0, 1800) + '…' : raw || 'No saved text')
+      .split(/\r?\n/).map((line, i) => <Fragment key={i}>{i>0 && <br/>}{line}</Fragment>)}</Text>
     {raw.length > 1800 && <Button label={expanded ? 'Collapse answer' : 'Show full answer'} size="sm" variant="secondary" onClick={() => setExpanded(!expanded)} />}
     <Card variant="muted" padding={3}>
       <Stack gap={1}>
@@ -69,9 +69,8 @@ function AnswerText({ record, shared }: { record: Answer; shared?: Set<string> }
         <Divider />
         <Text weight="medium" size="sm" wordBreak="break-word">{c.position}. {citationDomain(c)}</Text>
         <Text size="sm" color="secondary">{owner}{shared && (shared.has(c.url) ? ' · Shared URL' : ' · Only here')}</Text>
-        <Stack style={{ overflowWrap: 'anywhere' }}>
-          {safe ? <Link href={safe.href} size="sm" isExternalLink>{c.url}</Link> : <Text size="sm" wordBreak="break-all">{c.url}</Text>}
-        </Stack>
+        {safe ? <Link href={safe.href} size="sm" isExternalLink><Text size="sm" color="inherit" wordBreak="break-all">{c.url}</Text></Link>
+          : <Text size="sm" wordBreak="break-all">{c.url}</Text>}
       </Stack>;
     })}
     {record.citations.length > 10 && <Button label={showAll ? 'Show first ten links' : 'Show all links'} size="sm" onClick={() => setShowAll(!showAll)} />}

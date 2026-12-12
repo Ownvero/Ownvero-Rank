@@ -3,6 +3,7 @@ import { Avatar } from '@astryxdesign/core/Avatar';
 import { AppShell } from '@astryxdesign/core/AppShell';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
+import { Card } from '@astryxdesign/core/Card';
 import { CommandPalette } from '@astryxdesign/core/CommandPalette';
 import { Drawer } from '@astryxdesign/core/Drawer';
 import { Dialog } from '@astryxdesign/core/Dialog';
@@ -232,17 +233,22 @@ export function App({ session, signOut }: SessionContextValue) {
   const failed = overview?.jobs.filter(j => j.status === 'failed') ?? [];
   const activeWork = overview?.opportunities.filter(isActive).length ?? 0;
   const attention = pending.length + failed.length;
+  const [minimised, setMinimised] = useState(() => readSetting('collapsed') === 'true');
+  const collapsed = !small && minimised;
   const sideNav = (
-    <Theme theme={themes[defaultThemeSlug]} mode="dark"><Stack height="100%" style={{backgroundColor:'var(--color-background-card)'}}>
-    <SideNav collapsible={{ defaultIsCollapsed: readSetting('collapsed') === 'true', onCollapsedChange: v => saveSetting('collapsed', String(v)) }}
-      header={<Stack direction="horizontal" justify="between" align="center" paddingInline={2} paddingBlock={2}>
+    <Theme theme={themes[defaultThemeSlug]} mode="dark"><Card padding={0} height="100%">
+    <SideNav collapsible={{ isCollapsed: collapsed, onCollapsedChange: v => {
+      setMinimised(v);
+      saveSetting('collapsed', String(v));
+    } }}
+      header={collapsed ? undefined : <Stack direction="horizontal" justify="between" align="center" paddingInline={2} paddingBlock={2}>
         <Stack direction="horizontal" gap={2} align="center">
           <Icon icon={AudioLines} color="accent" size="lg" />
           <Text type="large" size="xl" weight="bold">SIGNAL</Text>
         </Stack>
         <IconButton icon={<Icon icon={Plus} size="sm" />} variant="ghost" size="sm" label="Add a website" onClick={() => go('onboarding')} />
       </Stack>}
-      topContent={<Stack gap={2} paddingInline={2}>
+      topContent={collapsed ? undefined : <Stack gap={2} paddingInline={2}>
         {session.memberships.length > 1 && <Selector label="Workspace" isLabelHidden size="sm" value={activeTenantId}
           onChange={v => { if (typeof v === 'string') move({ ...route, section: 'overview', tenant: v, project: '', filters: {} }); }}
           options={session.memberships.map(m => ({ value: m.tenantId, label: m.tenantName }))} />}
@@ -251,7 +257,7 @@ export function App({ session, signOut }: SessionContextValue) {
           options={projects.map(p => ({ value: p.id, label: p.name }))} />}
         <Button icon={<Icon icon={Search} size="sm" />} variant="secondary" label="Search or jump   ⌘K" size="sm" onClick={() => setPalette(true)} />
       </Stack>}
-      footer={<Stack gap={2} paddingInline={2} paddingBlock={2}>
+      footer={collapsed ? undefined : <Stack gap={2} paddingInline={2} paddingBlock={2}>
         <Divider />
         <Stack direction="horizontal" align="center" justify="between">
           <Avatar name={session.user.name} size="sm"/>
@@ -277,7 +283,7 @@ export function App({ session, signOut }: SessionContextValue) {
       {!!savedViews.length && <SideNavSection title="Saved views">
         {savedViews.slice(0, 6).map(v => <SideNavItem key={v.id} icon={<Icon icon={Bookmark} size="sm" />} label={v.name} onClick={() => openView(v)} />)}
       </SideNavSection>}
-    </SideNav></Stack></Theme>
+    </SideNav></Card></Theme>
   );
   const dates = <Selector label="Date range" isLabelHidden size="sm" value={dateRange}
     onChange={v => move({ ...route, range: validRange(v) })} options={ranges} />;

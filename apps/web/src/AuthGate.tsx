@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useAppearance } from './navigation.js';
-import { ChartNoAxesColumnIncreasing as Radar } from 'lucide-react';
+import { AudioLines as Radar } from 'lucide-react';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
