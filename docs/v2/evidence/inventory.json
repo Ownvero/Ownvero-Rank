@@ -1,0 +1,530 @@
+{
+  "recordedAt": "2026-12-12T00:42:25.611Z",
+  "synthetic": true,
+  "host": {
+    "platform": "darwin",
+    "release": "27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M2",
+    "logicalCpus": 8,
+    "ramMiB": 8192,
+    "node": "v22.23.4"
+  },
+  "initialRssMiB": 179.44,
+  "peakRssMiB": 191.28,
+  "server": {
+    "postgres": "17.3",
+    "shared_buffers": "128MB",
+    "work_mem": "4MB",
+    "fsync": "on",
+    "synchronous_commit": "on",
+    "migrations": [
+      "0001_baseline",
+      "0002_budget_reservations_schedules_indexes",
+      "0003_onboarding_profile_prompts_nullable_metrics",
+      "0004_product_completion",
+      "0005_pdf_reports",
+      "0006_investigation_indexes",
+      "0007_rank_history_lookup"
+    ]
+  },
+  "load": {
+    "page_audits": {
+      "count": 100000,
+      "ms": 2624.89,
+      "rowsPerSecond": 38097
+    },
+    "keywords": {
+      "count": 100000,
+      "ms": 1643.95,
+      "rowsPerSecond": 60829
+    },
+    "rank_snapshots": {
+      "count": 1000000,
+      "ms": 26544.41,
+      "rowsPerSecond": 37673
+    }
+  },
+  "counts": {
+    "urls": 100000,
+    "terms": 100000,
+    "snapshots": 1000000,
+    "dates": 10
+  },
+  "storage": [
+    {
+      "relname": "keywords",
+      "bytes": "46891008"
+    },
+    {
+      "relname": "page_audits",
+      "bytes": "44310528"
+    },
+    {
+      "relname": "rank_snapshots",
+      "bytes": "377577472"
+    }
+  ],
+  "results": {
+    "grid": {
+      "n": 20,
+      "p50Ms": 5.18,
+      "p95Ms": 8.23,
+      "maxMs": 10.02,
+      "samplesMs": [
+        5.87,
+        5.53,
+        5.02,
+        8.23,
+        6.53,
+        10.02,
+        6.77,
+        4.96,
+        4.92,
+        5.26,
+        5.74,
+        6.18,
+        4.78,
+        4.85,
+        5.04,
+        5,
+        4.97,
+        5.57,
+        5.18,
+        4.88
+      ],
+      "responseBytes": 9236
+    },
+    "filteredGrid": {
+      "n": 20,
+      "p50Ms": 25.93,
+      "p95Ms": 27.11,
+      "maxMs": 27.25,
+      "samplesMs": [
+        27,
+        27.11,
+        26.39,
+        26.86,
+        26.67,
+        25.93,
+        25.83,
+        25.04,
+        26.09,
+        27.25,
+        25.67,
+        26.17,
+        26.79,
+        25.41,
+        24.79,
+        25.05,
+        24.6,
+        24.98,
+        25.83,
+        26.12
+      ],
+      "responseBytes": 9186
+    },
+    "filteredExport": {
+      "n": 4,
+      "p50Ms": 62.91,
+      "p95Ms": 75.2,
+      "maxMs": 75.2,
+      "samplesMs": [
+        75.2,
+        65.6,
+        62.91,
+        61.6
+      ],
+      "responseBytes": 382335
+    },
+    "workspace": {
+      "n": 20,
+      "p50Ms": 14.41,
+      "p95Ms": 16.74,
+      "maxMs": 17.47,
+      "samplesMs": [
+        16.03,
+        16.22,
+        14.53,
+        17.47,
+        15.07,
+        14.18,
+        15.08,
+        14.6,
+        13.71,
+        13.14,
+        13.7,
+        16.74,
+        14.85,
+        14.41,
+        13.54,
+        12.57,
+        12.98,
+        14.25,
+        15.62,
+        12.52
+      ],
+      "responseBytes": 266563
+    },
+    "portfolio": {
+      "n": 20,
+      "p50Ms": 134.91,
+      "p95Ms": 143.58,
+      "maxMs": 151.4,
+      "samplesMs": [
+        134.91,
+        134.13,
+        140.86,
+        139.58,
+        143.58,
+        130.86,
+        135.32,
+        127.85,
+        130.85,
+        151.4,
+        138.68,
+        142.59,
+        132.56,
+        136.35,
+        133.85,
+        136.53,
+        138.87,
+        131.93,
+        124.35,
+        126.69
+      ],
+      "responseBytes": 527
+    },
+    "rankHistory": {
+      "n": 20,
+      "p50Ms": 2.17,
+      "p95Ms": 2.55,
+      "maxMs": 2.93,
+      "samplesMs": [
+        2.12,
+        2.93,
+        2.23,
+        2.21,
+        2.3,
+        2.12,
+        2.15,
+        2.29,
+        2.55,
+        1.7,
+        1.75,
+        2.29,
+        2.17,
+        2.24,
+        1.99,
+        2.16,
+        2.12,
+        2.01,
+        2.37,
+        2.26
+      ],
+      "responseBytes": 2294
+    }
+  },
+  "workspaceSample": {
+    "path": "/api/projects/inventory/overview?view=workspace",
+    "keywordCount": 100000,
+    "auditCount": 100000,
+    "keywordRows": 200,
+    "auditRows": 100
+  },
+  "historyIndexBytes": 125566976,
+  "concurrency": {
+    "workers": 8,
+    "count": 160,
+    "enqueueMs": 50.87,
+    "drainMs": 102.77,
+    "totalMs": 153.64,
+    "settledPerSecond": 1041.4
+  },
+  "crawl": {
+    "interruptAfter": 10,
+    "checkpointBytes": 33160,
+    "reclaimMs": 0.84,
+    "recoveryMs": 20.99,
+    "policyReads": 2,
+    "distinctPages": 25,
+    "pageFetches": 25
+  },
+  "comparison0006": {
+    "recordedAt": "2026-12-12T00:40:09.187Z",
+    "synthetic": true,
+    "host": {
+      "platform": "darwin",
+      "release": "27.2.0",
+      "arch": "arm64",
+      "cpu": "Apple M2",
+      "logicalCpus": 8,
+      "ramMiB": 8192,
+      "node": "v22.23.4"
+    },
+    "initialRssMiB": 171.39,
+    "peakRssMiB": 186.55,
+    "server": {
+      "postgres": "17.3",
+      "shared_buffers": "128MB",
+      "work_mem": "4MB",
+      "fsync": "on",
+      "synchronous_commit": "on",
+      "migrations": [
+        "0001_baseline",
+        "0002_budget_reservations_schedules_indexes",
+        "0003_onboarding_profile_prompts_nullable_metrics",
+        "0004_product_completion",
+        "0005_pdf_reports",
+        "0006_investigation_indexes"
+      ]
+    },
+    "load": {
+      "page_audits": {
+        "count": 100000,
+        "ms": 2022.17,
+        "rowsPerSecond": 49452
+      },
+      "keywords": {
+        "count": 100000,
+        "ms": 2424.28,
+        "rowsPerSecond": 41249
+      },
+      "rank_snapshots": {
+        "count": 1000000,
+        "ms": 14572.47,
+        "rowsPerSecond": 68623
+      }
+    },
+    "counts": {
+      "urls": 100000,
+      "terms": 100000,
+      "snapshots": 1000000,
+      "dates": 10
+    },
+    "storage": [
+      {
+        "relname": "keywords",
+        "bytes": "46891008"
+      },
+      {
+        "relname": "page_audits",
+        "bytes": "44310528"
+      },
+      {
+        "relname": "rank_snapshots",
+        "bytes": "252010496"
+      }
+    ],
+    "results": {
+      "grid": {
+        "n": 20,
+        "p50Ms": 5.43,
+        "p95Ms": 13.44,
+        "maxMs": 20.36,
+        "samplesMs": [
+          6.02,
+          5.96,
+          5.51,
+          12.27,
+          20.36,
+          8,
+          7,
+          13.44,
+          5.47,
+          5.4,
+          5.37,
+          5.31,
+          5.43,
+          5.79,
+          4.89,
+          4.9,
+          4.88,
+          4.92,
+          4.83,
+          4.73
+        ],
+        "responseBytes": 9236
+      },
+      "filteredGrid": {
+        "n": 20,
+        "p50Ms": 26.39,
+        "p95Ms": 27.01,
+        "maxMs": 27.08,
+        "samplesMs": [
+          27.08,
+          26.45,
+          26.19,
+          26.88,
+          26.59,
+          26.49,
+          26.64,
+          26.8,
+          25.92,
+          26.61,
+          25.82,
+          26.19,
+          26.14,
+          27.01,
+          26.39,
+          26.08,
+          26.63,
+          25.49,
+          24.88,
+          24.85
+        ],
+        "responseBytes": 9186
+      },
+      "filteredExport": {
+        "n": 4,
+        "p50Ms": 64.04,
+        "p95Ms": 66.78,
+        "maxMs": 66.78,
+        "samplesMs": [
+          66.78,
+          65.17,
+          63.3,
+          64.04
+        ],
+        "responseBytes": 382335
+      },
+      "workspace": {
+        "n": 20,
+        "p50Ms": 14.32,
+        "p95Ms": 17.08,
+        "maxMs": 17.27,
+        "samplesMs": [
+          17.08,
+          14.94,
+          15.21,
+          17.27,
+          14.89,
+          14.91,
+          15.77,
+          15.28,
+          14.5,
+          14.02,
+          14.4,
+          13.82,
+          12.84,
+          13.35,
+          12.59,
+          12.49,
+          14.32,
+          12.62,
+          13.78,
+          14.23
+        ],
+        "responseBytes": 266563
+      },
+      "portfolio": {
+        "n": 20,
+        "p50Ms": 128.38,
+        "p95Ms": 133.34,
+        "maxMs": 137.65,
+        "samplesMs": [
+          125.79,
+          133.34,
+          130.89,
+          128.16,
+          128.91,
+          137.65,
+          126.28,
+          129.44,
+          130.45,
+          124.15,
+          126.83,
+          131.66,
+          131.5,
+          128.38,
+          125.04,
+          132.68,
+          125.43,
+          126.81,
+          126.48,
+          128.64
+        ],
+        "responseBytes": 527
+      },
+      "rankHistory": {
+        "n": 20,
+        "p50Ms": 189.2,
+        "p95Ms": 223.8,
+        "maxMs": 503.98,
+        "samplesMs": [
+          503.98,
+          223.8,
+          201.57,
+          198.88,
+          187.5,
+          196.73,
+          185.3,
+          185.98,
+          181.19,
+          215.12,
+          183.21,
+          200.58,
+          206.4,
+          186.88,
+          188.1,
+          189.96,
+          195.73,
+          180.97,
+          179.05,
+          189.2
+        ],
+        "responseBytes": 2294
+      },
+      "candidateRankHistory": {
+        "n": 20,
+        "p50Ms": 1.43,
+        "p95Ms": 2,
+        "maxMs": 2.23,
+        "samplesMs": [
+          2,
+          1.41,
+          1.37,
+          1.43,
+          1.48,
+          1.69,
+          1.37,
+          1.41,
+          1.38,
+          1.33,
+          1.33,
+          1.24,
+          1.64,
+          1.52,
+          2.23,
+          1.56,
+          1.51,
+          1.5,
+          1.42,
+          1.56
+        ],
+        "responseBytes": 2294
+      }
+    },
+    "candidate": {
+      "buildMs": 2358.09,
+      "bytes": 86482944
+    },
+    "concurrency": {
+      "workers": 8,
+      "count": 160,
+      "enqueueMs": 74.14,
+      "drainMs": 108.98,
+      "totalMs": 183.11,
+      "settledPerSecond": 873.79
+    },
+    "crawl": {
+      "interruptAfter": 10,
+      "checkpointBytes": 33141,
+      "reclaimMs": 0.92,
+      "recoveryMs": 20.96,
+      "policyReads": 2,
+      "distinctPages": 25,
+      "pageFetches": 25
+    }
+  }
+}
