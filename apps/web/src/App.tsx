@@ -82,6 +82,7 @@ export function App({ session, signOut }: SessionContextValue) {
   const [saveError, setSaveError] = useState('');
   const [saved, setSaved] = useState('');
   const active = useRef(route);
+  const dirty = useRef(false);
   const generation = useRef(0);
   const project = overview?.project;
 
@@ -89,6 +90,13 @@ export function App({ session, signOut }: SessionContextValue) {
     if (!Object.hasOwn(sections, next.section) || !tenants.includes(next.tenant)) return;
     const before = active.current;
     const changed = next.tenant !== before.tenant || next.project !== before.project;
+    if (dirty.current && (changed || next.section !== before.section)) {
+      if (!window.confirm('Leave the editor and discard unsaved changes or source notes?')) {
+        history.replaceState(null, '', routeQuery(before));
+        return;
+      }
+      dirty.current = false;
+    }
     if (changed) {
       generation.current++;
       setLoading(true);
@@ -242,7 +250,7 @@ export function App({ session, signOut }: SessionContextValue) {
             <Text weight="semibold" size="sm" maxLines={1}>{session.user.name}</Text>
             <Text color="secondary" size="xsm" maxLines={1}>{currentMembership?.tenantName} · {currentMembership?.role}</Text>
           </Stack>
-          <IconButton label="Sign out" variant="ghost" icon={<Icon icon={LogOut} size="sm" />} onClick={() => void signOut()} />
+          <IconButton label="Sign out" variant="ghost" icon={<Icon icon={LogOut} size="sm" />} onClick={() => { if (!dirty.current || window.confirm('Discard unsaved changes and sign out?')) void signOut(); }} />
         </Stack>
         <Stack direction="horizontal" gap={1} align="center">
           {(['light', 'dark', 'system'] as const).map((p, i) => (
@@ -282,7 +290,7 @@ export function App({ session, signOut }: SessionContextValue) {
 
   return (
     <Theme theme={themes[defaultThemeSlug]} mode={mode}>
-      <Navigation.Provider value={{ route, go, filter: (patch, push = false) => {
+      <Navigation.Provider value={{ dirty, route, go, filter: (patch, push = false) => {
         if (active.current === route) move({ ...route, filters: cleanFilters({ ...route.filters, ...patch }) }, push);
       } }}>
       <CommandPalette label="Search SIGNAL" isOpen={palette} onOpenChange={setPalette} searchSource={commands}

@@ -53,7 +53,7 @@ export function routeQuery(route: Route) {
 
 export type Navigate = (section: Section, filters?: Filters, project?: string) => void;
 export const Navigation = createContext<{
-  route: Route; go: Navigate; filter: (patch: Filters, push?: boolean) => void;
+  dirty: { current: boolean }; route: Route; go: Navigate; filter: (patch: Filters, push?: boolean) => void;
 } | null>(null);
 
 export function useNavigation() {

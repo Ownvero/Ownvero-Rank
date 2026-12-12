@@ -1167,96 +1167,95 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
     requirePermission(req, 'content:approve');
     const { approvalId } = req.params as { approvalId: string };
     const body = req.body as { decision?: 'approved' | 'rejected' | 'rolled_back'; notes?: string };
-    if (!body?.decision) return reply.code(400).send({ error: 'decision is required' });
+    if (!body?.decision || !['approved', 'rejected', 'rolled_back'].includes(body.decision) ||
+      (body.notes !== undefined && typeof body.notes !== 'string')) {
+      return reply.code(400).send({ error: 'A supported decision and optional text note are required' });
+    }
+    const decision = body.decision;
+    const result = await db.transaction(async tx => {
 
-    const [existing] = await db
-      .select()
-      .from(approvals)
-      .where(and(eq(approvals.id, approvalId), eq(approvals.tenantId, req.tenantCtx.tenantId)));
-    if (!existing) return reply.code(404).send({ error: 'Approval not found' });
-
-    // Approval is bound to the exact version that was reviewed. Without a configured publishing
-    // connector nothing is executed, and the response says so rather than claiming publication.
-    let publishResult: { published: false; executionStatus: 'awaiting_connector'; message: string } | null = null;
-    let launchedExperimentId: string | null = null;
-    if (body.decision === 'approved' && existing.entityType === 'content_publish') {
-      const [doc] = await db
+      const [existing] = await tx
         .select()
-        .from(contentDocuments)
-        .where(and(eq(contentDocuments.id, existing.entityId), eq(contentDocuments.tenantId, req.tenantCtx.tenantId)));
-      if (doc) {
-        if (existing.contentVersion != null && doc.version !== existing.contentVersion) {
-          return reply.code(409).send({
-            code: 'STALE_APPROVAL',
-            error: `Approval is bound to version v${existing.contentVersion}, but document is now at v${doc.version}. Submit a new approval for the latest revision.`,
-          });
-        }
-        await db
-          .update(contentDocuments)
-          .set({ status: 'approved', updatedAt: new Date() })
-          .where(eq(contentDocuments.id, doc.id));
-        publishResult = {
-          published: false,
-          executionStatus: 'awaiting_connector',
-          message: `Approved version ${doc.version}. Connect WordPress, GitHub or a signed webhook in Integrations to publish it.`,
-        };
+        .from(approvals)
+        .where(and(eq(approvals.id, approvalId), eq(approvals.tenantId, req.tenantCtx.tenantId))).for('update');
+      if (!existing) return { code: 404, body: { error: 'Approval not found' } };
+      if (existing.status !== (decision === 'rolled_back' ? 'approved' : 'pending_approval')) {
+        return { code: 409, body: { error: 'This decision is no longer available. Refresh the approval queue.' } };
       }
-    }
 
-    if (body.decision === 'approved' && existing.entityType === 'experiment_launch') {
-      const afterSnap = (existing.afterSnapshot ?? {}) as { query?: string; engine?: string; strategyKey?: string; targetUrl?: string };
-      const [proj] = await db.select().from(projects).where(eq(projects.id, existing.projectId));
-      launchedExperimentId = `exp_${crypto.randomUUID().replace(/-/g, '').slice(0, 10)}`;
-      await db.insert(experiments).values({
-        id: launchedExperimentId,
-        tenantId: req.tenantCtx.tenantId,
-        projectId: existing.projectId,
-        name: existing.title,
-        strategyKey: afterSnap.strategyKey ?? 'answer_first_pricing_table',
-        hypothesis: existing.title,
-        targetEngine: afterSnap.engine ?? 'chatgpt',
-        targetUrl: afterSnap.targetUrl ?? (proj ? `https://${proj.primaryDomain}/` : 'https://example.invalid/'),
-        treatmentQueries: afterSnap.query ? [afterSnap.query] : [],
-        controlQueries: [],
-        status: 'running',
-        dataOrigin: 'live_observed',
-      });
-    }
-
-    if (body.decision === 'rolled_back' && existing.entityType === 'content_publish') {
-      const [doc] = await db
-        .select()
-        .from(contentDocuments)
-        .where(and(eq(contentDocuments.id, existing.entityId), eq(contentDocuments.tenantId, req.tenantCtx.tenantId)));
-      if (doc && doc.previousBodyMarkdown) {
-        await db
-          .update(contentDocuments)
-          .set({
-            bodyMarkdown: doc.previousBodyMarkdown,
-            status: 'rolled_back',
-            version: doc.version + 1,
+      // Approval is bound to the exact version that was reviewed. Without a configured publishing
+      // connector nothing is executed, and the response says so rather than claiming publication.
+      let publishResult: { published: false; executionStatus: 'awaiting_connector'; message: string } | null = null;
+      let launchedExperimentId: string | null = null;
+      if (existing.entityType === 'content_publish') {
+        const [doc] = await tx
+          .select()
+          .from(contentDocuments)
+          .where(and(eq(contentDocuments.id, existing.entityId), eq(contentDocuments.projectId, existing.projectId),
+            eq(contentDocuments.tenantId, req.tenantCtx.tenantId))).for('update');
+        const expectedVersion = existing.contentVersion ?? existing.afterSnapshot?.version;
+        if (!doc || doc.version !== expectedVersion) {
+          if (decision !== 'rejected') return { code: 409, body: {
+            code: 'STALE_APPROVAL', error: 'The document version no longer matches this approval. Review the latest revision.',
+          } };
+        } else {
+          if (decision === 'rolled_back' && !doc.previousBodyMarkdown) {
+            return { code: 409, body: { error: 'No previous local version is available.' } };
+          }
+          await tx.update(contentDocuments).set({
+            status: decision === 'rejected' ? 'draft' : decision,
             updatedAt: new Date(),
-          })
-          .where(eq(contentDocuments.id, doc.id));
+            ...(decision === 'rolled_back' ? {
+              bodyMarkdown: doc.previousBodyMarkdown!, previousBodyMarkdown: doc.bodyMarkdown,
+              version: doc.version + 1, factualGateReport: { passed: false, issues: ['Revalidate the restored document before publishing.'] },
+            } : {}),
+          }).where(eq(contentDocuments.id, doc.id));
+          if (decision === 'approved') publishResult = {
+            published: false, executionStatus: 'awaiting_connector',
+            message: 'Approved this version. Publishing requires a separate action.',
+          };
+        }
       }
-    }
 
-    const [updated] = await db
-      .update(approvals)
-      .set({
-        status: body.decision,
-        decidedBy: req.tenantCtx.userId,
-        decisionNotes: body.notes ?? '',
-        decidedAt: new Date(),
-      })
-      .where(eq(approvals.id, approvalId))
-      .returning();
+      if (decision === 'approved' && existing.entityType === 'experiment_launch') {
+        const afterSnap = (existing.afterSnapshot ?? {}) as { query?: string; engine?: string; strategyKey?: string; targetUrl?: string };
+        const [proj] = await tx.select().from(projects).where(eq(projects.id, existing.projectId));
+        launchedExperimentId = `exp_${crypto.randomUUID().replace(/-/g, '').slice(0, 10)}`;
+        await tx.insert(experiments).values({
+          id: launchedExperimentId,
+          tenantId: req.tenantCtx.tenantId,
+          projectId: existing.projectId,
+          name: existing.title,
+          strategyKey: afterSnap.strategyKey ?? 'answer_first_pricing_table',
+          hypothesis: existing.title,
+          targetEngine: afterSnap.engine ?? 'chatgpt',
+          targetUrl: afterSnap.targetUrl ?? (proj ? `https://${proj.primaryDomain}/` : 'https://example.invalid/'),
+          treatmentQueries: afterSnap.query ? [afterSnap.query] : [],
+          controlQueries: [],
+          status: 'running',
+          dataOrigin: 'live_observed',
+        });
+      }
 
-    await recordAudit(req.tenantCtx, `approval.${body.decision}`, 'approval', approvalId, {
-      notes: body.notes,
-      ...(launchedExperimentId ? { launchedExperimentId } : {}),
+      const [updated] = await tx
+        .update(approvals)
+        .set({
+          status: decision,
+          decidedBy: req.tenantCtx.userId,
+          decisionNotes: body.notes ?? '',
+          decidedAt: new Date(),
+        })
+        .where(and(eq(approvals.id, approvalId), eq(approvals.tenantId, req.tenantCtx.tenantId)))
+        .returning();
+
+      await tx.insert(auditLogs).values({
+        id: 'aud_' + crypto.randomUUID(), tenantId: req.tenantCtx.tenantId, actorId: req.tenantCtx.userId,
+        action: 'approval.' + decision, resourceType: 'approval', resourceId: approvalId,
+        metadata: { notes: body.notes, ...(launchedExperimentId ? { launchedExperimentId } : {}) },
+      });
+      return { code: 200, body: { approval: updated, publishResult, launchedExperimentId } };
     });
-    return { approval: updated, publishResult, launchedExperimentId };
+    return reply.code(result.code).send(result.body);
   });
 
   // Create controlled experiment (with treatment & holdout control queries)

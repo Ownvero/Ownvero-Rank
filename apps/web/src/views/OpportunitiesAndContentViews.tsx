@@ -331,6 +331,12 @@ export function ContentSection({
     ? [{ version: activeDoc.version - 1, title: activeDoc.title, bodyMarkdown: activeDoc.previousBodyMarkdown }] : [];
   const preview = history.find(item => String(item.version) === previewVersion) ?? history[0];
 
+  const { dirty } = useNavigation();
+  useEffect(() => {
+    dirty.current = Boolean(changed || sourceEvidence || autosaving);
+    return () => { dirty.current = false; };
+  }, [dirty, changed, sourceEvidence, autosaving]);
+
   function canLeave() {
     return !(changed || sourceEvidence) || window.confirm('Discard unsaved changes and source notes?');
   }
@@ -415,7 +421,6 @@ export function ContentSection({
 
   async function handleGenerateGroundedBrief() {
     if (!canLeave()) return;
-    setConflict(false);
     setBusy(true);
     setFeedback(null);
     try {
@@ -425,6 +430,10 @@ export function ContentSection({
         targetUrl: targetUrl.trim() || undefined,
       });
       setSelectedId('');
+      setConflict(false);
+      setConnectorId('');
+      setPreviewVersion('');
+      setEditorMode('write');
       setTitle(res.draft.title);
       setTargetUrl(res.draft.targetUrl);
       setTargetQuery(res.draft.targetQuery);
@@ -467,7 +476,7 @@ export function ContentSection({
 
   async function handleSaveRevision(submitForApproval: boolean, autosave = false, restore?: Revision) {
     if (!activeDoc) return handleSaveNew();
-    if (restore && !window.confirm('Replace the current editor contents with v' + restore.version + ' and save a new draft?')) return;
+    if (restore && !window.confirm('Restore v' + restore.version + ' as a new draft? This clears source notes and any prior approval will no longer match.')) return;
     if (!restore && activeDoc.status !== 'draft' &&
       !window.confirm('Create a new revision? Any prior approval will no longer match the current content.')) return;
     if (autosave) setAutosaving(true);
@@ -515,7 +524,7 @@ export function ContentSection({
 
   return (
     <Stack direction="vertical" gap={5}>
-      {feedback && (
+      {feedback && !(activeDoc && changed && feedback.status === 'info') && (
         <Banner
           status={feedback.status}
           title={feedback.status === 'error' ? 'Content notice' : 'Content studio updated'}
@@ -657,10 +666,13 @@ export function ContentSection({
               )}
               {editorMode === 'diff' && (
                 <Stack direction="vertical" gap={2}>
-                  <Text type="supporting" size="sm">Latest saved changes</Text>
+                  <Text type="supporting" size="sm">Latest saved changes{(activeDoc?.diff.length ?? 0) > 32 ? ' (first 32 lines)' : ''}</Text>
                   <DiffViewer diff={activeDoc?.diff ?? []} />
                   {preview && (
                     <>
+                      <Text type="supporting" size="sm" color="secondary">
+                        Up to five previous versions are retained within 512 KiB. Restoring creates a new draft and clears source notes.
+                      </Text>
                       <Selector label="Previous revisions" value={String(preview.version)}
                         options={history.map(item => ({ value: String(item.version), label: 'v' + item.version + ' · ' + item.title }))}
                         onChange={value => { if (typeof value === 'string') setPreviewVersion(value); }} />
@@ -679,7 +691,7 @@ export function ContentSection({
           <Stack direction="vertical" gap={3}>
             <Text type="large" size="base" weight="medium">Factual validation & publishing gate</Text>
             <Text type="supporting" size="sm" color="secondary">
-              The gate checks percentages and flags risky claims. Review facts independently. Source notes stay in this editor until submitted for approval.
+              The gate checks percentages and flags risky claims. Review facts independently. Source notes are checked on save and stored only on approval requests.
             </Text>
             <TextArea
               label="Verified source evidence (first-party docs, quotes, specs)"
@@ -688,11 +700,14 @@ export function ContentSection({
               onChange={setSourceEvidence}
               rows={6}
             />
+            {activeDoc && !hasEvidence && activeDoc.status !== 'pending_approval' && (
+              <Text type="supporting" size="sm" color="secondary">Add source evidence separate from the draft to request approval.</Text>
+            )}
             {activeDoc?.factualGateReport && (
               <Card padding={3}>
                 <Stack direction="vertical" gap={1}>
                   <Stack direction="horizontal" justify="between" align="center">
-                    <Text type="body" size="sm" weight="semibold">Factual fidelity gate</Text>
+                    <Text type="body" size="sm" weight="semibold">Factual fidelity at v{activeDoc.version}</Text>
                     <Token
                       label={`${activeDoc.factualGateReport.passed ? 'Pass' : 'Flagged'} · ${activeDoc.factualGateReport.score}/100`}
                       size="sm"
@@ -714,7 +729,7 @@ export function ContentSection({
               onChange={(v) => { if (typeof v === 'string') setConnectorId(v); }}
               options={[
                 { value: '', label: 'Manual approval only (no connector)' },
-                ...(data.connectors ?? []).map((c) => ({ value: c.id, label: `${c.name} (${c.kind})` })),
+                ...(data.connectors ?? []).filter(c => c.enabled).map((c) => ({ value: c.id, label: `${c.name} (${c.kind})` })),
               ]}
             />
             {(data.connectors?.length ?? 0) === 0 && (
@@ -722,7 +737,8 @@ export function ContentSection({
                 label="Add WordPress / GitHub PR / Webhook connector"
                 variant="ghost"
                 size="sm"
-                onClick={() => onNavigate('settings')}
+                isDisabled={locked}
+                onClick={() => { if (canLeave()) onNavigate('settings'); }}
               />
             )}
 

@@ -135,6 +135,7 @@ def run() -> None:
         page.screenshot(path=str(OUT_DIR / "06_content.png"), full_page=False)
 
         # 7. Automation (Real executable specialist producing persisted deliverables + synthetic benchmark label)
+        page.once("dialog", lambda dialog: dialog.accept() if "discard unsaved" in dialog.message else dialog.dismiss())
         nav.get_by_text("Automation", exact=True).click()
         page.wait_for_selector("text=SIGNAL Central Assistant & specialist delegation", timeout=10000)
         page.get_by_placeholder("e.g. Audit technical schema defects and queue fixes").fill(

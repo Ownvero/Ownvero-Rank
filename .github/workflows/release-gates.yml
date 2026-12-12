@@ -81,3 +81,11 @@ jobs:
           SIGNAL_MASTER_KEY: ci-placeholder-master-key-at-least-32-chars
           SIGNAL_BOOTSTRAP_TOKEN: ci-placeholder-bootstrap-token
         run: docker compose config -q
+
+      - name: Build production API, worker and web images without publishing
+        run: |
+          docker build --target runtime --tag signal-runtime:verify .
+          docker build --target web --tag signal-web:verify .
+          docker run --rm --network none --entrypoint node signal-runtime:verify --check apps/api/dist/server.mjs
+          docker run --rm --network none --entrypoint node signal-runtime:verify --check apps/api/dist/worker.mjs
+          docker run --rm --network none --entrypoint sh signal-web:verify -ec 'test -s /usr/share/nginx/html/index.html'

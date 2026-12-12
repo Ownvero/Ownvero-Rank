@@ -1,0 +1,17 @@
+.git
+**/node_modules
+**/.env*
+**/.signal-data
+**/dist
+**/.vercel
+**/coverage
+**/__pycache__
+**/test-results
+**/playwright-report
+**/*.log
+backups
+docs
+apps/web/themes/*/*.html
+apps/web/themes/*/*.png
+apps/web/themes/*/*.pictures.json
+apps/web/themes/*/*.history.json

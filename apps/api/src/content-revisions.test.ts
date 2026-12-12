@@ -43,6 +43,11 @@ describe('Content revisions', () => {
 
   it('serializes concurrent writes and keeps restore history across reload', async () => {
     const id = await createDraft();
+    const wrongProject = await app.inject({
+      method: 'PATCH', url: '/api/projects/proj_demo_crm/content/' + id, headers: headers(),
+      payload: { bodyMarkdown: 'Another project', autosave: true, expectedVersion: 1 },
+    });
+    expect(wrongProject.statusCode).toBe(404);
     const attempts = await Promise.all(['Survey A', 'Survey B'].map(title => patch(id, {
       title, bodyMarkdown: title + ' notes', autosave: true, expectedVersion: 1, expectedStatus: 'draft',
       sourceEvidenceText: 'Private source note',
@@ -63,6 +68,11 @@ describe('Content revisions', () => {
       const response = await patch(id, { expectedVersion: version, autosave: true, bodyMarkdown: 'Text ' + version });
       expect(response.json().document.briefJson.revisionHistory).toHaveLength(Math.min(version, 5));
     }
+    const longBody = 'a'.repeat(513 * 1024);
+    expect((await patch(id, { expectedVersion: 8, bodyMarkdown: longBody })).statusCode).toBe(200);
+    const trimmed = (await patch(id, { expectedVersion: 9, bodyMarkdown: 'Shorter' })).json().document;
+    expect(trimmed.briefJson.revisionHistory).toEqual([]);
+    expect(trimmed.previousBodyMarkdown).toBe(longBody);
   });
 
   it('keeps failed gates in draft and never autosaves over an approval', async () => {
@@ -81,5 +91,21 @@ describe('Content revisions', () => {
     expect((await patch(id, { ...save, expectedVersion: 3, expectedStatus: 'draft' })).statusCode).toBe(409);
     expect((await patch(id, { ...save, expectedVersion: 3, autosave: true })).statusCode).toBe(409);
     expect(await handle.db.select().from(approvals).where(eq(approvals.entityId, id))).toHaveLength(1);
+  });
+
+  it('serializes approval decisions, validates the action and keeps approval separate from publication', async () => {
+    const id = await createDraft();
+    const saved = await patch(id, {
+      expectedVersion: 1, bodyMarkdown: 'Inspect the pipe.', submitForApproval: true,
+      sourceEvidenceText: 'Survey checklist specifies a pipe inspection.',
+    });
+    const url = '/api/approvals/' + saved.json().approval.id + '/decide';
+    const decide = (decision: string) => app.inject({ method: 'POST', url, headers: headers(), payload: { decision } });
+    expect((await decide('executed')).statusCode).toBe(400);
+    const responses = await Promise.all([decide('approved'), decide('approved')]);
+    expect(responses.map(r => r.statusCode).sort()).toEqual([200, 409]);
+    expect(responses.find(r => r.statusCode === 200)?.json().publishResult.published).toBe(false);
+    expect((await patch(id, { expectedVersion: 2, bodyMarkdown: 'Updated again.' })).statusCode).toBe(200);
+    expect((await decide('rolled_back')).statusCode).toBe(409);
   });
 });
