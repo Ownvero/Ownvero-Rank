@@ -58,6 +58,7 @@ import {
 import {
   buildCsvExport,
   buildWhiteLabelHtmlReport,
+  executiveSummary,
   buildWhiteLabelPdfReport,
   EXECUTABLE_WORKFORCE,
   publishViaConnector,
@@ -122,6 +123,9 @@ function mapMeteredError(err: unknown): { code: number; body: Record<string, unk
   }
   if (err instanceof SearchProviderUnavailableError) {
     return { code: 424, body: { code: err.code, error: err.message, remediation: err.remediation } };
+  }
+  if (err instanceof Error && err.message.startsWith('IDEMPOTENCY_CONFLICT:')) {
+    return { code: 409, body: { code: 'IDEMPOTENCY_CONFLICT', error: 'This key was used for a different request.' } };
   }
   if (err instanceof Error && err.message.startsWith('DUPLICATE_IN_FLIGHT')) {
     return { code: 409, body: { code: 'DUPLICATE_IN_FLIGHT', error: err.message } };
@@ -1524,14 +1528,22 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
     const format = body?.format === 'csv' ? 'csv' : body?.format === 'pdf' ? 'pdf' : 'html';
     const dataset = body?.dataset ?? 'executive';
 
+    const currency = /^[A-Z]{3}$/.test(project.currency) ? project.currency : 'project currency';
     const [tenantRow] = await db.select().from(tenants).where(eq(tenants.id, req.tenantCtx.tenantId));
+    // Read only the requested CSV dataset. Legacy CSV with no dataset uses opportunities.
+    const executive = format !== 'csv';
     const [kwRows, auditRows, crawlRows, obsRows, oppRows, revRows] = await Promise.all([
-      db.select().from(keywords).where(and(eq(keywords.tenantId, req.tenantCtx.tenantId), eq(keywords.projectId, projectId))),
-      db.select().from(pageAudits).where(and(eq(pageAudits.tenantId, req.tenantCtx.tenantId), eq(pageAudits.projectId, projectId))),
-      db.select().from(crawlRuns).where(and(eq(crawlRuns.tenantId, req.tenantCtx.tenantId), eq(crawlRuns.projectId, projectId))).orderBy(desc(crawlRuns.startedAt)).limit(1),
-      db.select().from(visibilityObservations).where(and(eq(visibilityObservations.tenantId, req.tenantCtx.tenantId), eq(visibilityObservations.projectId, projectId))),
-      db.select().from(opportunities).where(and(eq(opportunities.tenantId, req.tenantCtx.tenantId), eq(opportunities.projectId, projectId))).orderBy(desc(opportunities.priorityScore)),
-      db.select().from(revenueEvents).where(and(eq(revenueEvents.tenantId, req.tenantCtx.tenantId), eq(revenueEvents.projectId, projectId))),
+      format === 'csv' && dataset === 'keywords' ? db.select().from(keywords).where(and(eq(keywords.tenantId, req.tenantCtx.tenantId), eq(keywords.projectId, projectId))) : [],
+      executive || dataset === 'audits'
+        ? db.select().from(pageAudits).where(and(eq(pageAudits.tenantId, req.tenantCtx.tenantId), eq(pageAudits.projectId, projectId))) : [],
+      executive
+        ? db.select().from(crawlRuns).where(and(eq(crawlRuns.tenantId, req.tenantCtx.tenantId), eq(crawlRuns.projectId, projectId))).orderBy(desc(crawlRuns.startedAt)).limit(1) : [],
+      executive || dataset === 'visibility'
+        ? db.select().from(visibilityObservations).where(and(eq(visibilityObservations.tenantId, req.tenantCtx.tenantId), eq(visibilityObservations.projectId, projectId))) : [],
+      executive || !['keywords', 'audits', 'visibility', 'revenue'].includes(dataset)
+        ? db.select().from(opportunities).where(and(eq(opportunities.tenantId, req.tenantCtx.tenantId), eq(opportunities.projectId, projectId))).orderBy(desc(opportunities.priorityScore)) : [],
+      executive || dataset === 'revenue'
+        ? db.select().from(revenueEvents).where(and(eq(revenueEvents.tenantId, req.tenantCtx.tenantId), eq(revenueEvents.projectId, projectId))) : [],
     ]);
 
     let payloadText = '';
@@ -1540,8 +1552,11 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
     if (format === 'csv') {
       if (dataset === 'keywords') {
         payloadText = buildCsvExport(
-          ['Term', 'Cluster', 'Intent', 'Volume', 'Difficulty', 'Rank', 'CPC (pence)', 'AI Overview', 'Origin'],
-          kwRows.map((k) => [k.term, k.cluster, k.intent, k.monthlyVolume, k.difficulty, k.currentRank, k.cpcPence, k.aiOverviewPresent, k.dataOrigin]),
+          ['Term', 'Cluster', 'Intent', 'Volume', 'Difficulty', 'Rank', 'CPC (minor units)', 'AI Overview', 'Origin', 'CPC Currency', 'Source'],
+          kwRows.map((k) => [k.term, k.cluster, k.intent, k.monthlyVolume, k.difficulty, k.currentRank, k.cpcPence, k.aiOverviewPresent || null,
+            k.source === 'dataforseo' ? 'provider_estimate' : k.dataOrigin,
+            k.source === 'dataforseo' || k.source === 'csv_usd' ? 'USD' : k.source === 'csv_gbp' || k.dataOrigin === 'demo_seed' ? 'GBP'
+              : k.source === 'csv_eur' ? 'EUR' : null, k.source]),
         );
       } else if (dataset === 'audits') {
         payloadText = buildCsvExport(
@@ -1555,34 +1570,25 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
         );
       } else if (dataset === 'revenue') {
         payloadText = buildCsvExport(
-          ['External Ref', 'Channel', 'Event', 'Landing URL', 'Value (GBP)', 'Origin', 'Occurred At'],
-          revRows.map((r) => [r.externalRef, r.sourceChannel, r.eventType, r.landingUrl, (r.valueCents / 100).toFixed(2), r.dataOrigin, r.occurredAt.toISOString()]),
+          ['External Ref', 'Channel', 'Event', 'Landing URL', `Value (${currency})`, 'Origin', 'Occurred At'],
+          revRows.map((r) => [r.externalRef, r.sourceChannel, r.eventType, r.landingUrl, r.valueCents / 100, r.dataOrigin, r.occurredAt.toISOString()]),
         );
       } else {
         payloadText = buildCsvExport(
-          ['Priority', 'Title', 'Category', 'Est Value (GBP/mo)', 'Effort', 'Status', 'Proposed Solution', 'Success Criteria'],
-          oppRows.map((o) => [o.priorityScore, o.title, o.category, (o.estimatedMonthlyValueCents / 100).toFixed(0), o.effortLevel, o.status, o.proposedSolution, o.successCriteria]),
+          ['Priority', 'Title', 'Category', `Est Value (${currency}/mo)`, 'Effort', 'Status', 'Proposed Solution', 'Success Criteria', 'Origin'],
+          oppRows.map((o) => [o.priorityScore, o.title, o.category, o.estimatedMonthlyValueCents / 100, o.effortLevel, o.status, o.proposedSolution, o.successCriteria, o.dataOrigin]),
         );
       }
     } else {
-      const citedCount = obsRows.filter((o) => o.cited).length;
-      const latestCrawl = crawlRows[0];
       const reportData = {
         brand: tenantRow?.whiteLabelBrand ?? null,
         projectName: project.name,
         primaryDomain: project.primaryDomain,
         market: project.market,
-        kpis: {
-          citationRatePct: obsRows.length ? Math.round((citedCount / obsRows.length) * 100) : 0,
-          citationSampleSize: obsRows.length,
-          avgReadinessScore: auditRows.length ? Math.round(auditRows.reduce((s, a) => s + a.readinessScore, 0) / auditRows.length) : 0,
-          auditedPages: auditRows.length,
-          openOpportunities: oppRows.filter((o) => o.status === 'open').length,
-          attributedRevenueCents: revRows.reduce((s, r) => s + r.valueCents, 0),
-          monthlySpendCents: project.monthlySpendCents,
-        },
-        topOpportunities: oppRows.slice(0, 10),
-        groupedIssues: ((latestCrawl?.groupedIssues as Array<{ code: string; severity: string; affectedCount: number; recommendation: string }>) ?? []).slice(0, 12),
+        ...executiveSummary(project, obsRows, auditRows, revRows, oppRows),
+        crawlOrigin: crawlRows[0]?.dataOrigin,
+        topOpportunities: oppRows.filter(o => o.status === 'open').slice(0, 10),
+        groupedIssues: ((crawlRows[0]?.groupedIssues as Array<{ code: string; severity: string; affectedCount: number; recommendation: string }>) ?? []).slice(0, 12),
       };
       if (format === 'pdf') {
         title = `${project.name} — White-Label Executive Report (PDF)`;
@@ -1636,7 +1642,10 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
       brand: tenantRow?.whiteLabelBrand ?? null,
       projectName: body.prospectName?.trim() || new URL(safeUrl).hostname,
       primaryDomain: new URL(safeUrl).hostname,
-      market: 'UK',
+      market: 'Unspecified',
+      prospect: true,
+      evidenceOrigin: auditOrigin,
+      revenueEvents: 0,
       kpis: {
         citationRatePct: 0,
         citationSampleSize: 0,

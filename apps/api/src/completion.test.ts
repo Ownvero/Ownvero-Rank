@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import {
-  createDatabase,
+  createTestDatabase,
   createTenant,
   createUser,
   DEMO_TENANT_ID,
@@ -31,7 +31,7 @@ describe('@signal/api completion endpoints', () => {
   });
 
   beforeAll(async () => {
-    dbHandle = await createDatabase({ pglitePath: 'memory://' });
+    dbHandle = await createTestDatabase();
     const seeded = await seedDemoWorkspace(dbHandle.db);
     tenantId = seeded.tenantId;
     projectId = seeded.projectIds.drainage;

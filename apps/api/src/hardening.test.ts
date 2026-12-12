@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import {
   createDatabase,
+  createTestDatabase,
   createUser,
   DEMO_TENANT_ID,
   eq,
@@ -86,7 +87,7 @@ describe('@signal/api spending, security hardening, real workforce & commercial 
   };
 
   beforeAll(async () => {
-    dbHandle = await createDatabase({ pglitePath: 'memory://' });
+    dbHandle = await createTestDatabase();
     const seeded = await seedDemoWorkspace(dbHandle.db);
     tenantId = seeded.tenantId;
     projectId = seeded.projectIds.drainage;
@@ -179,6 +180,17 @@ describe('@signal/api spending, security hardening, real workforce & commercial 
     });
     expect(second.statusCode).toBe(200);
     expect(second.json().deduplicated).toBe(true);
+    expect(dataForSeoCalls - beforeCalls).toBe(1);
+
+    for (const [target, seed] of [[budgetProjId, 'changed seed'], [projectId, 'drain survey']]) {
+      const conflict = await app.inject({
+        method: 'POST', url: `/api/projects/${target}/research/keywords`, headers: owner(),
+        payload: { seed, idempotencyKey: 'dedup-kw-1' },
+      });
+      expect(conflict.statusCode).toBe(409);
+      expect(conflict.json().code).toBe('IDEMPOTENCY_CONFLICT');
+      expect(conflict.json().keywords).toBeUndefined();
+    }
     expect(dataForSeoCalls - beforeCalls).toBe(1);
 
     // 3. Concurrent burst against remaining budget never overspends

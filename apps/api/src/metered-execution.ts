@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import type { DurableJobQueue } from '@signal/jobs';
 
 /**
@@ -59,6 +60,11 @@ export async function runMeteredOperation<T>(input: MeteredRunInput<T>): Promise
   });
 
   if (deduplicated) {
+    // Compare the JSON representation stored in PostgreSQL, independent of object key order.
+    if (job.projectId !== input.projectId || job.type !== input.operationType ||
+      !isDeepStrictEqual(job.payload, JSON.parse(JSON.stringify(input.payload)))) {
+      throw new Error('IDEMPOTENCY_CONFLICT: This key was used for a different request.');
+    }
     if (job.status === 'completed' && job.result) {
       return {
         jobId: job.id,

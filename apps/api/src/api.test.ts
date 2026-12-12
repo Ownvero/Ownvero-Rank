@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import {
-  createDatabase,
+  createTestDatabase,
   createTenant,
   createUser,
   DEMO_TENANT_ID,
@@ -31,7 +31,7 @@ describe('@signal/api integration & security', () => {
   }
 
   beforeAll(async () => {
-    dbHandle = await createDatabase({ pglitePath: 'memory://' });
+    dbHandle = await createTestDatabase();
     const seeded = await seedDemoWorkspace(dbHandle.db);
     tenantId = seeded.tenantId;
     projectId = seeded.projectIds.drainage;
@@ -159,7 +159,7 @@ describe('@signal/api integration & security', () => {
 
 
   it('fails closed when production setup has no bootstrap token', async () => {
-    const fresh = await createDatabase({ pglitePath: 'memory://' });
+    const fresh = await createTestDatabase();
     const locked = await buildApiServer({ db: fresh.db, masterKey: MASTER_KEY, requireBootstrapToken: true });
     expect((await locked.inject({ method: 'GET', url: '/api/auth/status' })).json().setupBlocked).toBe(true);
     const res = await locked.inject({ method: 'POST', url: '/api/auth/bootstrap', payload: { email: 'a@example.com', name: 'A', password: PASSWORD, workspaceName: 'W' } });
@@ -199,6 +199,9 @@ describe('@signal/api integration & security', () => {
       expect(again.statusCode).toBe(200);
       expect(again.json().deduplicated).toBe(true);
       expect(again.json().observation.id).toBe(live.json().observation.id);
+      const conflict = await app.inject({ method: 'POST', url, headers: h, payload: { ...payload, query: 'different intent' } });
+      expect(conflict.statusCode).toBe(409);
+      expect(conflict.json().job).toBeUndefined();
       expect(fetchMock).toHaveBeenCalledTimes(1);
     } finally {
       vi.unstubAllGlobals();
@@ -222,19 +225,45 @@ describe('@signal/api integration & security', () => {
     }
   });
 
+  it('previews recurring spend without writes and requires a provider before scheduling rank checks', async () => {
+    const headers = owner({ 'x-signal-tenant': tenantId });
+    const url = `/api/projects/${projectId}/schedules`;
+    const post = (payload: Record<string, unknown>) => app.inject({ method: 'POST', url, headers, payload });
+    const existing = async () => (await app.inject({ method: 'GET', url, headers })).json().schedules.length;
+    const count = await existing();
+    await app.inject({ method: 'POST', url: '/api/secrets', headers,
+      payload: { provider: 'perplexity', keyName: 'api_key', value: 'schedule-test-key' } });
+    const estimate = await post({ type: 'ai_visibility_probe', preview: true, payload: { engine: 'perplexity', query: 'drain survey' } });
+    expect(estimate.statusCode).toBe(200);
+    expect(estimate.json().estimatedCostCents).toBeGreaterThan(0);
+    expect((await post({ type: 'rank_check', payload: { term: 'test' } })).statusCode).toBe(409);
+    expect((await post({ type: 'rank_check', payload: {} })).statusCode).toBe(400);
+    expect((await post({ type: 'report_generate', payload: { format: 'pdf' } })).statusCode).toBe(400);
+    expect(await existing()).toBe(count);
+  });
+
   it('runs scheduled work only through an authenticated, bounded cron tick', async () => {
     const h = owner({ 'x-signal-tenant': tenantId });
     const sched = await app.inject({ method: 'POST', url: `/api/projects/${projectId}/schedules`, headers: h, payload: { type: 'site_audit', payload: { url: 'http://10.0.0.1/' }, intervalMinutes: 60 } });
     expect(sched.statusCode).toBe(400); // SSRF validated at schedule creation
     const ok = await app.inject({ method: 'POST', url: `/api/projects/${projectId}/schedules`, headers: h, payload: { type: 'site_audit', payload: { url: 'https://harbourline.example/' }, intervalMinutes: 60 } });
     expect(ok.statusCode).toBe(201);
+    const report = await app.inject({ method: 'POST', url: `/api/projects/${projectId}/schedules`, headers: h,
+      payload: { type: 'report_generate', intervalMinutes: 10080, payload: { format: 'html', extra: 'untrusted' } } });
+    expect(report.json().schedule).toMatchObject({ type: 'report_generate', intervalMinutes: 10080, estimatedCostCents: 0 });
+    expect(report.json().schedule.payload).toEqual({ format: 'html', dataset: 'executive' });
     expect((await app.inject({ method: 'GET', url: '/api/cron/tick' })).statusCode).toBe(401);
     expect((await app.inject({ method: 'GET', url: '/api/cron/tick', headers: { authorization: 'Bearer wrong-secret-value' } })).statusCode).toBe(401);
     const tick = await app.inject({ method: 'GET', url: '/api/cron/tick', headers: { authorization: 'Bearer cron-test-secret' } });
     expect(tick.statusCode).toBe(200);
-    expect(tick.json().schedulesEnqueued).toBe(1);
+    expect(tick.json().schedulesEnqueued).toBe(2);
     expect(tick.json().processed).toBeGreaterThanOrEqual(1);
     const jobs = (await app.inject({ method: 'GET', url: `/api/projects/${projectId}/jobs`, headers: h })).json().jobs;
+    const scheduled = jobs.find((j: { type: string }) => j.type === 'report_generate');
+    expect(scheduled?.status).toBe('completed');
+    const html = await app.inject({ method: 'GET', url: `/api/reports/${scheduled.result.reportId}/download`, headers: h });
+    expect(html.statusCode).toBe(200);
+    expect(html.body.toLowerCase()).toContain('<html');
     const auditJob = jobs.find((j: { type: string }) => j.type === 'site_audit');
     expect(['queued', 'failed', 'completed']).toContain(auditJob.status); // .example does not resolve: retried or failed, never faked
   });

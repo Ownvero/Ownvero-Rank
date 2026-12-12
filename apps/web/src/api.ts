@@ -445,12 +445,13 @@ export type SavedViewRecord = {
 export type ScheduleRecord = {
   id: string;
   projectId: string;
-  jobType: string;
-  everyMinutes: number;
+  type: string;
+  intervalMinutes: number;
+  estimatedCostCents: number;
   enabled: boolean;
   payload: Record<string, unknown>;
   nextRunAt: string;
-  lastRunAt: string | null;
+  lastEnqueuedAt: string | null;
 };
 
 export const signalApi = {
@@ -649,8 +650,14 @@ export const signalApi = {
   deleteConnector: (projectId: string, connectorId: string) =>
     apiFetch<{ deleted: boolean }>(`/api/projects/${projectId}/connectors/${connectorId}`, { method: 'DELETE' }),
   listSchedules: (projectId: string) => apiFetch<{ schedules: ScheduleRecord[] }>(`/api/projects/${projectId}/schedules`),
+  previewSchedule: (projectId: string, input: { jobType: string; everyMinutes: number; payload: Record<string, unknown> }) =>
+    apiFetch<{ estimatedCostCents: number }>(`/api/projects/${projectId}/schedules`, {
+      method: 'POST', body: JSON.stringify({ type: input.jobType, intervalMinutes: input.everyMinutes, payload: input.payload, preview: true }),
+    }),
   createSchedule: (projectId: string, payload: { jobType: string; everyMinutes: number; payload?: Record<string, unknown> }) =>
-    apiFetch<{ schedule: ScheduleRecord }>(`/api/projects/${projectId}/schedules`, { method: 'POST', body: JSON.stringify(payload) }),
+    apiFetch<{ schedule: ScheduleRecord }>(`/api/projects/${projectId}/schedules`, {
+      method: 'POST', body: JSON.stringify({ type: payload.jobType, intervalMinutes: payload.everyMinutes, payload: payload.payload }),
+    }),
   toggleSchedule: (scheduleId: string, enabled: boolean) =>
     apiFetch(`/api/schedules/${scheduleId}`, { method: 'PATCH', body: JSON.stringify({ enabled }) }),
   deleteSchedule: (scheduleId: string) => apiFetch(`/api/schedules/${scheduleId}`, { method: 'DELETE' }),

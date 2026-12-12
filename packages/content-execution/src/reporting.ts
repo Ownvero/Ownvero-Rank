@@ -4,7 +4,12 @@
  */
 
 function escapeCsvCell(val: unknown): string {
-  const s = val === null || val === undefined ? '' : String(val);
+  if (val === null || val === undefined) return '';
+  if (typeof val === 'number') return Number.isFinite(val) ? String(val) : '';
+  const raw = String(val);
+  // A quoted CSV cell can still be evaluated by a spreadsheet. Protect text
+  // including headers and whitespace-prefixed operators, preserving numeric fields.
+  const s = /^[\s\u0000-\u001f]*[=+@\-＝＋＠－]|^[\t\r\n]/u.test(raw) ? "'" + raw : raw;
   if (/[",\r\n]/.test(s)) {
     return `"${s.replace(/"/g, '""')}"`;
   }
@@ -35,6 +40,11 @@ export interface ExecutiveReportInput {
   primaryDomain: string;
   market: string;
   generatedAt?: string;
+  currency?: string;
+  evidenceOrigin?: string;
+  revenueEvents?: number;
+  prospect?: boolean;
+  crawlOrigin?: string;
   kpis: {
     citationRatePct: number;
     citationSampleSize: number;
@@ -60,7 +70,60 @@ export interface ExecutiveReportInput {
   }>;
 }
 
+// The three executive report entry points share one all-time cohort.
+// Opportunity and crawl origins are displayed separately from the KPIs.
+export function executiveSummary(
+  project: { dataOrigin: string; currency: string; monthlySpendCents: number },
+  observations: readonly { engine: string; cited: boolean; dataOrigin: string }[],
+  audits: readonly { id: string; url: string; fetchedAt: Date; readinessScore: number; dataOrigin: string }[],
+  events: readonly { eventType: string; valueCents: number; dataOrigin: string }[],
+  opportunities: readonly { status: string }[],
+) {
+  const origin = project.dataOrigin;
+  const answers = observations.filter(o => o.dataOrigin === origin && o.engine !== 'google_organic' && o.engine !== 'bing_organic');
+  const latest = new Map<string, typeof audits[number]>();
+  for (const audit of audits) {
+    if (audit.dataOrigin !== origin) continue;
+    const prior = latest.get(audit.url);
+    if (!prior || audit.fetchedAt > prior.fetchedAt ||
+      (+audit.fetchedAt === +prior.fetchedAt && audit.id > prior.id)) latest.set(audit.url, audit);
+  }
+  const revenue = events.filter(row => row.dataOrigin === origin);
+  return {
+    currency: project.currency, evidenceOrigin: origin, revenueEvents: revenue.length,
+    kpis: {
+      citationSampleSize: answers.length,
+      citationRatePct: answers.length ? Math.round(1000 * answers.filter(o => o.cited).length / answers.length) / 10 : 0,
+      auditedPages: latest.size,
+      avgReadinessScore: latest.size ? Math.round([...latest.values()].reduce((sum, a) => sum + a.readinessScore, 0) / latest.size) : 0,
+      openOpportunities: opportunities.filter(o => o.status === 'open').length,
+      attributedRevenueCents: revenue.reduce((sum, r) => sum + (r.eventType === 'conversion' ? r.valueCents : 0), 0),
+      monthlySpendCents: project.monthlySpendCents,
+    },
+  };
+}
+
+export function reportLabels(input: ExecutiveReportInput) {
+  const k = input.kpis;
+  const currency = input.currency?.toUpperCase();
+  const value = currency && /^[A-Z]{3}$/.test(currency)
+    ? currency + ' ' + (k.attributedRevenueCents / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    : k.attributedRevenueCents + ' minor units';
+  const origin = input.evidenceOrigin === 'demo_seed' ? 'Fictional demo data' : input.evidenceOrigin?.replaceAll('_', ' ') || 'Origin unspecified';
+  return {
+    scope: input.prospect ? 'Single URL audit | ' + origin
+      : (input.evidenceOrigin ? 'All-time answers, audits and conversions | ' : '') + origin,
+    citations: k.citationSampleSize ? k.citationRatePct + '%' : 'Unavailable',
+    readiness: k.auditedPages ? k.avgReadinessScore + '/100' : 'Unavailable',
+    revenue: input.prospect || input.revenueEvents === 0 ? 'Unavailable' : value,
+    // The provider meter records fractional cents without a per-charge currency or FX conversion.
+    spend: input.prospect ? 'Unavailable' : k.monthlySpendCents.toLocaleString('en-GB', { maximumFractionDigits: 6 }) + ' cents',
+    issues: input.crawlOrigin ? 'Latest crawl | ' + input.crawlOrigin.replaceAll('_', ' ') : 'Grouped issues',
+  };
+}
+
 export function buildWhiteLabelHtmlReport(input: ExecutiveReportInput): string {
+  const labels = reportLabels(input);
   const brandName = input.brand?.brandName || 'SIGNAL Search Intelligence';
   const accent = /^#[0-9a-fA-F]{6}$/.test(input.brand?.accentHex ?? '') ? input.brand!.accentHex! : '#9a672e';
   const footer = input.brand?.reportFooter || `Prepared by ${brandName} · Evidence-led Search Intelligence`;
@@ -102,11 +165,12 @@ export function buildWhiteLabelHtmlReport(input: ExecutiveReportInput): string {
       <div class="tag">Print / Save as PDF</div>
     </header>
 
+    <p class="meta">${escapeHtml(labels.scope)}</p>
     <div class="grid">
-      <div class="kpi"><div class="kpi-label">AI citation rate (n=${input.kpis.citationSampleSize})</div><div class="kpi-val">${input.kpis.citationRatePct}%</div></div>
-      <div class="kpi"><div class="kpi-label">Technical readiness (${input.kpis.auditedPages} pages)</div><div class="kpi-val">${input.kpis.avgReadinessScore}/100</div></div>
-      <div class="kpi"><div class="kpi-label">Attributed revenue</div><div class="kpi-val">£${Math.round(input.kpis.attributedRevenueCents / 100).toLocaleString('en-GB')}</div></div>
-      <div class="kpi"><div class="kpi-label">Operating compute spend</div><div class="kpi-val">£${(input.kpis.monthlySpendCents / 100).toFixed(2)}</div></div>
+      <div class="kpi"><div class="kpi-label">AI citation rate (n=${input.kpis.citationSampleSize})</div><div class="kpi-val">${escapeHtml(labels.citations)}</div></div>
+      <div class="kpi"><div class="kpi-label">Technical readiness (${input.kpis.auditedPages} pages)</div><div class="kpi-val">${escapeHtml(labels.readiness)}</div></div>
+      <div class="kpi"><div class="kpi-label">Conversion value</div><div class="kpi-val">${escapeHtml(labels.revenue)}</div></div>
+      <div class="kpi"><div class="kpi-label">Monthly project meter</div><div class="kpi-val">${escapeHtml(labels.spend)}</div></div>
     </div>
 
     <h2>Prioritised Opportunities (${input.topOpportunities.length})</h2>
@@ -126,7 +190,7 @@ export function buildWhiteLabelHtmlReport(input: ExecutiveReportInput): string {
       </tbody>
     </table>
 
-    <h2>Grouped Technical &amp; Indexability Issues</h2>
+    <h2>${escapeHtml(labels.issues)}</h2>
     <table>
       <thead><tr><th>Issue</th><th>Severity</th><th>Pages</th><th>Remediation</th></tr></thead>
       <tbody>
@@ -139,13 +203,13 @@ export function buildWhiteLabelHtmlReport(input: ExecutiveReportInput): string {
           <td>${escapeHtml(i.recommendation)}</td>
         </tr>`,
           )
-          .join('') || '<tr><td colspan="4">No grouped crawl issues detected.</td></tr>'}
+          .join('') || '<tr><td colspan="4">No grouped issues available.</td></tr>'}
       </tbody>
     </table>
 
     <footer>
       <span>${escapeHtml(footer)}</span>
-      <span>Metrics reflect observed data only; unknown metrics are never fabricated.</span>
+      <span>${input.prospect ? 'Findings cover the supplied page only.' : 'Conversion value excludes leads and enquiries. Provider charges are tracked separately.'}</span>
     </footer>
   </div>
 </body>

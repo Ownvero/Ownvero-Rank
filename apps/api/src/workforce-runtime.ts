@@ -37,6 +37,7 @@ import {
 } from '@signal/intelligence';
 import {
   buildWhiteLabelHtmlReport,
+  executiveSummary,
   EXECUTABLE_WORKFORCE,
   generateEvidenceLedBrief,
   type SpecialistAgentId,
@@ -663,23 +664,14 @@ export async function executeWorkforceOrchestration(params: {
         db.select().from(tenants).where(eq(tenants.id, ctx.tenantId)),
         db.select().from(crawlRuns).where(and(eq(crawlRuns.tenantId, ctx.tenantId), eq(crawlRuns.projectId, projectId))).orderBy(desc(crawlRuns.startedAt)).limit(1),
       ]);
-      const revTotal = revRows.reduce((s, r) => s + r.valueCents, 0);
-      const citedCount = obsRows.filter((o) => o.cited).length;
       const reportHtml = buildWhiteLabelHtmlReport({
         brand: tenantRows[0]?.whiteLabelBrand ?? null,
         projectName: project.name,
         primaryDomain: project.primaryDomain,
         market: project.market,
-        kpis: {
-          citationRatePct: obsRows.length ? Math.round((citedCount / obsRows.length) * 100) : 0,
-          citationSampleSize: obsRows.length,
-          avgReadinessScore: auditRows.length ? Math.round(auditRows.reduce((s, a) => s + a.readinessScore, 0) / auditRows.length) : 0,
-          auditedPages: auditRows.length,
-          openOpportunities: oppRows.filter((o) => o.status === 'open').length,
-          attributedRevenueCents: revTotal,
-          monthlySpendCents: project.monthlySpendCents,
-        },
-        topOpportunities: oppRows.slice(0, 8),
+        ...executiveSummary(project, obsRows, auditRows, revRows, oppRows),
+        crawlOrigin: latestCrawls[0]?.dataOrigin,
+        topOpportunities: oppRows.filter(o => o.status === 'open').slice(0, 8),
         groupedIssues: ((latestCrawls[0]?.groupedIssues as Array<{ code: string; severity: string; affectedCount: number; recommendation: string }>) ?? []).slice(0, 12),
       });
       const repId = `rep_${crypto.randomUUID().replace(/-/g, '').slice(0, 10)}`;
@@ -700,7 +692,7 @@ export async function executeWorkforceOrchestration(params: {
         tool: activeSpecialist === 'market_researcher' ? 'persist_market_report' : 'persist_performance_report',
         permissionChecked: 'workspace:read',
         status: 'ok',
-        output: `Persisted report ${repId} (${blRows.length} backlinks, ${expRows.length} experiments, £${Math.round(revTotal / 100)} attributed revenue vs £${(project.monthlySpendCents / 100).toFixed(2)} compute spend).`,
+        output: `Persisted report ${repId} (${blRows.length} backlinks, ${expRows.length} experiments, ${project.dataOrigin} metrics).`,
         artifactId: repId,
       });
       evidence.push({ type: 'report_artifact', detail: `Report ${repId} persisted and ready to download.` });

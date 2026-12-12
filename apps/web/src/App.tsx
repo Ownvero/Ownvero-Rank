@@ -373,6 +373,7 @@ export function App({ session, signOut }: SessionContextValue) {
             <React.Fragment key={activeTenantId + activeProjectId}>
               {activeSection === 'overview' && (
                 <OverviewSection
+                  viewer={session.user}
                   data={overview}
                   dateRange={dateRange}
                   projects={projects}

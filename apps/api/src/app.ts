@@ -729,11 +729,12 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
       replayText?: string;
       idempotencyKey?: string;
     };
-    if (!body?.query || !body?.engine) {
+    if (typeof body?.query !== 'string' || !body.query.trim() || typeof body?.engine !== 'string'
+      || (body.idempotencyKey !== undefined && (typeof body.idempotencyKey !== 'string' || !body.idempotencyKey.trim()))) {
       return reply.code(400).send({ error: 'query and engine are required' });
     }
 
-    if (!ENGINE_CAPABILITIES[body.engine]) return reply.code(400).send({ error: `Unknown engine ${body.engine}` });
+    if (!Object.hasOwn(ENGINE_CAPABILITIES, body.engine)) return reply.code(400).send({ error: `Unknown engine ${body.engine}` });
     const probeBase = {
       projectId,
       query: body.query,
@@ -777,21 +778,25 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
 
     // A duplicate request never pays or executes twice: return the existing job / observation.
     if (enq.deduplicated) {
+      if (enq.job.projectId !== projectId || enq.job.type !== 'ai_visibility_probe' ||
+        enq.job.payload.engine !== body.engine || String(enq.job.payload.query).trim().toLowerCase() !== body.query.trim().toLowerCase()) {
+        return reply.code(409).send({ error: 'Idempotency key already used for a different request.' });
+      }
       const observationId = (enq.job.result as { observationId?: string } | null)?.observationId;
       const [existing] = observationId
-        ? await db.select().from(visibilityObservations).where(and(eq(visibilityObservations.id, observationId), eq(visibilityObservations.tenantId, req.tenantCtx.tenantId)))
+        ? await db.select().from(visibilityObservations).where(and(eq(visibilityObservations.id, observationId), eq(visibilityObservations.tenantId, req.tenantCtx.tenantId), eq(visibilityObservations.projectId, projectId)))
         : [];
-      return reply.code(existing ? 200 : 202).send({ observation: existing ?? null, job: enq.job, deduplicated: true });
+      return reply.code(existing ? 200 : 202).send({ observation: existing ?? null, job: publicJob(enq.job), deduplicated: true });
     }
 
     const claimed = await queue.claimById(enq.job.id, inlineWorkerId);
-    if (!claimed) return reply.code(202).send({ observation: null, job: enq.job, deduplicated: false });
+    if (!claimed) return reply.code(202).send({ observation: null, job: publicJob(enq.job), deduplicated: false });
     const done = await runClaimedJob(db, queue, masterKey, claimed, inlineWorkerId);
     if (done?.status !== 'completed') {
       return reply.code(502).send({ error: done?.errorMessage ?? 'Probe failed', job: done });
     }
     const observationId = (done.result as { observationId: string }).observationId;
-    const [saved] = await db.select().from(visibilityObservations).where(eq(visibilityObservations.id, observationId));
+    const [saved] = await db.select().from(visibilityObservations).where(and(eq(visibilityObservations.id, observationId), eq(visibilityObservations.tenantId, req.tenantCtx.tenantId), eq(visibilityObservations.projectId, projectId)));
     return reply.code(201).send({ observation: saved, job: done, deduplicated: false });
   });
 
@@ -858,6 +863,20 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
   // Schedules: durable recurring audits and monitoring.
   const SCHEDULE_TYPES: Record<string, (payload: Record<string, unknown>) => { payload: Record<string, unknown>; cost: number }> = {
     site_crawl: (p) => ({ payload: crawlRequest(p), cost: 0 }),
+    report_generate: (p) => {
+      if ((p.format !== undefined && p.format !== 'html') || (p.dataset !== undefined && p.dataset !== 'executive')) {
+        throw httpError(400, 'Scheduled reports currently support executive HTML only.');
+      }
+      return { payload: { format: 'html', dataset: 'executive' }, cost: 0 };
+    },
+    rank_check: (p) => {
+      const term = typeof p.term === 'string' ? p.term.trim() : '';
+      const engine = p.engine ?? 'google';
+      if (!term || term.length > 300 || (engine !== 'google' && engine !== 'bing')) {
+        throw httpError(400, 'Provide a keyword up to 300 characters and a supported engine.');
+      }
+      return { payload: { term, engine }, cost: 15 };
+    },
     site_audit: (p) => {
       const url = assertSafeOutboundUrl(String(p.url ?? ''));
       return { payload: { url }, cost: 0 };
@@ -865,7 +884,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
     ai_visibility_probe: (p) => {
       const engine = String(p.engine ?? '') as EngineId;
       const query = String(p.query ?? '').trim();
-      if (!ENGINE_CAPABILITIES[engine] || !query) throw httpError(400, 'query and a supported engine are required');
+      if (!Object.hasOwn(ENGINE_CAPABILITIES, engine) || !query || query.length > 1000) throw httpError(400, 'query and a supported engine are required');
       return { payload: { query, engine }, cost: estimateProbeCostCents(engine) };
     },
   };
@@ -881,7 +900,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
     requirePermission(req, 'research:run');
     const { projectId } = req.params as { projectId: string };
     if (!(await getScopedProject(req.tenantCtx.tenantId, projectId))) return reply.code(404).send({ error: 'Project not found' });
-    const body = (req.body ?? {}) as { type?: string; payload?: Record<string, unknown>; intervalMinutes?: number };
+    const body = (req.body ?? {}) as { type?: string; payload?: Record<string, unknown>; intervalMinutes?: number; preview?: boolean };
     const build = Object.hasOwn(SCHEDULE_TYPES, String(body.type)) ? SCHEDULE_TYPES[String(body.type)] : undefined;
     if (!build) return reply.code(400).send({ error: `type must be one of ${Object.keys(SCHEDULE_TYPES).join(', ')}` });
     let spec;
@@ -891,7 +910,14 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
       return reply.code(400).send({ error: err instanceof Error ? err.message : 'Invalid payload' });
     }
     const intervalMinutes = Number(body.intervalMinutes ?? 1440);
-    if (!Number.isInteger(intervalMinutes) || intervalMinutes < 15) return reply.code(400).send({ error: 'intervalMinutes must be an integer >= 15' });
+    if (!Number.isInteger(intervalMinutes) || intervalMinutes < 15 || intervalMinutes > 2147483647) return reply.code(400).send({ error: 'Interval must be between 15 and 2147483647 minutes.' });
+    if (body.preview !== undefined && typeof body.preview !== 'boolean') return reply.code(400).send({ error: 'preview must be a boolean' });
+    if (spec.cost > 0) {
+      const keys = await resolveProviderKeys(db, masterKey, req.tenantCtx.tenantId);
+      const available = body.type === 'rank_check' ? !!keys.dataforseo : probeAvailability(spec.payload.engine as EngineId, keys).available;
+      if (!available) return reply.code(409).send({ error: 'Configure this provider in Settings before scheduling.', code: 'PROVIDER_UNAVAILABLE' });
+    }
+    if (body.preview) return { estimatedCostCents: spec.cost, intervalMinutes, type: body.type };
     const schedule = await queue.createSchedule({
       tenantId: req.tenantCtx.tenantId,
       projectId,

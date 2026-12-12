@@ -17,7 +17,6 @@ import { Token } from '@astryxdesign/core/Token';
 import {
   authApi,
   formatCostPence,
-  formatMoneyGbp,
   signalApi,
   type IntegrationStatusItem,
   type OverviewResponse,
@@ -52,7 +51,7 @@ export function AutomationSection({
   const [assistantPrompt, setAssistantPrompt] = useState('');
 
   // Approval publish state
-  const [decisionNote, setDecisionNote] = useState('Reviewed evidence and verified factual fidelity.');
+  const [decisionNote, setDecisionNote] = useState('');
 
   // 10-Stage Optimisation Lab state
   const [loopQuery, setLoopQuery] = useState(data.observations[0]?.query ?? 'how much does a CCTV drain survey cost in the UK');
@@ -69,6 +68,9 @@ export function AutomationSection({
   // Schedules state
   const [schedules, setSchedules] = useState<ScheduleRecord[]>([]);
   const [schedJobType, setSchedJobType] = useState('site_crawl');
+  const [schedQuery, setSchedQuery] = useState('');
+  const [schedEngine, setSchedEngine] = useState('perplexity');
+  const meteredSchedule = schedJobType === 'ai_visibility_probe' || schedJobType === 'rank_check';
   const [schedEvery, setSchedEvery] = useState('10080');
 
   // Adaptive vs Fixed Benchmark & Network state
@@ -88,7 +90,7 @@ export function AutomationSection({
       const res = await signalApi.listSchedules(data.project.id);
       setSchedules(res.schedules);
     } catch {
-      // ignore on read
+      setNotice({ status: 'error', text: 'Could not refresh schedules. Reload before making changes.' });
     }
   }
 
@@ -200,15 +202,40 @@ export function AutomationSection({
     }
   }
 
+  async function updateSchedule(row: ScheduleRecord, remove = false) {
+    if (remove && !window.confirm('Delete this schedule? Jobs already queued will remain in the queue.')) return;
+    if (!remove && !row.enabled && row.estimatedCostCents > 0 &&
+      !window.confirm('Resume recurring provider requests with an estimated reservation of ' + row.estimatedCostCents + ' budget cents per run?')) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      if (remove) await signalApi.deleteSchedule(row.id);
+      else await signalApi.toggleSchedule(row.id, !row.enabled);
+      await loadSchedules();
+    } catch (err) {
+      setNotice({ status: 'error', text: err instanceof Error ? err.message : 'Unable to change schedule.' });
+    } finally { setBusy(false); }
+  }
+
   async function handleAddSchedule() {
     setBusy(true);
     setNotice(null);
     try {
-      await signalApi.createSchedule(data.project.id, {
-        jobType: schedJobType,
-        everyMinutes: Math.max(60, Number(schedEvery) || 10080),
-        payload: schedJobType === 'site_crawl' ? { seedUrl: `https://${data.project.primaryDomain}/`, maxPages: 12 } : {},
-      });
+      const url = 'https://' + data.project.primaryDomain + '/';
+      const input = {
+        jobType: schedJobType, everyMinutes: Number(schedEvery),
+        payload: schedJobType === 'site_crawl' ? { seedUrl: url, maxPages: 12 }
+          : schedJobType === 'site_audit' ? { url }
+          : schedJobType === 'rank_check' ? { term: schedQuery.trim(), engine: 'google' }
+          : schedJobType === 'ai_visibility_probe' ? { query: schedQuery.trim(), engine: schedEngine }
+          : { format: 'html', dataset: 'executive' },
+      };
+      if (meteredSchedule) {
+        const preview = await signalApi.previewSchedule(data.project.id, input);
+        if (!window.confirm('Allow recurring provider requests every ' + Number(schedEvery) / 60 + ' hours? Estimated reservation per run is ' +
+          preview.estimatedCostCents.toFixed(2) + ' budget cents. Actual provider charges may differ. The first run is due immediately.')) return;
+      }
+      await signalApi.createSchedule(data.project.id, input);
       setNotice({ status: 'info', text: `Created recurring ${schedJobType.replace(/_/g, ' ')} schedule.` });
       await loadSchedules();
     } catch (err) {
@@ -558,8 +585,12 @@ export function AutomationSection({
                     { value: '43200', label: 'Monthly (every 30 days)' },
                   ]}
                 />
+                {meteredSchedule && <TextInput label={schedJobType === 'rank_check' ? 'Keyword for Google' : 'Prompt'} value={schedQuery} onChange={setSchedQuery} />}
+                {schedJobType === 'ai_visibility_probe' && <Selector label="Engine" value={schedEngine}
+                  options={['perplexity','chatgpt','gemini','claude','copilot','grok','google_ai_overviews','google_ai_mode'].map(value => ({ value, label: value.replaceAll('_', ' ') }))}
+                  onChange={v => { if (v) setSchedEngine(v); }} />}
                 <Stack justify="end">
-                  <Button label="Add schedule" variant="primary" isDisabled={busy} onClick={() => void handleAddSchedule()} />
+                  <Button label={meteredSchedule ? 'Review cost' : 'Add schedule'} variant="primary" isDisabled={busy || (meteredSchedule && !schedQuery.trim())} onClick={() => void handleAddSchedule()} />
                 </Stack>
               </Grid>
             </Stack>
@@ -567,7 +598,7 @@ export function AutomationSection({
 
           <Card padding={4}>
             <Stack direction="vertical" gap={2}>
-              <Text type="large" size="base" weight="medium">Active schedules ({schedules.length})</Text>
+              <Text type="large" size="base" weight="medium">Schedules ({schedules.length})</Text>
               <Divider />
               {schedules.length === 0 ? (
                 <Text type="supporting" size="sm" color="secondary">No recurring schedules configured yet.</Text>
@@ -575,9 +606,9 @@ export function AutomationSection({
                 schedules.map((s) => (
                   <Stack key={s.id} direction="horizontal" justify="between" align="center" gap={2}>
                     <Stack direction="vertical" gap={0}>
-                      <Text type="body" size="sm" weight="semibold">{s.jobType.replace(/_/g, ' ')}</Text>
+                      <Text type="body" size="sm" weight="semibold">{s.type.replace(/_/g, ' ')}</Text>
                       <Text type="supporting" size="xsm" color="secondary" hasTabularNumbers>
-                        Every {Math.round(s.everyMinutes / 60)}h · Next run {new Date(s.nextRunAt).toLocaleString('en-GB')}
+                        Every {Math.round(s.intervalMinutes / 60)}h · Next run {new Date(s.nextRunAt).toLocaleString('en-GB')}
                       </Text>
                     </Stack>
                     <Stack direction="horizontal" gap={1.5}>
@@ -585,13 +616,13 @@ export function AutomationSection({
                         label={s.enabled ? 'Pause' : 'Resume'}
                         variant="secondary"
                         size="sm"
-                        onClick={() => void signalApi.toggleSchedule(s.id, !s.enabled).then(loadSchedules)}
+                        isDisabled={busy} onClick={() => void updateSchedule(s)}
                       />
                       <Button
                         label="Delete"
                         variant="ghost"
                         size="sm"
-                        onClick={() => void signalApi.deleteSchedule(s.id).then(loadSchedules)}
+                        isDisabled={busy} onClick={() => void updateSchedule(s, true)}
                       />
                     </Stack>
                   </Stack>
@@ -715,11 +746,11 @@ export function ReportsSection({
   const [prospectUrl, setProspectUrl] = useState('');
   const [prospectName, setProspectName] = useState('');
   const [prospectHtml, setProspectHtml] = useState('');
-  const [ovRef, setOvRef] = useState(`OV-${Math.floor(1000 + Math.random() * 9000)}`);
+  const [ovRef, setOvRef] = useState('');
   const [ovEventType, setOvEventType] = useState<'referral' | 'enquiry' | 'qualified_lead' | 'conversion'>('conversion');
-  const [ovReferrer, setOvReferrer] = useState('https://perplexity.ai/');
+  const [ovReferrer, setOvReferrer] = useState('');
   const [ovLanding, setOvLanding] = useState(`https://${data.project.primaryDomain}/`);
-  const [ovValueGbp, setOvValueGbp] = useState('450');
+  const [ovValue, setOvValue] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ status: 'info' | 'error'; text: string } | null>(null);
 
@@ -728,7 +759,7 @@ export function ReportsSection({
       const res = await signalApi.listReports(data.project.id);
       setReports(res.reports);
     } catch {
-      // ignore
+      setNotice({ status: 'error', text: 'Unable to refresh the report archive.' });
     }
   }
 
@@ -790,9 +821,9 @@ export function ReportsSection({
       await signalApi.createSchedule(data.project.id, {
         jobType: 'report_generate',
         everyMinutes: 10080,
-        payload: { format: 'pdf', dataset: 'executive' },
+        payload: { format: 'html', dataset: 'executive' },
       });
-      setNotice({ status: 'info', text: 'Scheduled recurring weekly white-label PDF executive report.' });
+      setNotice({ status: 'info', text: 'Scheduled a weekly HTML report for the archive. A worker or cron tick must run the job.' });
     } catch (err) {
       setNotice({ status: 'error', text: err instanceof Error ? err.message : 'Unable to schedule weekly report.' });
     } finally {
@@ -806,7 +837,7 @@ export function ReportsSection({
     try {
       const res = await signalApi.generateReport(data.project.id, { format: 'csv', dataset: csvDataset });
       downloadFile(`${data.project.slug}-${csvDataset}.csv`, res.payloadText ?? '', 'text/csv;charset=utf-8');
-      setNotice({ status: 'info', text: `Exported ${csvDataset} dataset as RFC-4180 CSV.` });
+      setNotice({ status: 'info', text: `Exported ${csvDataset} dataset as CSV.` });
       await loadReports();
     } catch (err) {
       setNotice({ status: 'error', text: err instanceof Error ? err.message : 'Unable to export CSV.' });
@@ -842,15 +873,21 @@ export function ReportsSection({
     setBusy(true);
     setNotice(null);
     try {
-      await signalApi.ingestOvelioEvent(data.project.id, {
+      if (!ovRef.trim() || !/^\d+(?:\.\d{1,2})?$/.test(ovValue.trim()) || Number(ovValue) > 21_474_836.47) {
+        throw new Error('Enter an external reference and a non-negative value with up to two decimal places.');
+      }
+      const outcome = await signalApi.ingestOvelioEvent(data.project.id, {
         externalRef: ovRef.trim(),
         eventType: ovEventType,
         referrer: ovReferrer.trim(),
         landingUrl: ovLanding.trim(),
-        valuePence: Math.round((Number(ovValueGbp) || 0) * 100),
-      });
-      setNotice({ status: 'info', text: `Recorded OVELIO ${ovEventType} event (${ovRef}).` });
-      setOvRef(`OV-${Math.floor(1000 + Math.random() * 9000)}`);
+        valuePence: Math.round(Number(ovValue) * 100),
+      }) as { duplicate: boolean };
+      setNotice({ status: 'info', text: outcome.duplicate
+        ? 'That external reference is already recorded. No new event was added.'
+        : `Recorded OVELIO ${ovEventType} event (${ovRef}).` });
+      setOvRef('');
+      setOvValue('');
       await onRefresh();
     } catch (err) {
       setNotice({ status: 'error', text: err instanceof Error ? err.message : 'Unable to record OVELIO event.' });
@@ -859,19 +896,19 @@ export function ReportsSection({
     }
   }
 
+  const currency = /^[A-Z]{3}$/.test(data.project.currency) ? data.project.currency : 'project currency';
+  const eventValue = (minor: number) => currency + ' ' + (minor / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const reportEvents = data.revenueEvents.filter(event => event.dataOrigin === data.project.dataOrigin);
+  const conversions = reportEvents.filter(event => event.eventType === 'conversion');
+  const conversionValue = conversions.reduce((sum, event) => sum + event.valueCents, 0);
   const revColumns: TableColumn<RevenueRow>[] = [
     { key: 'externalRef', header: 'OVELIO ref', renderCell: (row) => <Text type="body" size="sm">{row.externalRef ?? '—'}</Text> },
     { key: 'sourceChannel', header: 'Channel', renderCell: (row) => <Text type="body" size="sm">{row.sourceChannel}</Text> },
     { key: 'eventType', header: 'Event', renderCell: (row) => <Text type="body" size="sm">{row.eventType}</Text> },
     { key: 'landingUrl', header: 'Landing URL', renderCell: (row) => <Text type="code" size="xsm">{row.landingUrl}</Text> },
-    { key: 'valueCents', header: 'Value', align: 'end', renderCell: (row) => <Text type="body" size="sm" hasTabularNumbers>{formatMoneyGbp(row.valueCents)}</Text> },
+    { key: 'valueCents', header: 'Value', align: 'end', renderCell: (row) => <Text type="body" size="sm" hasTabularNumbers>{eventValue(row.valueCents)}</Text> },
     { key: 'dataOrigin', header: 'Origin', renderCell: (row) => <OriginToken origin={row.dataOrigin} /> },
   ];
-
-  const roiRatio =
-    data.kpis.monthlySpendCents > 0
-      ? `${(data.kpis.attributedRevenueCents / data.kpis.monthlySpendCents).toFixed(1)}x`
-      : '—';
 
   return (
     <Stack direction="vertical" gap={5}>
@@ -888,7 +925,7 @@ export function ReportsSection({
           <Stack direction="vertical" gap={3}>
             <Text type="large" size="base" weight="medium">White-label executive report</Text>
             <Text type="supporting" size="sm" color="secondary">
-              Generates a downloadable binary PDF or print-ready HTML client report using your agency branding, verified KPIs, prioritised opportunities, and grouped technical defects.
+              Includes all-time citation rates, latest audits per URL and conversion value for the project’s evidence source. Weekly HTML reports appear in the archive.
             </Text>
             <Stack direction="vertical" gap={2}>
               <Button label={busy ? 'Building…' : 'Download PDF report'} variant="primary" isDisabled={busy} onClick={() => void handleGeneratePdfReport()} />
@@ -938,15 +975,15 @@ export function ReportsSection({
         <Stack direction="vertical" gap={3}>
           <Stack direction="horizontal" justify="between" align="center" wrap="wrap" gap={2}>
             <Stack direction="vertical" gap={0.5}>
-              <Text type="large" size="base" weight="medium">OVELIO revenue attribution & compute ratio</Text>
+              <Text type="large" size="base" weight="medium">OVELIO revenue attribution</Text>
               <Text type="supporting" size="xsm" color="secondary">
-                Attributed revenue reflects tracked referral and CRM events; it is distinct from incremental profit.
+                All-time totals use conversion events from the project's evidence source. The table includes every event and source.
               </Text>
             </Stack>
             <Stack direction="horizontal" gap={1.5}>
-              <Token label={`Attributed: ${formatMoneyGbp(data.kpis.attributedRevenueCents)}`} size="sm" />
-              <Token label={`Compute spend: ${formatCostPence(data.kpis.monthlySpendCents)}`} size="sm" />
-              <Token label={`Attribution / spend: ${roiRatio}`} size="sm" />
+              <OriginToken origin={data.project.dataOrigin} />
+              <Token label={reportEvents.length ? `${conversions.length} conversions` : 'No event data'} size="sm" />
+              <Token label={reportEvents.length ? eventValue(conversionValue) : 'Value unavailable'} size="sm" />
             </Stack>
           </Stack>
           <Grid columns={{ minWidth: 160, max: 5 }} gap={2}>
@@ -964,7 +1001,8 @@ export function ReportsSection({
               ]}
             />
             <TextInput label="Referrer" value={ovReferrer} onChange={setOvReferrer} size="sm" />
-            <TextInput label="Value (£)" value={ovValueGbp} onChange={setOvValueGbp} size="sm" />
+            <TextInput label={`Value (${currency})`} value={ovValue} onChange={setOvValue} size="sm" />
+            <TextInput label="Landing URL" value={ovLanding} onChange={setOvLanding} size="sm" />
             <Stack justify="end">
               <Button label="Record event" variant="primary" size="sm" isDisabled={busy} onClick={() => void handleRecordOvelio()} />
             </Stack>

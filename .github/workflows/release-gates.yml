@@ -89,3 +89,19 @@ jobs:
           docker run --rm --network none --entrypoint node signal-runtime:verify --check apps/api/dist/server.mjs
           docker run --rm --network none --entrypoint node signal-runtime:verify --check apps/api/dist/worker.mjs
           docker run --rm --network none --entrypoint sh signal-web:verify -ec 'test -s /usr/share/nginx/html/index.html'
+
+      - name: Smoke test production Compose services in a disposable CI project
+        env:
+          COMPOSE_PROJECT_NAME: signal-ci
+          POSTGRES_PASSWORD: ci-placeholder-password
+          SIGNAL_MASTER_KEY: ci-placeholder-master-key-at-least-32-chars
+          SIGNAL_BOOTSTRAP_TOKEN: ci-disposable-bootstrap-token
+        run: |
+          trap 'docker compose down --volumes' EXIT
+          docker tag signal-runtime:verify signal-ci-api
+          docker tag signal-runtime:verify signal-ci-worker
+          docker tag signal-web:verify signal-ci-web
+          docker compose up --no-build --wait --wait-timeout 120
+          curl --fail --silent --show-error http://127.0.0.1:5173/api/health
+          curl --fail --silent --show-error http://127.0.0.1:5173/healthz
+          docker compose logs worker | grep -F '[SIGNAL worker]' | grep -F 'started'

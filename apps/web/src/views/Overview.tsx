@@ -20,9 +20,9 @@ import { useNavigation, useMedia } from '../navigation.js';
 import { dateLabel, selectAnswers, money, percentage, evidenceSource, sources } from '../evidence.js';
 
 type Opportunity = OverviewResponse['opportunities'][number];
-function assignment(opp: Opportunity) {
+function assignment(opp: Opportunity, viewer: { id: string; name: string }) {
   const ref = opp.evidenceRefs?.findLast(r => r.type === 'assignment')?.ref;
-  return typeof ref === 'string' ? 'Assigned · ' + ref : 'Unassigned';
+  return typeof ref === 'string' ? 'Assigned · ' + (ref === viewer.id ? viewer.name : ref) : 'Unassigned';
 }
 const pct = (n: number | null) => n == null ? '—' : n + '%';
 const citation = (p: PeriodMetrics) => percentage(p.citations, p.observations);
@@ -33,7 +33,8 @@ function change(current: number | null, previous: number | null | undefined, uni
   return (diff > 0 ? '+' : '') + diff + unit + ' vs prior';
 }
 
-export function OverviewSection({ data, dateRange, projects, onDraftOpportunity, onRefresh }: {
+export function OverviewSection({ viewer, data, dateRange, projects, onDraftOpportunity, onRefresh }: {
+  viewer: { id: string; name: string };
   data: OverviewResponse;
   dateRange: WindowKey;
   projects: ProjectRecord[];
@@ -166,7 +167,7 @@ export function OverviewSection({ data, dateRange, projects, onDraftOpportunity,
             <Divider />
             <Text weight="medium" size="base" maxLines={2}>{o.title}</Text>
             <Stack direction="horizontal" align="center" justify="between" wrap="wrap" gap={1}>
-              <Text size="sm" color="secondary" hasTabularNumbers>{Math.round(o.priorityScore)} priority · {o.effortLevel} effort · {assignment(o)}</Text>
+              <Text size="sm" color="secondary" hasTabularNumbers>{Math.round(o.priorityScore)} priority · {o.effortLevel} effort · {assignment(o, viewer)}</Text>
               <Button size="sm" variant="ghost" label="Inspect" onClick={() => filter({ opportunity: o.id }, true)} />
             </Stack>
           </Stack>)}
@@ -215,7 +216,7 @@ export function OverviewSection({ data, dateRange, projects, onDraftOpportunity,
         </Stack>
         <Text as="h2" size="lg" weight="semibold">{focus.title}</Text>
         <Text size="sm">{focus.summary}</Text>
-        <Text size="sm">{assignment(focus)} · {focus.status.replaceAll('_',' ')}</Text>
+        <Text size="sm">{assignment(focus, viewer)} · {focus.status.replaceAll('_',' ')}</Text>
         <Divider />
         <Text weight="semibold">Suggested action</Text>
         <Text size="sm">{focus.proposedSolution ?? 'Investigate the supporting evidence before drafting.'}</Text>
