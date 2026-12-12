@@ -86,3 +86,7 @@ Additional journeys show [portfolio](evidence/13_portfolio.png), [research](evid
 2. Reconcile the open high-priority findings in the [security review](security_best_practices_report.md). Keep publication disabled in production until egress, credential binding, reconciled receipts and client permissions are verified. Review the legacy destructive endpoints and tenant-level restore separately from the verified PostgreSQL shell scripts.
 3. Use [coverage stages A–F](COVERAGE.md#resume-order) for downstream work. Extend source-consistent reporting and analytics, the editor, worker containment and specialist coverage before expanding licensed observations. Validate on representative infrastructure with genuine supplier permissions.
 4. Follow the [operator checks](ARCHITECTURE.md#verification-checklist) and record evidence for the exact candidate. Keep this PR in draft until security, access, accessibility and product scope are reviewed.
+
+## Second integration pass · 12 December 2026
+
+This pass builds on the initial draft at `52954b9`. The verification record above describes the original checkpoint. Migrate through **0008_search_performance** before running this code. The additive table stores tenant and project scoped query/page/day rows from first-party CSV files. A revised [page API](../../apps/api/src/page-intelligence.ts) combines exact-URL evidence and persists human-started review tasks. [Website comparisons](../../apps/api/src/website-investigation.ts) avoid treating absent URLs as resolved defects. The new suites are part of `pnpm test:pg:api`.

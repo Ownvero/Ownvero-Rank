@@ -572,6 +572,22 @@ export const MIGRATIONS: readonly Migration[] = [
     CREATE INDEX IF NOT EXISTS rank_snapshots_term_idx
       ON rank_snapshots(tenant_id, project_id, market, lower(term), observed_at DESC);
   ` },
+  { id: '0008_search_performance', sql: `
+    CREATE TABLE search_performance (
+      tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+      project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+      source TEXT NOT NULL CHECK (source = 'gsc_csv'),
+      day DATE NOT NULL,
+      pair_key TEXT NOT NULL,
+      query TEXT NOT NULL,
+      page TEXT NOT NULL,
+      clicks INTEGER NOT NULL CHECK (clicks >= 0 AND clicks <= impressions),
+      impressions INTEGER NOT NULL CHECK (impressions > 0),
+      position DOUBLE PRECISION NOT NULL CHECK (position BETWEEN 1 AND 100000),
+      imported_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (tenant_id, project_id, source, day, pair_key)
+    );
+  ` },
 ];
 
 export const MIGRATION_LOCK_KEY = 7_420_118_003;

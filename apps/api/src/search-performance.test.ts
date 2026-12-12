@@ -1,0 +1,126 @@
+import crypto from 'node:crypto';
+import type { FastifyInstance } from 'fastify';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { auditLogs, createTestDatabase, createUser, DEMO_TENANT_ID as tenant, eq, exportTenantBackup,
+  restoreTenantBackup, searchPerformance, seedDemoWorkspace, upsertMembership, type DatabaseHandle } from '@signal/db';
+import { buildApiServer } from './app.js';
+
+describe('Imported Search Console evidence', () => {
+  let handle: DatabaseHandle;
+  let app: FastifyInstance;
+  let owner: string;
+  let viewer: string;
+  let other: string;
+  const root = '/api/projects/proj_demo_drainage/search-performance';
+  const header = 'Date,Query,Page,Clicks,Impressions,Position';
+  const landing = 'https://harbourline.example/service';
+  const headers = (cookie = owner, id = tenant) => ({ cookie, 'x-signal-tenant': id, 'x-requested-with': 'signal' });
+  const date = (i: number) => '2025-03-' + String(i).padStart(2, '0');
+  const upload = (csv: string, cookie = owner) => app.inject({ method: 'POST', url: root + '/import', headers: headers(cookie), payload: { csv } });
+  const grid = (input: object = {}) => app.inject({ method: 'POST', url: root, headers: headers(viewer), payload: { range: '7d', ...input } });
+  const summary = (range = '7d') => app.inject({ url: root + '/summary?range=' + range, headers: headers(viewer) });
+  const file = [header, ...Array.from({ length: 14 }, (_, index) => {
+    const d = date(index + 1);
+    return [`${d},"pipe, ""repair""",${landing},${index < 7 ? 10 : 2},100,4.2`,
+      `${d},"pipe, ""repair""",${landing}/other,1,20,9`,
+      `${d},balance,${landing},1,10,3`].join('\n');
+  }), `${date(14)},sparse%_,${landing},1,20,8`].join('\r\n');
+
+  beforeAll(async () => {
+    handle = await createTestDatabase();
+    const { db } = handle;
+    await seedDemoWorkspace(db);
+    app = await buildApiServer({ db, masterKey: crypto.randomBytes(32).toString('hex'),
+      onBootstrap: id => upsertMembership(db, tenant, id, 'owner') });
+    const password = crypto.randomBytes(18).toString('hex');
+    const boot = await app.inject({ method: 'POST', url: '/api/auth/bootstrap', payload: {
+      email: 'owner@performance.test', name: 'Owner', password, workspaceName: 'Second tenant',
+    } });
+    owner = String(boot.headers['set-cookie']).split(';')[0]!;
+    other = boot.json().memberships.find((m: { tenantId: string }) => m.tenantId !== tenant).tenantId;
+    const reader = await createUser(db, { email: 'reader@performance.test', name: 'Reader', password });
+    await upsertMembership(db, tenant, reader.id, 'viewer');
+    const login = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { email: 'reader@performance.test', password } });
+    viewer = String(login.headers['set-cookie']).split(';')[0]!;
+  });
+
+  afterAll(async () => { await app.close(); await handle.close(); });
+
+  it('isolates projects, denies foreign or read-only writes and leaves absent history unknown', async () => {
+    expect((await summary()).json()).toMatchObject({ current: null, previous: null, trend: [], comparable: false });
+    expect((await upload(file, viewer)).statusCode).toBe(403);
+    for (const [path, payload] of [['/import', { csv: file }], ['', {}], ['/evidence', { dimension: 'page', label: landing, range: '7d' }]] as const) {
+      expect((await app.inject({ method: 'POST', url: root + path, headers: headers(owner, other), payload })).statusCode).toBe(404);
+    }
+    expect((await app.inject({ url: root + '/summary', headers: headers(owner, other) })).statusCode).toBe(404);
+    expect((await grid({ dimension: 'page', focus: 'overlap' })).statusCode).toBe(400);
+    expect((await grid({ focus: 'constructor' })).statusCode).toBe(400);
+  });
+
+  it('rejects incorrect grains, conflicts, invalid dates, hosts, malformed quotes and oversized files atomically', async () => {
+    const row = `2025-03-01,term,${landing},1,5,2`;
+    for (const csv of [header, 'Date,Clicks\n2025-02-01,1', header + ',Device\n' + row + ',desktop',
+      ...[row.replace('03-01', '02-30'), row.replace('term', '"term'), row.replace('example/', 'example.bad/'),
+        row.replace('1,5', '6,5'), row.replace('1,5', '0,0'), row.replace('1,5', '1,7')].map(bad => [header, row, bad].join('\n'))]) {
+      expect((await upload(csv)).statusCode).toBe(400);
+    }
+    expect((await upload('a'.repeat(524289))).statusCode).toBe(413);
+    expect((await summary()).json().current).toBeNull();
+  });
+
+  it('imports once across concurrent calls, preserves row identity and audits only counts and dates', async () => {
+    const replies = await Promise.all([upload(file), upload(file + '\n' + file.split('\n').at(-1))]);
+    for (const r of replies) expect(r.statusCode, r.body.slice(0, 300)).toBe(201);
+    expect(replies.map(r => r.json().written).sort()).toEqual([0, 43]);
+    expect(replies[1]!.json().duplicates).toBe(1);
+    const events = await handle.db.select().from(auditLogs).where(eq(auditLogs.action, 'search_performance.import'));
+    expect(events).toHaveLength(2);
+    expect(JSON.stringify(events)).not.toContain('repair');
+    const isolated = await app.inject({ url: root.replace('drainage', 'crm') + '/summary', headers: headers() });
+    expect(isolated.json().current).toBeNull();
+  });
+
+  it('weights by impressions, separates date windows and withholds incomplete comparisons', async () => {
+    const data = (await summary()).json();
+    expect(data).toMatchObject({ dataOrigin: 'imported', source: 'gsc_csv', latestDate: date(14), comparable: true,
+      current: { from: date(8), to: date(14), observedDays: 7, clicks: 29, impressions: 930 },
+      previous: { from: date(1), to: date(7), clicks: 84, impressions: 910 } });
+    expect(data.current.position).toBeCloseTo(((420 + 180 + 30) * 7 + 160) / 930);
+    expect(data.current.ctr).toBeCloseTo(29 / 930);
+    expect(data.trend).toHaveLength(7);
+    expect((await summary('all')).json()).toMatchObject({ previous: null, comparable: false, current: { days: 14 } });
+    expect((await grid({ range: '30d', focus: 'declines' })).json().rows).toEqual([]);
+    expect((await grid({ term: '%_' })).json().rows).toMatchObject([{ label: 'sparse%_', prior: null }]);
+  });
+
+  it('explains click declines, stable-position CTR losses, recurring page overlap and paged source evidence', async () => {
+    for (const focus of ['declines', 'ctr', 'overlap']) {
+      const response = await grid({ focus });
+      expect(response.statusCode, response.body).toBe(200);
+      expect(response.json()).toMatchObject({ total: 1, canImport: false, rows: [
+        { label: 'pipe, "repair"', sharedDays: 7, clicks: 21, impressions: 840, position: 5, prior: { clicks: 77 } },
+      ] });
+    }
+    expect((await grid({ dimension: 'page', term: 'service/other' })).json().rows).toMatchObject([{ clicks: 7, impressions: 140, sharedDays: null }]);
+    const detail = await app.inject({ method: 'POST', url: root + '/evidence', headers: headers(viewer),
+      payload: { label: 'pipe, "repair"', dimension: 'query', range: '7d', page: 2 } });
+    expect(detail.json().total).toBe(28);
+    expect(detail.json().rows).toHaveLength(8);
+    expect(detail.json().rows.at(-1)).toMatchObject({ page: landing + '/other', date: date(1) });
+  });
+
+  it('replaces corrected rows without adding observations and round-trips JSON backups, including pre-0008 bundles', async () => {
+    const correction = [header, `${date(14)},sparse%_,${landing},3,20,8`].join('\n');
+    expect((await upload(correction)).json().written).toBe(1);
+    expect((await summary()).json().current.clicks).toBe(31);
+    const bundle = JSON.parse(JSON.stringify(await exportTenantBackup(handle.db, tenant)));
+    expect(bundle.data.searchPerformance).toHaveLength(43);
+    await handle.db.delete(searchPerformance);
+    await restoreTenantBackup(handle.db, bundle, tenant);
+    expect((await summary()).json().current.clicks).toBe(31);
+    delete bundle.data.searchPerformance;
+    bundle.sha256 = crypto.createHash('sha256').update(JSON.stringify(bundle.data)).digest('hex');
+    await restoreTenantBackup(handle.db, bundle, tenant);
+    expect((await summary()).json().current.clicks).toBe(31);
+  });
+});

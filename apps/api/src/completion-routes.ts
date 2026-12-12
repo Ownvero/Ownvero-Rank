@@ -68,6 +68,7 @@ import {
   type SpecialistAgentId,
 } from '@signal/content-execution';
 import { registerResearchGrid } from './research-grid.js';
+import { legacyCrawlDiff } from './website-investigation.js';
 import { httpError, requirePermission } from './auth.js';
 import { persistAudit, resolveProviderKeys } from './job-runtime.js';
 import { runMeteredOperation } from './metered-execution.js';
@@ -685,16 +686,7 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
       .orderBy(desc(crawlRuns.startedAt))
       .limit(20);
 
-    let diffFromPrevious: { resolvedIssueCodes: string[]; newIssueCodes: string[]; readinessDelta: number } | null = null;
-    if (runs.length >= 2) {
-      const latestCodes = new Set(((runs[0]!.groupedIssues as Array<{ code?: string }>) ?? []).map((i) => String(i.code ?? '')));
-      const prevCodes = new Set(((runs[1]!.groupedIssues as Array<{ code?: string }>) ?? []).map((i) => String(i.code ?? '')));
-      diffFromPrevious = {
-        resolvedIssueCodes: Array.from(prevCodes).filter((c) => c && !latestCodes.has(c)),
-        newIssueCodes: Array.from(latestCodes).filter((c) => c && !prevCodes.has(c)),
-        readinessDelta: Math.round((runs[0]!.avgReadinessScore - runs[1]!.avgReadinessScore) * 10) / 10,
-      };
-    }
+    const diffFromPrevious = await legacyCrawlDiff(db, runs);
     return { crawls: runs, diffFromPrevious };
   });
 

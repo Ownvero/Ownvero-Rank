@@ -1,5 +1,7 @@
 import {
   pgTable,
+  date,
+  primaryKey,
   text,
   integer,
   boolean,
@@ -492,3 +494,19 @@ export const generatedReports = pgTable('generated_reports', {
   createdBy: text('created_by').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+// One imported Google Search Console web row per day, query and landing page.
+// Use a digest for the text pair so long URLs cannot exceed the index tuple limit.
+export const searchPerformance = pgTable('search_performance', {
+  tenantId: text('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }),
+  projectId: text('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
+  source: text('source').notNull(),
+  day: date('day').notNull(),
+  pairKey: text('pair_key').notNull(),
+  query: text('query').notNull(),
+  page: text('page').notNull(),
+  clicks: integer('clicks').notNull(),
+  impressions: integer('impressions').notNull(),
+  position: doublePrecision('position').notNull(),
+  importedAt: timestamp('imported_at', { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [primaryKey({ columns: [t.tenantId, t.projectId, t.source, t.day, t.pairKey] })]);

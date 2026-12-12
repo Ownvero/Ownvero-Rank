@@ -53,6 +53,9 @@ import { readPortfolio } from './portfolio.js';
 import type { EvidenceSource, WindowKey } from '@signal/contracts';
 import { MEASUREMENT_WINDOW_MS, measureExperimentOutcome } from './outcomes.js';
 import { httpError, registerAuth, requirePermission } from './auth.js';
+import { registerSearchPerformance } from './search-performance.js';
+import { registerWebsiteInvestigation } from './website-investigation.js';
+import { registerPageIntelligence } from './page-intelligence.js';
 import { registerCompletionRoutes } from './completion-routes.js';
 import { synthesizeAndPersistOpportunities } from './workforce-runtime.js';
 import {
@@ -1804,6 +1807,9 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
     return { auditLogs: rows };
   });
 
+  registerSearchPerformance(app, db);
+  registerWebsiteInvestigation(app, db);
+  registerPageIntelligence(app, db);
   registerCompletionRoutes(app, { db, queue, masterKey, fetchImpl: options.fetchImpl, recordAudit });
 
   return app;

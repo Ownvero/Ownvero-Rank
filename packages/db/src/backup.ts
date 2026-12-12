@@ -22,6 +22,7 @@ export interface TenantBackupBundle {
     revenueEvents: Array<typeof schema.revenueEvents.$inferSelect>;
     prompts?: Array<typeof schema.prompts.$inferSelect>;
     crawlRuns?: Array<typeof schema.crawlRuns.$inferSelect>;
+    searchPerformance?: Array<typeof schema.searchPerformance.$inferSelect>;
     rankSnapshots?: Array<typeof schema.rankSnapshots.$inferSelect>;
     backlinks?: Array<typeof schema.backlinks.$inferSelect>;
     crawlerLogEvents?: Array<typeof schema.crawlerLogEvents.$inferSelect>;
@@ -57,6 +58,7 @@ export async function exportTenantBackup(db: SignalDb, tenantId: string): Promis
     revenueEvents,
     prompts,
     crawlRuns,
+    searchPerformance,
     rankSnapshots,
     backlinks,
     crawlerLogEvents,
@@ -79,6 +81,7 @@ export async function exportTenantBackup(db: SignalDb, tenantId: string): Promis
     db.select().from(schema.revenueEvents).where(eq(schema.revenueEvents.tenantId, tenantId)),
     db.select().from(schema.prompts).where(eq(schema.prompts.tenantId, tenantId)),
     db.select().from(schema.crawlRuns).where(eq(schema.crawlRuns.tenantId, tenantId)),
+    db.select().from(schema.searchPerformance).where(eq(schema.searchPerformance.tenantId, tenantId)),
     db.select().from(schema.rankSnapshots).where(eq(schema.rankSnapshots.tenantId, tenantId)),
     db.select().from(schema.backlinks).where(eq(schema.backlinks.tenantId, tenantId)),
     db.select().from(schema.crawlerLogEvents).where(eq(schema.crawlerLogEvents.tenantId, tenantId)),
@@ -104,6 +107,7 @@ export async function exportTenantBackup(db: SignalDb, tenantId: string): Promis
     revenueEvents,
     prompts,
     crawlRuns,
+    searchPerformance,
     rankSnapshots,
     backlinks,
     crawlerLogEvents,
@@ -201,6 +205,12 @@ export async function restoreTenantBackup(
   }
   for (const cr of bundle.data.crawlRuns ?? []) {
     await db.insert(schema.crawlRuns).values(reviveDates(cr as Record<string, unknown>, ['startedAt', 'finishedAt']) as typeof schema.crawlRuns.$inferInsert).onConflictDoNothing();
+  }
+  const performance = bundle.data.searchPerformance ?? [];
+  for (let start = 0; start < performance.length; start += 500) {
+    const batch = performance.slice(start, start + 500).map(row =>
+      reviveDates(row, ['importedAt']) as typeof schema.searchPerformance.$inferInsert);
+    await db.insert(schema.searchPerformance).values(batch).onConflictDoNothing();
   }
   for (const rs of bundle.data.rankSnapshots ?? []) {
     await db.insert(schema.rankSnapshots).values(reviveDates(rs as Record<string, unknown>, ['observedAt']) as typeof schema.rankSnapshots.$inferInsert).onConflictDoNothing();
