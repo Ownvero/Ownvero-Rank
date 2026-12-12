@@ -10,5 +10,9 @@ export default defineConfig({
       'tests/**/*.test.ts',
     ],
     testTimeout: 30000,
+    // Each API suite loads an independent PostgreSQL WASM instance in local mode.
+    maxWorkers: 3,
+    minWorkers: 1,
+    hookTimeout: 30000,
   },
 });

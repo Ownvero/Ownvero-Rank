@@ -18,13 +18,15 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:benchmarks": "tsx scripts/run-benchmarks.ts",
-    "test:e2e": "playwright test",
+    "test:e2e": "python3 scripts/e2e_browser_check.py && python3 scripts/v2_browser_check.py",
+    "test:visual": "python3 scripts/visual-check.py",
     "test:python": "python3 -m unittest discover -s workers/python-research/tests -v",
     "check": "pnpm typecheck && pnpm test && pnpm test:benchmarks && pnpm test:python",
     "db:seed": "tsx packages/db/src/seed.ts",
     "db:migrate": "pnpm --filter @signal/api migrate",
     "worker": "pnpm --filter @signal/api exec tsx src/worker.ts",
     "build:vercel": "node scripts/build-vercel.mjs",
+    "test:pg:api": "SIGNAL_TEST_PG_ADMIN_URL=${SIGNAL_TEST_PG_ADMIN_URL:-postgres://signal@localhost:5544/postgres} vitest run apps/api/src/api.test.ts apps/api/src/hardening.test.ts apps/api/src/completion.test.ts apps/api/src/publication-guard.test.ts apps/api/src/portfolio.test.ts apps/api/src/research-grid.test.ts apps/api/src/crawl-jobs.test.ts apps/api/src/content-revisions.test.ts apps/api/src/outcomes.test.ts",
     "test:pg": "SIGNAL_TEST_PG_ADMIN_URL=${SIGNAL_TEST_PG_ADMIN_URL:-postgres://signal@localhost:5544/postgres} vitest run packages/jobs packages/db"
   },
   "devDependencies": {

@@ -61,6 +61,7 @@ jobs:
         run: |
           docker exec "${{ job.services.postgres.id }}" psql -U signal -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE signal_mig_test;"
           pnpm test:pg
+          pnpm test:pg:api
 
       - name: Python research worker tests
         run: pnpm test:python

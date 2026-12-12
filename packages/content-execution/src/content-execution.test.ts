@@ -66,6 +66,7 @@ describe('@signal/content-execution', () => {
       competitorDomains: ['dyno.com'],
     });
     expect(brief.requiredSchemaTypes).toContain('Offer');
+    expect(brief.requiredSections.join(' ')).not.toMatch(/\d+\s+words/i);
 
     const normalized = normalizeOvelioEvent({
       externalRef: 'OVL-99',

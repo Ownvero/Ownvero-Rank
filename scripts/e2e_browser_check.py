@@ -152,7 +152,7 @@ def run() -> None:
         # 8. Reports (Genuine binary %PDF-1.4 report generation & download verification + OVELIO attribution notice)
         nav.get_by_text("Reports", exact=True).click()
         page.wait_for_selector("text=OVELIO revenue attribution", timeout=10000)
-        page.wait_for_selector("text=distinct from incremental profit", timeout=10000)
+        page.wait_for_selector("text=All-time totals use conversion events", timeout=10000)
         qs = parse_qs(urlparse(page.url).query)
         project_id = qs.get("project", [""])[0]
         tenant_id = qs.get("tenant", [""])[0]

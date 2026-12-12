@@ -38,6 +38,7 @@ export interface EvidenceLedBrief {
   targetQuery: string;
   targetUrl: string;
   intent: string;
+  /** @deprecated Legacy display hint retained for V1 clients. Never score or gate on length. */
   recommendedWordRange: [number, number];
   requiredSections: string[];
   requiredEntities: string[];
@@ -61,7 +62,7 @@ export function generateEvidenceLedBrief(params: {
     recommendedWordRange: isCommercial ? [800, 1400] : [1100, 1900],
     requiredSections: isCommercial
       ? [
-          'Direct answer summary (40-60 words with verified unit ranges)',
+          'Answer the buyer’s question directly and cite the source for any unit range',
           'Transparent pricing & scope comparison table',
           'Deliverables, standards, and accreditation proof',
           'Quotation process, turnaround time, and exclusions',
