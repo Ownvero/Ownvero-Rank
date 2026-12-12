@@ -189,6 +189,15 @@ const DFS_LOCATIONS: Record<string, number> = {
   FR: 2250,
 };
 
+// A tariff key or requested alias does not identify the model that answered.
+// Keep the exact provider value for comparison cohorts, including snapshot dates.
+function reportedModel(value: unknown): string {
+  if (typeof value !== 'string') return 'unknown';
+  const id = value.trim();
+  return !id || id.length > 256 || /[\u0000-\u001f\u007f]/.test(id) || /^(unknown|unspecified|n\/a)$/i.test(id)
+    ? 'unknown' : id;
+}
+
 /**
  * Executes a compliant provider probe (live BYOK API when key is supplied, or
  * explicit replay/simulation when requested). Never silently simulates.
@@ -203,16 +212,19 @@ export async function executeVisibilityProbe(
   let tokensIn = 0;
   let tokensOut = 0;
   let searchCalls = 0;
-  let providerVersion = cap.pricingKey;
+  let providerVersion = 'unknown';
+  let hasAnswer = true;
   let dataOrigin: DataOrigin = 'simulated';
   let collectionMethod: VisibilityObservation['collectionMethod'] = 'simulation';
 
   if (req.replayResponse) {
     rawText = req.replayResponse.text;
     structuredCitations = req.replayResponse.structuredCitations ?? [];
-    providerVersion = req.replayResponse.providerVersion ?? cap.pricingKey;
-    dataOrigin = req.replayResponse.dataOrigin ?? 'imported';
-    collectionMethod = dataOrigin === 'imported' ? 'manual_import' : cap.collectionMethod;
+    const declared = reportedModel(req.replayResponse.providerVersion);
+    if (declared !== 'unknown') providerVersion = `declared:${declared}`;
+    const origin = req.replayResponse.dataOrigin;
+    dataOrigin = origin === 'simulated' || origin === 'demo_seed' ? origin : 'imported';
+    collectionMethod = dataOrigin === 'simulated' ? 'simulation' : 'manual_import';
     tokensIn = Math.ceil(req.query.length / 4) + 120;
     tokensOut = Math.ceil(rawText.length / 4);
   } else {
@@ -239,10 +251,12 @@ export async function executeVisibilityProbe(
       });
       if (!resp.ok) throw new Error(`Perplexity API error: HTTP ${resp.status}`);
       const data = (await resp.json()) as {
+        model?: string;
         choices?: Array<{ message?: { content?: string } }>;
         citations?: string[];
         usage?: { prompt_tokens?: number; completion_tokens?: number };
       };
+      providerVersion = reportedModel(data.model);
       rawText = data.choices?.[0]?.message?.content ?? '';
       structuredCitations = (data.citations ?? []).map((u) => ({ url: u }));
       tokensIn = data.usage?.prompt_tokens ?? 0;
@@ -266,18 +280,33 @@ export async function executeVisibilityProbe(
       });
       if (!resp.ok) throw new Error(`OpenAI API error: HTTP ${resp.status}`);
       const data = (await resp.json()) as {
+        model?: string;
         output_text?: string;
-        output?: Array<{ content?: Array<{ annotations?: Array<{ url?: string; title?: string }> }> }>;
+        output?: Array<{
+          type?: string;
+          content?: Array<{
+            type?: string;
+            text?: string;
+            annotations?: Array<{ type?: string; url?: string; title?: string }>;
+          }>;
+        }>;
         usage?: { input_tokens?: number; output_tokens?: number };
       };
-      rawText = data.output_text ?? '';
+      providerVersion = reportedModel(data.model);
+      // The HTTP wire format nests answer text under message output items.
+      // web_search_call.action.sources can include pages never cited in the answer.
+      const textParts: string[] = [];
       for (const item of data.output ?? []) {
+        if (item.type && item.type !== 'message') continue;
         for (const c of item.content ?? []) {
+          if (c.type && c.type !== 'output_text') continue;
+          if (c.text) textParts.push(c.text);
           for (const ann of c.annotations ?? []) {
-            if (ann.url) structuredCitations.push({ url: ann.url, title: ann.title });
+            if (ann.type === 'url_citation' && ann.url) structuredCitations.push({ url: ann.url, title: ann.title });
           }
         }
       }
+      rawText = textParts.join('\n').trim() || data.output_text || '';
       tokensIn = data.usage?.input_tokens ?? 0;
       tokensOut = data.usage?.output_tokens ?? 0;
       searchCalls = 1;
@@ -298,18 +327,30 @@ export async function executeVisibilityProbe(
       );
       if (!resp.ok) throw new Error(`Gemini API error: HTTP ${resp.status}`);
       const data = (await resp.json()) as {
+        modelVersion?: string;
         candidates?: Array<{
-          content?: { parts?: Array<{ text?: string }> };
+          content?: { parts?: Array<{ text?: string; thought?: boolean }> };
           groundingMetadata?: {
+            groundingSupports?: Array<{ groundingChunkIndices?: number[]; segment?: { partIndex?: number } }>;
             groundingChunks?: Array<{ web?: { uri?: string; title?: string } }>;
           };
         }>;
         usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
       };
+      providerVersion = reportedModel(data.modelVersion);
       const cand = data.candidates?.[0];
-      rawText = (cand?.content?.parts ?? []).map((p) => p.text ?? '').join('\n').trim();
-      for (const chunk of cand?.groundingMetadata?.groundingChunks ?? []) {
-        if (chunk.web?.uri) structuredCitations.push({ url: chunk.web.uri, title: chunk.web.title });
+      const parts = cand?.content?.parts ?? [];
+      rawText = parts.filter((p) => !p.thought).map((p) => p.text ?? '').join('\n').trim();
+      const metadata = cand?.groundingMetadata;
+      // Chunk indices associate a retrieved page with a claim in the answer.
+      for (const support of metadata?.groundingSupports ?? []) {
+        const part = parts[support.segment?.partIndex ?? 0];
+        if (!part?.text || part.thought) continue;
+        for (const index of support.groundingChunkIndices ?? []) {
+          if (!Number.isInteger(index) || index < 0) continue;
+          const web = metadata?.groundingChunks?.[index]?.web;
+          if (web?.uri) structuredCitations.push({ url: web.uri, title: web.title });
+        }
       }
       tokensIn = data.usageMetadata?.promptTokenCount ?? 0;
       tokensOut = data.usageMetadata?.candidatesTokenCount ?? 0;
@@ -334,22 +375,22 @@ export async function executeVisibilityProbe(
       });
       if (!resp.ok) throw new Error(`Anthropic API error: HTTP ${resp.status}`);
       const data = (await resp.json()) as {
+        model?: string;
         content?: Array<{
           type?: string;
           text?: string;
           citations?: Array<{ url?: string; title?: string }>;
-          content?: Array<{ url?: string; title?: string }>;
         }>;
         usage?: { input_tokens?: number; output_tokens?: number };
       };
+      providerVersion = reportedModel(data.model);
       const textParts: string[] = [];
       for (const block of data.content ?? []) {
+        // Ignore web_search_tool_result, thinking and tool-use blocks.
+        if (block.type !== 'text') continue;
         if (block.text) textParts.push(block.text);
         for (const c of block.citations ?? []) {
           if (c.url) structuredCitations.push({ url: c.url, title: c.title });
-        }
-        for (const sr of block.content ?? []) {
-          if (sr.url) structuredCitations.push({ url: sr.url, title: sr.title });
         }
       }
       rawText = textParts.join('\n').trim();
@@ -377,10 +418,12 @@ export async function executeVisibilityProbe(
       });
       if (!resp.ok) throw new Error(`xAI Grok API error: HTTP ${resp.status}`);
       const data = (await resp.json()) as {
+        model?: string;
         choices?: Array<{ message?: { content?: string } }>;
         citations?: string[];
         usage?: { prompt_tokens?: number; completion_tokens?: number };
       };
+      providerVersion = reportedModel(data.model);
       rawText = data.choices?.[0]?.message?.content ?? '';
       structuredCitations = (data.citations ?? []).map((u) => ({ url: u }));
       tokensIn = data.usage?.prompt_tokens ?? 0;
@@ -415,7 +458,9 @@ export async function executeVisibilityProbe(
       });
       if (!resp.ok) throw new Error(`DataForSEO ${req.engine} HTTP ${resp.status}`);
       const data = (await resp.json()) as {
+        status_code?: number;
         tasks?: Array<{
+          status_code?: number;
           result?: Array<{
             items?: Array<{
               type?: string;
@@ -425,33 +470,44 @@ export async function executeVisibilityProbe(
               description?: string;
               url?: string;
               references?: Array<{ url?: string; title?: string }>;
+              items?: Array<{ text?: string; references?: Array<{ url?: string; title?: string }> }>;
             }>;
           }>;
         }>;
       };
-      const items = data.tasks?.[0]?.result?.[0]?.items ?? [];
+      const task = data.tasks?.[0];
+      const items = task?.result?.[0]?.items;
+      if (!Array.isArray(items) || [data.status_code, task?.status_code].some((code) => code != null && code !== 20000)) {
+        throw new ProviderUnavailableError('DataForSEO returned no usable result.', 'Check task status and account access.');
+      }
       const isOrganicEngine = req.engine === 'google_organic' || req.engine === 'bing_organic';
       const aiItem = !isOrganicEngine
-        ? items.find((i) => i.type === 'ai_overview' || i.type === 'ai_mode' || i.type === 'copilot')
+        ? items.find((i) => req.engine === 'copilot'
+          ? i.type === 'copilot'
+          : i.type === 'ai_overview' || (req.engine === 'google_ai_mode' && i.type === 'ai_mode'))
         : undefined;
       if (aiItem) {
-        rawText = aiItem.markdown ?? aiItem.text ?? '';
-        for (const ref of aiItem.references ?? []) {
+        rawText = aiItem.markdown?.trim() || aiItem.text?.trim()
+          || (aiItem.items ?? []).map((part) => part.text).filter(Boolean).join('\n');
+        const refs = [...(aiItem.references ?? []), ...(aiItem.items ?? []).flatMap((part) => part.references ?? [])];
+        for (const ref of refs) {
           if (ref.url) structuredCitations.push({ url: ref.url, title: ref.title });
         }
       } else if (isOrganicEngine) {
         const organic = items.filter((i) => i.type === 'organic').slice(0, 10);
+        hasAnswer = organic.length > 0;
         rawText =
           organic.length > 0
             ? organic.map((o, i) => `${i + 1}. ${o.title ?? ''} — ${o.description ?? ''}`).join('\n')
-            : `[No organic results returned for "${req.query}" on ${req.engine}]`;
+            : `[No organic results returned on ${req.engine}]`;
         for (const o of organic) {
           if (o.url) structuredCitations.push({ url: o.url, title: o.title });
         }
       } else {
         // Do NOT populate structuredCitations from organic SERP items when no AI answer block exists.
         const organicCount = items.filter((i) => i.type === 'organic').length;
-        rawText = `[No AI answer block returned on ${req.engine} for "${req.query}" (${organicCount} organic SERP results present; 0 AI citations recorded)]`;
+        hasAnswer = false;
+        rawText = `[No AI answer block returned on ${req.engine} (${organicCount} organic SERP results present; 0 AI citations recorded)]`;
       }
       searchCalls = 1;
       dataOrigin = 'live_observed';
@@ -472,13 +528,18 @@ export async function executeVisibilityProbe(
     }
   }
 
+  if (dataOrigin === 'live_observed' && !rawText.trim()) {
+    throw new ProviderUnavailableError('The provider returned no answer text.', 'Review provider access and response status.');
+  }
   const sanitized = sanitizeUntrustedContent(rawText).sanitizedText;
-  const citations = extractCitations(sanitized, {
+  // Prose links are useful in imports and simulations. A generated URL alone
+  // is not proof of a provider citation, even if it matches a tracked domain.
+  const citations = extractCitations(dataOrigin === 'live_observed' ? '' : sanitized, {
     brandDomains: req.brandDomains,
     competitors: req.competitors,
     structuredCitations,
   });
-  const brandDetection = detectBrandInText(sanitized, {
+  const brandDetection = detectBrandInText(hasAnswer ? sanitized : '', {
     brandName: req.brandName,
     aliases: req.brandAliases,
     primaryDomain: req.brandDomains[0],

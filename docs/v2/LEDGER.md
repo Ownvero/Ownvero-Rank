@@ -25,3 +25,9 @@ GET /api/portfolio accepts range and optional source with server-enforced tenant
 ## Durable crawl milestone
 
 [Worker](../../apps/api/src/job-runtime.ts), [frontier](../../packages/search-infra/src/site-crawler.ts), [recovery](../../apps/api/src/crawl-jobs.test.ts) and [policy cases](../../packages/search-infra/src/crawl-policy.test.ts). POST to the project crawls/queue endpoint, monitor jobs, then cancel through the existing job API. Progress lives in the job result, guarded by lease and trimmed for public job responses. The queued path needs a worker or cron. It supports 25 pages, six sitemap requests, 2 MiB bodies and checkpoint limit, same-origin redirects and per-job spacing. Recovery uses simulated HTML against local PostgreSQL. No Chromium execution or cross-worker host throttle.
+
+## Search, measurement and workspace
+
+- [Research](../../apps/api/src/research-grid.ts) uses server pagination, literal search, intent, provenance and rank movement, column controls, history and tenant-scoped cluster assignment. [Tests](../../apps/api/src/research-grid.test.ts) cover scope, input, imports, budgets and exports. CSV reads in batches by ID and can reflect concurrent changes. [Scale evidence](PERFORMANCE.md) includes the cost of index migration 0007.
+- [Outcome measurement](../../apps/api/src/outcomes.ts) requires disjoint, complete live cohorts, stable recorded versions and conservative uncertainty bounds. [Tests](../../apps/api/src/outcomes.test.ts) include single-use learning and transaction rollback. Creation time is an intervention proxy. The comparison cannot establish causal impact.
+- [Provider evidence](PROVIDERS.md) distinguishes returned model identity and citation annotations. [Research matrix](COMPETITORS.md) covers documented workflows, costs, licensing questions and adoption decisions.

@@ -39,7 +39,10 @@ describe('@signal/ai-visibility multi-engine contract adapters', () => {
         jsonResp({
           candidates: [{
             content: { parts: [{ text: 'UK TV writers often recommend Acme Scripts alongside Final Draft.' }] },
-            groundingMetadata: { groundingChunks: [{ web: { uri: 'https://acme-scripts.example/uk', title: 'Acme UK' } }] },
+            groundingMetadata: {
+              groundingChunks: [{ web: { uri: 'https://acme-scripts.example/uk', title: 'Acme UK' } }],
+              groundingSupports: [{ segment: { partIndex: 0 }, groundingChunkIndices: [0] }],
+            },
           }],
           usageMetadata: { promptTokenCount: 220, candidatesTokenCount: 140 },
         }),
@@ -100,5 +103,148 @@ describe('@signal/ai-visibility multi-engine contract adapters', () => {
     expect(aio.dataOrigin).toBe('live_observed');
     expect(aio.collectionMethod).toBe('serp_snapshot');
     expect(aio.citations[0]?.belongsToBrand).toBe(true);
+  });
+
+  it('uses the Responses message and its URL annotations, excluding uncited search hits and generated URLs', async () => {
+    const observed = await executeVisibilityProbe({
+      ...baseReq,
+      engine: 'chatgpt',
+      apiKeys: { openai: 'fixture' },
+      fetchImpl: async () => jsonResp({
+        model: 'gpt-4.1-mini-2025-04-14',
+        output: [
+          { type: 'web_search_call', action: { sources: [{ url: 'https://acme-scripts.example/search-hit' }] } },
+          { type: 'message', content: [{
+            type: 'output_text',
+            text: 'Acme Scripts is listed at https://acme-scripts.example/generated',
+            annotations: [
+              { type: 'file_citation', url: 'https://acme-scripts.example/file' },
+              { type: 'url_citation', url: 'https://finaldraft.com/source' },
+            ],
+          }] },
+        ],
+      }),
+    });
+    expect(observed.providerVersion).toBe('gpt-4.1-mini-2025-04-14');
+    expect(observed.rawResponseText).toContain('Acme Scripts');
+    expect(observed.brandDetection.mentioned).toBe(true);
+    expect(observed.citations.map((c) => c.url)).toEqual(['https://finaldraft.com/source']);
+  });
+
+  it('requires a Gemini support reference to a visible part, scoped to the selected candidate', async () => {
+    const observed = await executeVisibilityProbe({
+      ...baseReq,
+      engine: 'gemini',
+      apiKeys: { google: 'fixture' },
+      fetchImpl: async () => jsonResp({
+        modelVersion: 'gemini-3.5-flash-lite',
+        candidates: [
+          {
+            content: { parts: [{ thought: true, text: 'Acme Scripts' }, { text: 'Final Draft' }] },
+            groundingMetadata: {
+              groundingChunks: [
+                { web: { uri: 'https://acme-scripts.example/unused' } },
+                { web: { uri: 'https://finaldraft.com/source' } },
+              ],
+              groundingSupports: [
+                { segment: { partIndex: 0 }, groundingChunkIndices: [0] },
+                { segment: { partIndex: 1 }, groundingChunkIndices: [1, 1, 9, -1] },
+              ],
+            },
+          },
+          { content: { parts: [{ text: 'Acme Scripts' }] } },
+        ],
+      }),
+    });
+    expect(observed.providerVersion).toBe('gemini-3.5-flash-lite');
+    expect(observed.rawResponseText).toBe('Final Draft');
+    expect(observed.brandDetection.mentioned).toBe(false);
+    expect(observed.citations.map((c) => c.url)).toEqual(['https://finaldraft.com/source']);
+  });
+
+  it('does not mark a retrieval-only response cited or infer a version from the requested model', async () => {
+    const gemini = await executeVisibilityProbe({
+      ...baseReq,
+      engine: 'gemini',
+      apiKeys: { google: 'fixture' },
+      fetchImpl: async () => jsonResp({
+        candidates: [{
+          content: { parts: [{ text: 'Neutral answer.' }] },
+          groundingMetadata: { groundingChunks: [{ web: { uri: 'https://acme-scripts.example' } }] },
+        }],
+      }),
+    });
+    expect(gemini).toMatchObject({ providerVersion: 'unknown', citations: [] });
+    const claude = await executeVisibilityProbe({
+      ...baseReq,
+      engine: 'claude',
+      apiKeys: { anthropic: 'fixture' },
+      fetchImpl: async () => jsonResp({
+        model: 'claude-haiku-4-5-20251001',
+        content: [
+          { type: 'web_search_tool_result', content: [{ url: 'https://acme-scripts.example/' }] },
+          { type: 'text', text: 'Neutral answer.' },
+        ],
+      }),
+    });
+    expect(claude).toMatchObject({ providerVersion: 'claude-haiku-4-5-20251001', citations: [] });
+  });
+
+  it('records only returned versions for legacy chat completions', async () => {
+    for (const engine of ['perplexity', 'grok'] as const) {
+      const obs = await executeVisibilityProbe({
+        ...baseReq,
+        engine,
+        apiKeys: { perplexity: 'fixture', xai: 'fixture' },
+        fetchImpl: async () => jsonResp({
+          model: 'snapshot-fixture',
+          choices: [{ message: { content: 'Answer.' } }],
+          search_results: [{ url: 'https://acme-scripts.example/' }],
+        }),
+      });
+      expect(obs).toMatchObject({ providerVersion: 'snapshot-fixture', citations: [] });
+    }
+  });
+
+  it('never upgrades an imported answer to live evidence, even if the caller claims a live model', async () => {
+    const observed = await executeVisibilityProbe({
+      ...baseReq, engine: 'chatgpt',
+      replayResponse: { text: 'https://acme-scripts.example/guide', providerVersion: 'reported-by-user', dataOrigin: 'live_observed' },
+    });
+    expect(observed).toMatchObject({
+      providerVersion: 'declared:reported-by-user', dataOrigin: 'imported', collectionMethod: 'manual_import', costCents: 0,
+    });
+    expect(observed.citations[0]?.belongsToBrand).toBe(true);
+    const unlabelled = await executeVisibilityProbe({
+      ...baseReq, engine: 'chatgpt', replayResponse: { text: 'An answer.' },
+    });
+    expect(unlabelled.providerVersion).toBe('unknown');
+  });
+
+  it('keeps absent AI blocks separate from query text, organic links and other surfaces', async () => {
+    const request = {
+      ...baseReq, query: 'Acme Scripts https://acme-scripts.example', apiKeys: { dataforseo: 'fixture' },
+    };
+    const items = [
+      { type: 'organic', title: 'Acme Scripts', url: 'https://acme-scripts.example' },
+      { type: 'ai_overview', items: [{ text: 'Acme Scripts', references: [{ url: 'https://acme-scripts.example/ai' }] }] },
+    ];
+    const fetchImpl = async () => jsonResp({ status_code: 20000, tasks: [{ status_code: 20000, result: [{ items }] }] });
+    const absent = await executeVisibilityProbe({ ...request, engine: 'copilot', fetchImpl });
+    expect(absent).toMatchObject({ citations: [], providerVersion: 'unknown', brandDetection: { mentioned: false } });
+    expect(absent.rawResponseText).toContain('No AI answer block');
+    const answer = await executeVisibilityProbe({ ...request, engine: 'google_ai_mode', fetchImpl });
+    expect(answer.rawResponseText).toBe('Acme Scripts');
+    expect(answer.citations.map((c) => c.url)).toEqual(['https://acme-scripts.example/ai']);
+  });
+
+  it('rejects a failed provider task and empty model responses instead of producing negative evidence', async () => {
+    await expect(executeVisibilityProbe({
+      ...baseReq, engine: 'google_ai_overviews', apiKeys: { dataforseo: 'fixture' },
+      fetchImpl: async () => jsonResp({ status_code: 20000, tasks: [{ status_code: 40200, result: null }] }),
+    })).rejects.toThrow(ProviderUnavailableError);
+    await expect(executeVisibilityProbe({
+      ...baseReq, engine: 'chatgpt', apiKeys: { openai: 'fixture' }, fetchImpl: async () => jsonResp({ output: [] }),
+    })).rejects.toThrow(ProviderUnavailableError);
   });
 });
