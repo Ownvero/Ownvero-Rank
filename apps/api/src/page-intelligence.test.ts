@@ -68,6 +68,7 @@ describe('Page intelligence', () => {
   it('uses a distinct import anchor, no demo leakage and literal filtering',async()=>{
     const data=(await get('?source=imported&range=30d')).json<PageInventory>();
     expect(data.latestImport).toBe('2026-03-01');
+    expect((await get('/'+data.rows[0]!.key+'?source=imported&range=30d')).json().latestImport).toBe(data.latestImport);
     expect(data.rows[0]).toMatchObject({url:target,clicks:4,impressions:5,terms:0,citations:0,readiness:null,revenue:null});
     expect((await get('?source=imported&range=all')).json().rows[0].clicks).toBe(5);
     expect((await get('?q=%25')).json().total).toBe(0);

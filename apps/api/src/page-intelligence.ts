@@ -104,7 +104,7 @@ export function pageAdvice(row:PageRecord): PageInvestigation['advice'] {
 async function readPage(db:SignalDb, s:Selection, key:string, canEdit:boolean):Promise<PageInvestigation> {
   if(!/^[a-f0-9]{64}$/.test(key)) throw httpError(400,'Invalid page reference.');
   const result=await db.execute(sql`with ${evidence({...s,query:''},key)}
-    select to_jsonb(v) as page,
+    select to_jsonb(v) as page, (select day::text from anchor) as "latestImport",
     (select jsonb_agg(a) from (select id,term,current_rank as rank,previous_rank as previous from terms
       order by (current_rank-previous_rank) desc nulls last,term limit 20) a) terms,
     (select jsonb_agg(a) from (select id,query,engine,observed_at as date from cites order by observed_at desc limit 15) a) answers,
@@ -116,7 +116,7 @@ async function readPage(db:SignalDb, s:Selection, key:string, canEdit:boolean):P
     from valid v limit 1`);
   const row=result.rows[0] as unknown as PageInvestigation | undefined;
   if(!row)throw httpError(404,'Page unavailable for this source and range.');
-  return {page:{...row.page,key},advice:pageAdvice(row.page),canEdit,
+  return {latestImport:row.latestImport,page:{...row.page,key},advice:pageAdvice(row.page),canEdit,
     terms:row.terms??[],answers:row.answers??[],issues:(row.issues??[]).slice(0,15),sources:row.sources??[],events:row.events??[],searches:row.searches??[]};
 }
 
@@ -149,7 +149,7 @@ export function registerPageIntelligence(app:FastifyInstance,db:SignalDb) {
     requirePermission(req,'research:run');
     const s=await selection(db,req);
     const {key}=req.params as {key:string};
-    const {page,advice,issues}=await readPage(db,s,key,true);
+    const {page,advice,issues,latestImport}=await readPage(db,s,key,true);
     const actorId=req.tenantCtx.userId;
     const out=await db.transaction(async tx=>{
       const [target]=await tx.select({id:projects.id}).from(projects).where(and(eq(projects.id,s.project),eq(projects.tenantId,s.tenant))).for('update');
@@ -164,7 +164,7 @@ export function registerPageIntelligence(app:FastifyInstance,db:SignalDb) {
         title:advice.title+' · '+(page.title||page.url).slice(0,120),summary:advice.reason,category:'page_review',
         priorityScore:0,confidence:0,evidenceStrength:0,effortLevel:'unassessed',riskLevel:'unassessed',
         proposedSolution:advice.next,successCriteria:advice.verify,affectedPages:[page.url],status:'in_progress',dataOrigin:'derived',
-        evidenceRefs:[{type:'page_review',ref:s.source,detail:JSON.stringify({captured:when,range:s.range,page,
+        evidenceRefs:[{type:'page_review',ref:s.source,detail:JSON.stringify({captured:when,range:s.range,page,latestImport,
           issueCodes:issues.map(issue=>issue.code),issuesTruncated:(page.issues??0)>issues.length})},
           {type:'assignment',ref:actorId,detail:'Started a page review on '+when}]});
       await tx.insert(auditLogs).values({id:'log_'+randomUUID(),tenantId:s.tenant,actorId,action:'page.review_started',resourceType:'opportunity',

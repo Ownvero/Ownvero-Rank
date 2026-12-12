@@ -1,0 +1,10 @@
+RUN  v3.2.7 <repo>
+
+ ✓ apps/web/src/worklist.test.ts (2 tests) 8ms
+ ✓ apps/web/src/pulse.test.ts (2 tests) 162ms
+ ✓ apps/api/src/page-intelligence.test.ts (5 tests) 1115ms
+
+ Test Files  3 passed (3)
+      Tests  9 passed (9)
+   Start at  02:00:02
+   Duration  9.58s (transform 1.57s, setup 0ms, collect 6.55s, tests 1.29s, environment 1ms, prepare 2.22s)

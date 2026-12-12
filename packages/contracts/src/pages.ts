@@ -36,6 +36,7 @@ export interface PageInventory {
   canEdit: boolean;
 }
 export interface PageInvestigation {
+  latestImport: string | null;
   page: PageRecord;
   advice: { title: string; reason: string; next: string; verify: string };
   terms: Array<{id: string; term: string; rank: number | null; previous: number | null}>;

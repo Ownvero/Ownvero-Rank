@@ -63,7 +63,14 @@ export function PageReviewEvidence({ opportunity, data }: { opportunity: Priorit
     ['Value', p => typeof p.revenue === 'number' ? money(p.revenue, data.project.currency) : '—'],
   ];
   const now = latest?.page.key === page.key ? latest : undefined;
+  if (page.clicks != null || now?.page.clicks != null) {
+    fields.push(['Imported clicks', p => num(p.clicks)], ['Impressions', p => num(p.impressions)]);
+  }
   const rows = fields.map(([name, show]) => ({ name, captured: show(page), current: now ? show(now.page) : '—' }));
+  if (page.clicks != null || now?.page.clicks != null) rows.push({
+    name: 'Import through', captured: capture.latestImport ? dateLabel(capture.latestImport) : '—',
+    current: now && latest?.latestImport ? dateLabel(latest.latestImport) : '—',
+  });
   const filters = { pageKey: page.key, source };
   return <Stack gap={2}>
     <Stack direction="horizontal" justify="between" align="center" wrap="wrap" gap={2}>

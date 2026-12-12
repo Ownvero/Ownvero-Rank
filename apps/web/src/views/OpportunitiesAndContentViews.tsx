@@ -228,6 +228,7 @@ export function OpportunitiesSection({
               <OriginToken origin={selected.dataOrigin} />
             </Stack>
             <Text as="h2" size="lg" weight="semibold" wordBreak="break-word">{selected.title}</Text>
+            {manual && <Text size="sm" color="secondary" weight="medium">When the review started</Text>}
             <Text size="sm" wordBreak="break-word">{selected.summary}</Text>
             <Text size="sm" color="secondary" wordBreak="break-word">Owner · {person(ownerOf(selected))}</Text>
           </Stack>

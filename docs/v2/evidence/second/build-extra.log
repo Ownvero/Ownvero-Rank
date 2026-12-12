@@ -1,0 +1,63 @@
+$ pnpm -r --workspace-concurrency=2 build
+packages/contracts build$ tsc -p tsconfig.json
+packages/contracts build: Done
+apps/web build$ tsc --noEmit && vite build
+packages/ai-visibility build$ tsc -p tsconfig.json
+packages/ai-visibility build: Done
+packages/db build$ tsc -p tsconfig.json
+packages/db build: Done
+packages/search-infra build$ tsc -p tsconfig.json
+apps/web build: vite v6.4.6 building for production...
+apps/web build: transforming...
+packages/search-infra build: Done
+packages/jobs build$ tsc -p tsconfig.json
+apps/web build: ✓ 2937 modules transformed.
+packages/jobs build: Done
+packages/intelligence build$ tsc -p tsconfig.json
+apps/web build: rendering chunks...
+apps/web build: computing gzip size...
+apps/web build: dist/index.html                                           0.96 kB │ gzip:   0.55 kB
+apps/web build: dist/assets/index-DOiQcCRv.css                          315.72 kB │ gzip:  50.69 kB
+apps/web build: dist/assets/tapWobble-EHucWtmb.js                         0.03 kB │ gzip:   0.05 kB
+apps/web build: dist/assets/ProgressBarMarkTooltip-BnCAn2uP.js            0.26 kB │ gzip:   0.21 kB
+apps/web build: dist/assets/arrow-up-right-C_DspdB6.js                    0.34 kB │ gzip:   0.27 kB
+apps/web build: dist/assets/SectionTabs-CrRaN3XP.js                       0.50 kB │ gzip:   0.34 kB
+apps/web build: dist/assets/scan-search-CYizkRYi.js                       0.56 kB │ gzip:   0.36 kB
+apps/web build: dist/assets/StackItem-pjO_eFV1.js                         0.79 kB │ gzip:   0.47 kB
+apps/web build: dist/assets/MenuBottomSheet-D6fNBSwW.js                   0.83 kB │ gzip:   0.51 kB
+apps/web build: dist/assets/resolveSnapPoint-BRltE2Fw.js                  1.11 kB │ gzip:   0.65 kB
+apps/web build: dist/assets/statistics-BumVigva.js                        2.15 kB │ gzip:   0.98 kB
+apps/web build: dist/assets/Tooltip-BHzAsS4e.js                           2.27 kB │ gzip:   1.03 kB
+apps/web build: dist/assets/MenuBottomSheetActionList-BE_gzyep.js         2.27 kB │ gzip:   1.22 kB
+apps/web build: dist/assets/Grid-BFSR4XoO.js                              3.01 kB │ gzip:   1.30 kB
+apps/web build: dist/assets/PageReviewEvidence-CQzsymrU.js                4.16 kB │ gzip:   1.95 kB
+apps/web build: dist/assets/Link-D-w4QAT6.js                              4.91 kB │ gzip:   2.12 kB
+apps/web build: dist/assets/CheckboxListItem-DqMKQNq4.js                  4.97 kB │ gzip:   2.28 kB
+apps/web build: dist/assets/TextArea-CBkuqEpu.js                          5.76 kB │ gzip:   2.66 kB
+apps/web build: dist/assets/useScrollableArea-CzwlA_VL.js                 7.46 kB │ gzip:   2.86 kB
+apps/web build: dist/assets/Pages-Kh5pdAgX.js                            17.12 kB │ gzip:   5.57 kB
+apps/web build: dist/assets/ListItem-Bmj6_APB.js                         19.29 kB │ gzip:   8.29 kB
+apps/web build: dist/assets/SwipeActionsLayer-yiCjMzk-.js                24.27 kB │ gzip:   9.48 kB
+apps/web build: dist/assets/OpportunitiesAndContentViews-CN_5uw8f.js     24.90 kB │ gzip:   8.30 kB
+apps/web build: dist/assets/OnboardingView-Gc_RPYWF.js                   35.34 kB │ gzip:  11.94 kB
+apps/web build: dist/assets/SegmentedControlItem-CsfKgTm1.js             37.18 kB │ gzip:  13.82 kB
+apps/web build: dist/assets/AutomationReportsSettingsViews-BYRU38vk.js   47.03 kB │ gzip:  12.05 kB
+apps/web build: dist/assets/Overview-eR66m9MW.js                         53.07 kB │ gzip:  14.42 kB
+apps/web build: dist/assets/BottomSheet-Cd_i1cF6.js                      57.51 kB │ gzip:  19.95 kB
+apps/web build: dist/assets/OverviewAndResearchViews-DzmWAJrG.js         60.73 kB │ gzip:  18.96 kB
+apps/web build: dist/assets/evidence-DQvFdDOM.js                         72.18 kB │ gzip:  25.05 kB
+apps/web build: dist/assets/VisibilityAndWebsiteViews-E7KrbXlV.js        73.15 kB │ gzip:  22.77 kB
+apps/web build: dist/assets/useGestureRecognizer-Cq-wLX7J.js             77.65 kB │ gzip:  22.00 kB
+apps/web build: dist/assets/react-runtime-BNsfb0vK.js                   223.37 kB │ gzip:  69.30 kB
+apps/web build: dist/assets/App-DqgU_XpA.js                             335.73 kB │ gzip: 112.94 kB
+apps/web build: dist/assets/SignalPrimitives-Bj423LH_.js                403.59 kB │ gzip: 111.52 kB
+apps/web build: dist/assets/index-D3VqcZiO.js                           443.96 kB │ gzip: 148.37 kB
+apps/web build: ✓ built in 10.88s
+apps/web build: Done
+packages/intelligence build: Done
+packages/content-execution build$ tsc -p tsconfig.json
+packages/content-execution build: Done
+apps/api build$ tsc -p tsconfig.json
+apps/mcp build$ tsc -p tsconfig.json
+apps/mcp build: Done
+apps/api build: Done

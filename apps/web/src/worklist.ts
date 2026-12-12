@@ -31,6 +31,7 @@ type Capture = {
   range: WindowKey;
   source: EvidenceSource;
   page: PageRecord;
+  latestImport?: string;
   issueCodes?: string[];
   issuesTruncated?: boolean;
 };
@@ -47,6 +48,8 @@ export function pageCapture(item: Priority): Capture | undefined {
       typeof stored.captured !== 'string' || !Number.isFinite(Date.parse(stored.captured))) return;
     const issueCodes = Array.isArray(stored.issueCodes) && stored.issueCodes.every((s: unknown) => typeof s === 'string')
       ? stored.issueCodes : undefined;
-    return { source, page, captured: stored.captured, range: stored.range, issueCodes, issuesTruncated: stored.issuesTruncated === true };
+    const latestImport = typeof stored.latestImport === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(stored.latestImport)
+      && Number.isFinite(Date.parse(stored.latestImport)) ? stored.latestImport : undefined;
+    return { source, page, latestImport, captured: stored.captured, range: stored.range, issueCodes, issuesTruncated: stored.issuesTruncated === true };
   } catch { return; }
 }

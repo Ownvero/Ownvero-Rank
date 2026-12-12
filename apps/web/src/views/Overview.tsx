@@ -91,7 +91,7 @@ export function OverviewSection({ viewer, data, dateRange, projects, onDraftOppo
       note: `${current.mentions} mentions · ${current.recommendations} recommendations`,
       delta: change(mention(current), previous && mention(previous)), open: () => go('visibility', { source, tab: 'competitors' }) },
     { label: 'Website readiness', icon: Globe, value: current.readiness == null ? '—' : current.readiness + '/100',
-      note: current.pages ? `Latest audit of ${current.pages} URLs` : 'No audits', delta: change(current.readiness, previous?.readiness ?? null, ' pts'),
+      note: current.pages ? `Latest audit of ${current.pages} ${current.pages===1?'URL':'URLs'}` : 'No audits', delta: change(current.readiness, previous?.readiness ?? null, ' pts'),
       open: () => go('website', { tab: 'audits' }) },
     { label: 'Conversion value', icon: CircleDollarSign, value: current.events ? money(current.conversionValue, data.project.currency) : '—',
       note: `${current.conversions} conversions · ${current.events} total events`, delta: previous?.events && current.events
@@ -226,6 +226,7 @@ export function OverviewSection({ viewer, data, dateRange, projects, onDraftOppo
           <IconButton label="Close priority" icon={<Icon icon={X} />} variant="ghost" onClick={() => filter({ opportunity: '' })} />
         </Stack>
         <Text as="h2" size="lg" weight="semibold">{focus.title}</Text>
+        {focus.category==='page_review'&&<Text weight="medium" size="sm">When the review started</Text>}
         <Text size="sm">{focus.summary}</Text>
         <Text size="sm">{assignment(focus, viewer)} · {focus.status.replaceAll('_',' ')}</Text>
         <Divider />

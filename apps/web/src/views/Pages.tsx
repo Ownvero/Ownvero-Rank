@@ -68,7 +68,7 @@ function Detail({item, data, onReview, busy}:{
       <Text size="sm" hasTabularNumbers>{t.previous?'#'+t.previous+' → ':''}{t.rank?'#'+t.rank:'No rank'}</Text>
     </Stack>)}
     {!!item.searches.length&&<>
-      <Text size="sm" color="secondary">Search Console import · {number(p.clicks)} clicks on {number(p.impressions)} impressions</Text>
+      <Text size="sm" color="secondary">Search Console import{item.latestImport?' through '+dateLabel(item.latestImport):''} · {number(p.clicks)} clicks on {number(p.impressions)} impressions</Text>
       {item.searches.map(t=><Text key={t.query} size="sm" wordBreak="break-word">{t.query} · {number(t.clicks)} clicks</Text>)}
       {p.url.length<=512&&<Button label="Review search history" variant="secondary" onClick={()=>go('research',{tab:'performance',dimension:'page',term:p.url,period:route.range})}/>}
     </>}

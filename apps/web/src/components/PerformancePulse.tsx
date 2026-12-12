@@ -53,7 +53,7 @@ export function PerformancePulse({data,answers,source,total}:{data:OverviewRespo
   const points=calendar(samples);
   const covered=points.filter(p=>p.primary!=null);
   const latest=covered.at(-1);
-  const end=latest?shortDate(latest.date):'';
+  const end=latest?(organic?dateLabel(latest.date):shortDate(latest.date)):'';
   const fmt=(n:number)=>organic?n.toLocaleString('en-GB'):n+'%';
   const investigate=()=>organic?go('research',{tab:'performance',period:range}):go('visibility',{source});
   return <Theme theme={themes[defaultThemeSlug]} mode="dark">
@@ -105,7 +105,7 @@ export function PerformancePulse({data,answers,source,total}:{data:OverviewRespo
             </ResponsiveContainer>
           </Stack>
           <Stack direction="horizontal" wrap="wrap" align="center" justify="between" gap={1}>
-            <Text size="sm" color="secondary">{organic?'Search Console CSV':(total && total>answers.length?answers.length+' of '+total:answers.length)+(answers.length===1?' answer':' answers')+' · UTC'} · {covered.length} {covered.length===1?'date':'dates'}{points.length===90?' in latest 90 days':''}</Text>
+            <Text size="sm" color="secondary">{organic&&imported?'CSV · '+fmt(metric==='clicks'?imported.clicks:imported.impressions)+' '+(metric==='clicks'?'clicks':'impressions')+' in period':(total && total>answers.length?answers.length+' of '+total:answers.length)+(answers.length===1?' answer':' answers')+' · UTC'} · {covered.length} {covered.length===1?'date':'dates'}{points.length===90?' in latest 90 days':''}</Text>
             <Button label={organic?'Explore queries':'Inspect answers'} size="sm" variant="ghost" icon={<Icon icon={ArrowUpRight} size="sm"/>} onClick={investigate}/>
           </Stack>
         </>}

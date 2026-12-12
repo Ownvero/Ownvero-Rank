@@ -154,6 +154,42 @@ with sync_playwright() as pw:
         visible(query)
         capture("search-evidence-mobile")
         passed("saved URL filters, mobile dark mode and reverse page-to-query evidence")
+        # Verify a new observation changes the latest column without rewriting the original.
+        def audit(html):
+            response = page.request.post(base + "/api/projects/" + project + "/audits",
+                                         data={"url": landing, "html": html}, headers=headers)
+            assert response.status == 201, response.status
+
+        page.set_viewport_size({"width": 1440, "height": 960})
+        page.evaluate("localStorage.setItem('signal.appearance','light')")
+        audit("<main>Page for a technical inspection.</main>")
+        page.goto(url.replace("section=research", "section=overview") + "&source=imported", wait_until="networkidle")
+        expect(page.get_by_role("combobox", name="Chart metric")).to_have_text("Search clicks")
+        visible("14 Mar 2025 · imported")
+        visible("49 clicks in period")
+        capture("imported-overview")
+        page.get_by_role("link", name="/inspection", exact=True).click()
+        visible("14 clicks on 700 impressions")
+        button("Start my review").click()
+        priority = page.get_by_role("dialog", name="Priority details")
+        visible("Same audit in both columns")
+
+        def row(label):
+            return priority.get_by_role("row").filter(has=page.get_by_text(label, exact=True))
+
+        prior = row("Issues").inner_text().split()[-1]
+        audit("<title>Drainage survey guide for property owners</title>"
+              "<main><h1>Drainage survey</h1>Page for a technical inspection.</main>")
+        page.reload(wait_until="networkidle")
+        expect(priority.get_by_text("When the review started", exact=True)).to_be_visible()
+        expect(row("Import through").get_by_text("14 Mar 2025", exact=True)).to_have_count(2)
+        expect(row("Imported clicks").get_by_text("14", exact=True)).to_have_count(2)
+        cells = row("Issues").inner_text().split()
+        assert cells[-2] == prior and int(cells[-1]) < int(prior)
+        print("Issues", prior, "to", cells[-1], "with the original snapshot intact")
+        row("Issues").scroll_into_view_if_needed()
+        capture("review-comparison")
+        passed("imported search to page review, changed audit and original evidence after reload")
         print(json.dumps({"checks": len(checks), "errors": errors}))
         assert not errors, errors
     except Exception:
