@@ -20,7 +20,7 @@ type Selection = {
   tenant: string; project: string; source: EvidenceSource; from: string; end: string;
   range: WindowKey; query:string; segment:PageSegment; sort:keyof typeof sorting; page:number;
 };
-const keyFor = (field: ReturnType<typeof sql>) => sql`encode(sha256(convert_to(${field},'UTF8')),'hex')`;
+const keyFor = (field: ReturnType<typeof sql>) => sql`signal_page_key(${field})`;
 async function selection(db: SignalDb, req: FastifyRequest): Promise<Selection> {
   const project = (req.params as {projectId:string}).projectId;
   const tenant = req.tenantCtx.tenantId;

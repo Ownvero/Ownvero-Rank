@@ -588,6 +588,18 @@ export const MIGRATIONS: readonly Migration[] = [
       PRIMARY KEY (tenant_id, project_id, source, day, pair_key)
     );
   ` },
+  { id: '0009_page_evidence_indexes', sql: `
+    -- One fixed encoding for these exact-URL identifiers. Avoid indexing arbitrary-length URL text.
+    CREATE FUNCTION signal_page_key(text) RETURNS text
+      LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE AS $key$
+        SELECT pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to($1, 'UTF8')), 'hex')
+      $key$;
+    CREATE INDEX page_lookup_audit ON page_audits(tenant_id, project_id, signal_page_key(url));
+    CREATE INDEX page_lookup_keyword ON keywords(tenant_id, project_id, signal_page_key(target_url));
+    CREATE INDEX page_lookup_link ON backlinks(tenant_id, project_id, signal_page_key(target_url));
+    CREATE INDEX page_lookup_event ON revenue_events(tenant_id, project_id, signal_page_key(landing_url));
+    CREATE INDEX page_lookup_import ON search_performance(tenant_id, project_id, signal_page_key(page));
+  ` },
 ];
 
 export const MIGRATION_LOCK_KEY = 7_420_118_003;

@@ -26,7 +26,6 @@ import {
   StatMetric,
 } from '../components/SignalPrimitives.js';
 
-export { OverviewSection } from './Overview.js';
 export type { WindowKey as DateRangeKey } from '@signal/contracts';
 // 2. RESEARCH SECTION (Domain Explorer, Keywords, SERP/Ranks, Backlinks & Gaps, First-Party & CSV)
 // ============================================================================

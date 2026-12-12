@@ -12,45 +12,17 @@ import type { EvidenceSource } from '@signal/contracts';
 import { summarizeVisibilityObservations } from '@signal/contracts/statistics';
 import { themes, defaultThemeSlug } from '../astryx-themes';
 import { apiFetch, type OverviewResponse } from '../api.js';
-import { percentage, dateLabel } from '../evidence.js';
+import { answerSeries, calendar } from '../pulse.js';
+import { dateLabel } from '../evidence.js';
 import { useNavigation } from '../navigation.js';
 import { EngineVisibilityChart } from './SignalPrimitives.js';
 import type { SearchPerformanceSummary } from './SearchPerformance.js';
 
 type Answers = OverviewResponse['observations'];
-type Sample = {date:string; primary:number|null; secondary:number|null; count?:number};
 const shortDate = (s:string) => new Date(s).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
 const accent = 'var(--color-text-accent)';
 const muted = 'var(--color-text-secondary)';
 const tick = {fontSize:11,fill:muted};
-
-export function answerSeries(answers:Answers, mentions:boolean):Sample[] {
-  const dates = new Map<string,{count:number; hits:number; recommendations:number}>();
-  for (const a of answers) {
-    const day = new Date(a.observedAt).toISOString().slice(0,10);
-    const row = dates.get(day) ?? {count:0,hits:0,recommendations:0};
-    row.count++;
-    row.hits+=Number(mentions?a.mentioned:a.cited);
-    row.recommendations+=Number(a.recommended);
-    dates.set(day,row);
-  }
-  return [...dates].sort(([a],[b])=>a.localeCompare(b)).map(([date,d])=>({
-    date,count:d.count,primary:percentage(d.hits,d.count),secondary:percentage(d.recommendations,d.count),
-  }));
-}
-
-// Give gaps their actual duration. No interpolated answers, carry-forward or implied zero days.
-export function calendar(points:Sample[]) {
-  const last=points.at(-1);
-  if (!last || !points[0]) return [];
-  const end=Date.parse(last.date);
-  const days=Math.min(90,1+Math.round((end-Date.parse(points[0].date))/86400000));
-  const lookup=new Map(points.map(p=>[p.date,p]));
-  return Array.from({length:days},(_,i)=>{
-    const date=new Date(end-(days-i-1)*86400000).toISOString().slice(0,10);
-    return lookup.get(date)??{date,primary:null,secondary:null};
-  });
-}
 
 export function PerformancePulse({data,answers,source,total}:{data:OverviewResponse;answers:Answers;source:EvidenceSource;total?:number}) {
   const {go,route,filter}=useNavigation();
@@ -133,7 +105,7 @@ export function PerformancePulse({data,answers,source,total}:{data:OverviewRespo
             </ResponsiveContainer>
           </Stack>
           <Stack direction="horizontal" wrap="wrap" align="center" justify="between" gap={1}>
-            <Text size="sm" color="secondary">{organic?'Search Console CSV':answers.length+' of '+(total??answers.length)+' answers · UTC'} · {covered.length} {covered.length===1?'date':'dates'}{points.length===90?' in latest 90 days':''}</Text>
+            <Text size="sm" color="secondary">{organic?'Search Console CSV':(total && total>answers.length?answers.length+' of '+total:answers.length)+(answers.length===1?' answer':' answers')+' · UTC'} · {covered.length} {covered.length===1?'date':'dates'}{points.length===90?' in latest 90 days':''}</Text>
             <Button label={organic?'Explore queries':'Inspect answers'} size="sm" variant="ghost" icon={<Icon icon={ArrowUpRight} size="sm"/>} onClick={investigate}/>
           </Stack>
         </>}

@@ -46,12 +46,18 @@ import {
 } from './api.js';
 import type { SessionContextValue } from './AuthGate.js';
 import { isActive } from './worklist.js';
-import { Pages } from './views/Pages.js';
-import { OnboardingView } from './views/OnboardingView.js';
-import { OverviewSection, ResearchSection, type DateRangeKey } from './views/OverviewAndResearchViews.js';
-import { VisibilitySection, WebsiteSection } from './views/VisibilityAndWebsiteViews.js';
-import { ContentSection, OpportunitiesSection } from './views/OpportunitiesAndContentViews.js';
-import { AutomationSection, ReportsSection, SettingsSection } from './views/AutomationReportsSettingsViews.js';
+// Defer section families until the workspace actually needs them.
+const Pages = React.lazy(() => import('./views/Pages.js').then(m => ({ default: m.Pages })));
+const OnboardingView = React.lazy(() => import('./views/OnboardingView.js').then(m => ({ default: m.OnboardingView })));
+const OverviewSection = React.lazy(() => import('./views/Overview.js').then(m => ({ default: m.OverviewSection })));
+const ResearchSection = React.lazy(() => import('./views/OverviewAndResearchViews.js').then(m => ({ default: m.ResearchSection })));
+const VisibilitySection = React.lazy(() => import('./views/VisibilityAndWebsiteViews.js').then(m => ({ default: m.VisibilitySection })));
+const WebsiteSection = React.lazy(() => import('./views/VisibilityAndWebsiteViews.js').then(m => ({ default: m.WebsiteSection })));
+const ContentSection = React.lazy(() => import('./views/OpportunitiesAndContentViews.js').then(m => ({ default: m.ContentSection })));
+const OpportunitiesSection = React.lazy(() => import('./views/OpportunitiesAndContentViews.js').then(m => ({ default: m.OpportunitiesSection })));
+const AutomationSection = React.lazy(() => import('./views/AutomationReportsSettingsViews.js').then(m => ({ default: m.AutomationSection })));
+const ReportsSection = React.lazy(() => import('./views/AutomationReportsSettingsViews.js').then(m => ({ default: m.ReportsSection })));
+const SettingsSection = React.lazy(() => import('./views/AutomationReportsSettingsViews.js').then(m => ({ default: m.SettingsSection })));
 
 const icons = { overview: PanelsTopLeft, pages: FileSearch, research: Search, visibility: Compass, website: Globe, opportunities: Lightbulb,
   content: FileEdit, automation: Bot, reports: FileBarChart2, settings: Settings, onboarding: Plus };
@@ -350,6 +356,7 @@ export function App({ session, signOut }: SessionContextValue) {
           {error && <Banner status="error" title="Workspace update failed" description={error} />}
           {saved && <Banner status="success" title={`Saved “${saved}”`} />}
           {onboardingNotice && <Banner status="info" title="Website added" description={onboardingNotice} />}
+          <React.Suspense fallback={<Stack gap={4}><Skeleton height={42}/><Skeleton height={328}/></Stack>}>
           {loading && !overview ? (
             <Stack gap={4} aria-label="Loading workspace"><Skeleton height={42} /><Skeleton height={108} /><Skeleton height={328} /></Stack>
           ) : activeSection === 'onboarding' ? (
@@ -472,6 +479,7 @@ export function App({ session, signOut }: SessionContextValue) {
               )}
             </React.Fragment>
           )}
+          </React.Suspense>
         </Stack>
       </AppShell>
       </Navigation.Provider>
