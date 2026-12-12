@@ -13,6 +13,7 @@
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
+    "./statistics": "./src/statistics.ts",
     ".": {
       "types": "./src/index.ts",
       "default": "./src/index.ts"

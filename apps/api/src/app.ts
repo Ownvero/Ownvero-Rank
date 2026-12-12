@@ -51,7 +51,7 @@ import {
 } from './job-runtime.js';
 import { readPortfolio } from './portfolio.js';
 import type { EvidenceSource, WindowKey } from '@signal/contracts';
-import { measureExperimentOutcome } from './outcomes.js';
+import { MEASUREMENT_WINDOW_MS, measureExperimentOutcome } from './outcomes.js';
 import { httpError, registerAuth, requirePermission } from './auth.js';
 import { registerCompletionRoutes } from './completion-routes.js';
 import { synthesizeAndPersistOpportunities } from './workforce-runtime.js';
@@ -1155,7 +1155,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
         bodyMarkdown: body.bodyMarkdown,
         briefJson: brief as unknown as Record<string, unknown>,
         factualGateReport: factualGate as unknown as Record<string, unknown>,
-        status: factualGate.passed ? 'pending_approval' : 'draft',
+        status: 'draft',
       })
       .returning();
 
@@ -1304,9 +1304,19 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
     const [exp] = await db.select().from(experiments).where(and(eq(experiments.id, experimentId), eq(experiments.tenantId, tenantId)));
     if (!exp) return null;
     const queries = [...exp.treatmentQueries, ...exp.controlQueries];
+    // Fail closed on an oversized cohort rather than making a decision on a truncated sample.
+    if (queries.length > 12_000) throw httpError(422, 'This experiment exceeds the 12,000-query measurement limit.');
+    const asOf = new Date();
+    const start = new Date(exp.createdAt.getTime() - MEASUREMENT_WINDOW_MS);
+    const end = new Date(exp.createdAt.getTime() + MEASUREMENT_WINDOW_MS);
     const rows = queries.length
       ? await db
-          .select({ query: visibilityObservations.query, cited: visibilityObservations.cited, observedAt: visibilityObservations.observedAt, costCents: visibilityObservations.costCents })
+          .select({
+            query: visibilityObservations.query, cited: visibilityObservations.cited,
+            observedAt: visibilityObservations.observedAt, costCents: visibilityObservations.costCents,
+            providerVersion: visibilityObservations.providerVersion, market: visibilityObservations.market,
+            language: visibilityObservations.language, collectionMethod: visibilityObservations.collectionMethod,
+          })
           .from(visibilityObservations)
           .where(
             and(
@@ -1315,11 +1325,15 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
               eq(visibilityObservations.dataOrigin, 'live_observed'),
               eq(visibilityObservations.engine, exp.targetEngine),
               inArray(visibilityObservations.query, queries),
+              sql`${visibilityObservations.observedAt} >= ${start.toISOString()}::timestamptz`,
+              sql`${visibilityObservations.observedAt} < ${end.toISOString()}::timestamptz`,
             ),
           )
+          .limit(100_001)
       : [];
+    if (rows.length > 100_000) throw httpError(422, 'This experiment exceeds the 100,000-observation measurement limit.');
     const measurement = measureExperimentOutcome({
-      interventionAt: exp.createdAt,
+      interventionAt: exp.createdAt, asOf, holdoutQueries: exp.holdoutQueries,
       treatmentQueries: exp.treatmentQueries,
       controlQueries: exp.controlQueries,
       observations: rows.map((r) => ({ ...r, observedAt: new Date(r.observedAt) })),
@@ -1333,11 +1347,13 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
     const measured = await measureExperimentById(req.tenantCtx.tenantId, experimentId);
     if (!measured) return reply.code(404).send({ error: 'Experiment not found' });
     const { exp, measurement } = measured;
-    if (measurement.status !== 'insufficient_sample' && exp.status !== 'learned') {
+    if (measurement.controlled && exp.dataOrigin === 'live_observed') {
       await db
         .update(experiments)
-        .set({ status: 'measured', baselineMetric: measurement.treatmentBefore.rate, observedLiveMetric: measurement.treatmentAfter.rate, dataOrigin: 'live_observed' })
-        .where(eq(experiments.id, exp.id));
+        .set({ status: 'measured', baselineMetric: measurement.treatmentBefore.rate,
+          observedLiveMetric: measurement.treatmentAfter.rate, confidenceInterval: measurement.confidenceInterval })
+        .where(and(eq(experiments.tenantId, req.tenantCtx.tenantId), eq(experiments.id, exp.id),
+          inArray(experiments.status, ['running', 'measured'])));
     }
     return { experimentId, measurement };
   });
@@ -1359,9 +1375,11 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
     if (!measured) return reply.code(404).send({ error: 'Experiment not found' });
     const { exp, measurement } = measured;
     if (exp.strategyKey !== row.strategyKey) return reply.code(409).send({ error: 'Experiment did not test this strategy' });
-    if (exp.status === 'learned') return reply.code(409).send({ error: 'This outcome has already been learned' });
-    if (measurement.status === 'insufficient_sample') {
-      return reply.code(409).send({ error: 'Not enough live observations before and after the change to learn from', measurement });
+    if (!['running', 'measured'].includes(exp.status) || exp.dataOrigin !== 'live_observed' || row.status !== 'active') {
+      return reply.code(409).send({ error: 'Learning requires an active strategy and an unused live experiment.' });
+    }
+    if (!measurement.controlled || measurement.status === 'insufficient_sample' || measurement.status === 'inconclusive') {
+      return reply.code(409).send({ error: 'Learning requires a complete controlled cohort and a confidence interval excluding zero.', measurement });
     }
 
     const currentRecord: StrategyRecord = {
@@ -1371,7 +1389,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
     };
     const regression = detectStrategyRegression(currentRecord, {
       verifiedLiveLift: measurement.netLift,
-      status: measurement.status === 'inconclusive' ? 'no_effect' : measurement.status,
+      status: measurement.status,
     });
     const next = learnFromVerifiedOutcome(currentRecord, {
       verifiedLiveLift: measurement.netLift,
@@ -1379,51 +1397,63 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
       succeeded: measurement.succeeded,
     });
 
-    // Archive prior version snapshot (superseded) so rollback can always restore previous verified weights
-    const snapshotId = `strat_v${row.version}_${crypto.randomUUID().replace(/-/g, '').slice(0, 8)}`;
-    await db.insert(strategyMemory).values({
-      id: snapshotId,
-      tenantId: row.tenantId,
-      strategyKey: row.strategyKey,
-      name: row.name,
-      description: row.description,
-      applicableEngines: row.applicableEngines,
-      applicableIntents: row.applicableIntents,
-      limitations: row.limitations,
-      version: row.version,
-      status: 'superseded',
-      successes: row.successes,
-      failures: row.failures,
-      avgLift: row.avgLift,
-      avgCostCents: row.avgCostCents,
-      confidence: row.confidence,
-      expiresAt: row.expiresAt,
-      updatedAt: row.updatedAt,
-    });
+    // A concurrent learner must not consume this outcome twice or promote a stale strategy version.
+    return db.transaction(async tx => {
+      const [claimed] = await tx.update(experiments).set({
+        status: regression.shouldRollback ? 'rolled_back' : 'learned',
+        baselineMetric: measurement.treatmentBefore.rate, observedLiveMetric: measurement.treatmentAfter.rate,
+        confidenceInterval: measurement.confidenceInterval,
+      }).where(and(eq(experiments.id, exp.id), eq(experiments.tenantId, row.tenantId),
+        inArray(experiments.status, ['running', 'measured']))).returning();
+      if (!claimed) throw httpError(409, 'This experiment was already consumed.');
+      // Archive prior version snapshot (superseded) so rollback can always restore previous verified weights
+      const snapshotId = `strat_v${row.version}_${crypto.randomUUID().replace(/-/g, '').slice(0, 8)}`;
+      await tx.insert(strategyMemory).values({
+        id: snapshotId,
+        tenantId: row.tenantId,
+        strategyKey: row.strategyKey,
+        name: row.name,
+        description: row.description,
+        applicableEngines: row.applicableEngines,
+        applicableIntents: row.applicableIntents,
+        limitations: row.limitations,
+        version: row.version,
+        status: 'superseded',
+        successes: row.successes,
+        failures: row.failures,
+        avgLift: row.avgLift,
+        avgCostCents: row.avgCostCents,
+        confidence: row.confidence,
+        expiresAt: row.expiresAt,
+        updatedAt: row.updatedAt,
+      });
 
-    const [updated] = await db
-      .update(strategyMemory)
-      .set({
-        version: next.version,
-        status: regression.shouldRollback ? 'rolled_back' : 'active',
-        successes: next.successes,
-        failures: next.failures,
-        avgLift: next.avgLift,
-        avgCostCents: next.avgCostCents,
-        confidence: next.confidence,
-        updatedAt: new Date(),
-      })
-      .where(eq(strategyMemory.id, strategyId))
-      .returning();
-    await db.update(experiments).set({ status: regression.shouldRollback ? 'rolled_back' : 'learned' }).where(eq(experiments.id, exp.id));
-    await recordAudit(req.tenantCtx, 'strategy.learned', 'strategy_memory', strategyId, {
-      experimentId: exp.id,
-      netLift: measurement.netLift,
-      status: measurement.status,
-      regressionBlocked: regression.shouldRollback,
-      snapshotId,
+      const [updated] = await tx
+        .update(strategyMemory)
+        .set({
+          version: next.version,
+          status: regression.shouldRollback ? 'rolled_back' : 'active',
+          successes: next.successes,
+          failures: next.failures,
+          avgLift: next.avgLift,
+          avgCostCents: next.avgCostCents,
+          confidence: next.confidence,
+          updatedAt: new Date(),
+        })
+        .where(and(eq(strategyMemory.id, strategyId), eq(strategyMemory.tenantId, row.tenantId),
+          eq(strategyMemory.version, row.version), eq(strategyMemory.status, 'active')))
+        .returning();
+      if (!updated) throw httpError(409, 'The strategy changed during learning. Review its latest version.');
+      await tx.insert(auditLogs).values({
+        id: 'aud_' + crypto.randomUUID(), tenantId: row.tenantId, actorId: req.tenantCtx.userId,
+        action: 'strategy.learned', resourceType: 'strategy_memory', resourceId: strategyId,
+        metadata: {
+          experimentId: exp.id, netLift: measurement.netLift, status: measurement.status,
+          regressionBlocked: regression.shouldRollback, snapshotId, measurement,
+        },
+      });
+      return { strategy: updated, measurement, regression, previousSnapshotId: snapshotId };
     });
-    return { strategy: updated, measurement, regression, previousSnapshotId: snapshotId };
   });
 
   // Reversible Strategy Rollback: restores prior superseded verified snapshot with full audit trail
