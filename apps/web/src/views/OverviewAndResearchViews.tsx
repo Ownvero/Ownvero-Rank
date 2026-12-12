@@ -1,4 +1,5 @@
 import { useMediaQuery } from '@astryxdesign/core/hooks';
+import { SearchPerformance } from '../components/SearchPerformance.js';
 import { ResearchGrid } from '../components/ResearchGrid.js';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Banner } from '@astryxdesign/core/Banner';
@@ -32,6 +33,7 @@ export type { WindowKey as DateRangeKey } from '@signal/contracts';
 
 const researchTabs = [
   { value: 'keywords', label: 'Keyword explorer' },
+  { value: 'performance', label: 'Search performance' },
   { value: 'domain', label: 'Domain explorer' },
   { value: 'serp', label: 'Rank tracker & SERP' },
   { value: 'backlinks', label: 'Backlinks & gaps' },
@@ -78,7 +80,7 @@ export function ResearchSection({
 }) {
   const [local, setLocal] = useState<Record<string, unknown>>({});
   const active = filters ?? local;
-  const compact = useMediaQuery('(max-width: 68rem)');
+  const compact = useMediaQuery('(max-width: 84rem)');
   const tab = researchTabs.find(t => t.value === active.tab)?.value ?? 'keywords';
   function change(patch: Record<string, string>) {
     const values = { ...active, ...patch };
@@ -304,6 +306,10 @@ export function ResearchSection({
           title={statusMsg.status === 'error' ? 'Provider or input notice' : 'Research updated'}
           description={statusMsg.text}
         />
+      )}
+
+      {tab === 'performance' && (
+        <SearchPerformance key={data.project.id} project={data.project} filters={active} onChange={change} />
       )}
 
       {tab === 'keywords' && (

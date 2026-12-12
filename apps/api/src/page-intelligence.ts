@@ -146,7 +146,7 @@ export function registerPageIntelligence(app:FastifyInstance,db:SignalDb) {
     requirePermission(req,'research:run');
     const s=await selection(db,req);
     const {key}=req.params as {key:string};
-    const {page,advice}=await readPage(db,s,key,true);
+    const {page,advice,issues}=await readPage(db,s,key,true);
     const actorId=req.tenantCtx.userId;
     const out=await db.transaction(async tx=>{
       const [target]=await tx.select({id:projects.id}).from(projects).where(and(eq(projects.id,s.project),eq(projects.tenantId,s.tenant))).for('update');
@@ -161,7 +161,8 @@ export function registerPageIntelligence(app:FastifyInstance,db:SignalDb) {
         title:advice.title+' · '+(page.title||page.url).slice(0,120),summary:advice.reason,category:'page_review',
         priorityScore:0,confidence:0,evidenceStrength:0,effortLevel:'unassessed',riskLevel:'unassessed',
         proposedSolution:advice.next,successCriteria:advice.verify,affectedPages:[page.url],status:'in_progress',dataOrigin:'derived',
-        evidenceRefs:[{type:'page_review',ref:s.source,detail:JSON.stringify({captured:when,range:s.range,page})},
+        evidenceRefs:[{type:'page_review',ref:s.source,detail:JSON.stringify({captured:when,range:s.range,page,
+          issueCodes:issues.map(issue=>issue.code),issuesTruncated:(page.issues??0)>issues.length})},
           {type:'assignment',ref:actorId,detail:'Started a page review on '+when}]});
       await tx.insert(auditLogs).values({id:'log_'+randomUUID(),tenantId:s.tenant,actorId,action:'page.review_started',resourceType:'opportunity',
         resourceId:id,metadata:{projectId:s.project,key,source:s.source}});

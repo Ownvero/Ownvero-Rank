@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import type { WindowKey } from '@signal/contracts';
 
 export const sections = {
-  overview: 'Overview', research: 'Research', visibility: 'Visibility', website: 'Website',
+  overview: 'Overview', research: 'Research', pages: 'Pages', visibility: 'Visibility', website: 'Website',
   opportunities: 'Opportunities', content: 'Content', automation: 'Automation',
   reports: 'Reports', settings: 'Settings', onboarding: 'Add a website',
 } as const;
@@ -16,7 +16,9 @@ export interface Route {
   filters: Filters;
 }
 const keys = ['tab', 'q', 'intent', 'origin', 'movement', 'sort', 'page', 'columns', 'keywordId',
-  'source', 'engine', 'answer', 'opportunity', 'category', 'panel', 'chart', 'metric', 'prompt', 'audit', 'cohort'];
+  'source', 'engine', 'answer', 'opportunity', 'category', 'panel', 'chart', 'metric', 'prompt', 'audit', 'cohort',
+  'dimension', 'focus', 'term', 'period', 'offsetPage', 'crawl', 'baseline', 'issue', 'change',
+  'compare', 'domain', 'pageKey', 'segment', 'layout', 'insight', 'group', 'priorityState', 'owner'];
 export function cleanFilters(filters: Filters): Record<string, string> {
   return Object.fromEntries(keys.flatMap(key => {
     const value = filters[key];

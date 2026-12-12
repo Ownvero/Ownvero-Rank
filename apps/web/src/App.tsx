@@ -30,7 +30,7 @@ import {
   Globe,
   Lightbulb,
   Plus,
-  ChartNoAxesColumnIncreasing, Bell, ChevronRight, RefreshCw, X, LogOut,
+  PanelsTopLeft, FileSearch, ChartNoAxesColumnIncreasing, Bell, ChevronRight, RefreshCw, X, LogOut,
   Search,
   Settings,
 } from 'lucide-react';
@@ -43,16 +43,17 @@ import {
   type SavedViewRecord,
 } from './api.js';
 import type { SessionContextValue } from './AuthGate.js';
+import { Pages } from './views/Pages.js';
 import { OnboardingView } from './views/OnboardingView.js';
 import { OverviewSection, ResearchSection, type DateRangeKey } from './views/OverviewAndResearchViews.js';
 import { VisibilitySection, WebsiteSection } from './views/VisibilityAndWebsiteViews.js';
 import { ContentSection, OpportunitiesSection } from './views/OpportunitiesAndContentViews.js';
 import { AutomationSection, ReportsSection, SettingsSection } from './views/AutomationReportsSettingsViews.js';
 
-const icons = { overview: Activity, research: Search, visibility: Compass, website: Globe, opportunities: Lightbulb,
+const icons = { overview: PanelsTopLeft, pages: FileSearch, research: Search, visibility: Compass, website: Globe, opportunities: Lightbulb,
   content: FileEdit, automation: Bot, reports: FileBarChart2, settings: Settings, onboarding: Plus };
 const groups: [string, SectionId[]][] = [
-  ['Intelligence', ['overview', 'research', 'visibility', 'website']],
+  ['Intelligence', ['overview', 'research', 'pages', 'visibility', 'website']],
   ['Execution', ['opportunities', 'content', 'automation']],
   ['Workspace', ['reports', 'settings']],
 ];
@@ -211,6 +212,9 @@ export function App({ session, signOut }: SessionContextValue) {
     for (const id of Object.keys(sections) as SectionId[]) add('Go to', sections[id], () => go(id));
     add('Review', 'Pending approvals', () => go('automation', { tab: 'approvals' }));
     add('Import', 'Keywords and backlinks', () => go('research', { tab: 'imports' }));
+    add('Search Console', 'Search performance', () => go('research', { tab: 'performance' }));
+    add('Pages', 'Pages with declining ranks', () => go('pages', { segment: 'declining' }));
+    add('Pages', 'Cited landing pages', () => go('pages', { segment: 'cited' }));
     add('Compare', 'Project portfolio', () => go('overview', { panel: 'portfolio' }));
     for (const item of savedViews) add('Saved view', item.name, () => openView(item));
     for (const p of projects) add('Project', p.name, () => go('overview', {}, p.id));
@@ -275,7 +279,7 @@ export function App({ session, signOut }: SessionContextValue) {
   const save = <Button label="Save view" variant="ghost" icon={<Icon icon={Bookmark} size="sm" />} size="sm" onClick={() => {
     setSaveError(''); setSaveName(sections[activeSection] + ' · ' + (route.filters.q || route.filters.tab || dateRange));
   }} />;
-  const dated = ['overview', 'visibility'].includes(activeSection);
+  const dated = ['overview', 'visibility', 'pages'].includes(activeSection);
   const topNav = <TopNav heading={<Stack direction="horizontal" align="center" gap={2} paddingInline={small ? 0 : 3}>
     {!small && project && <>
       <Button label={project.primaryDomain} variant="ghost" size="sm" onClick={() => go('overview')} />
@@ -391,6 +395,7 @@ export function App({ session, signOut }: SessionContextValue) {
                   onRefresh={() => loadAll(activeProjectId)}
                 />
               )}
+              {activeSection === 'pages' && <Pages data={overview} onRefresh={() => loadAll(activeProjectId)} />}
               {activeSection === 'research' && (
                 <ResearchSection
                   filters={route.filters}

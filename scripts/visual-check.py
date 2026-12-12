@@ -28,7 +28,7 @@ with sync_playwright() as pw:
         page.evaluate("mode => localStorage.setItem('signal.appearance',mode)",mode)
         for width, height in [(1920,1080),(1440,900),(1280,850),(768,1024),(390,844)]:
             page.set_viewport_size({"width":width,"height":height})
-            sections = ["overview","research","visibility","website","opportunities","content","automation","reports","settings","onboarding"]
+            sections = ["overview","research","pages","visibility","website","opportunities","content","automation","reports","settings","onboarding"]
             for section in sections:
                 started=time.monotonic()
                 page.goto(url + section,wait_until="networkidle")
@@ -65,5 +65,5 @@ with sync_playwright() as pw:
                 # Respect the normal 300 requests per minute even with a cold workspace reload.
                 time.sleep(max(0, 1.85 - (time.monotonic() - started)))
     browser.close()
-if len(records) != 100 or errors or any(r["geometry"]["theme"] != r["screen"].split("-")[-1] or r["geometry"]["extra"] or r["geometry"]["outside"] or any(v["impact"]=="critical" for v in r["violations"]) for r in records):
+if len(records) != 110 or errors or any(r["geometry"]["theme"] != r["screen"].split("-")[-1] or r["geometry"]["extra"] or r["geometry"]["outside"] or any(v["impact"]=="critical" for v in r["violations"]) for r in records):
     sys.exit(1)

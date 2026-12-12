@@ -713,6 +713,9 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
     const previousHashes = new Map(priorAudits.map((a) => [a.url, a.contentHash]));
 
     const runId = `crawl_${crypto.randomUUID().replace(/-/g, '').slice(0, 10)}`;
+    // Record the actual fetch window. The database insertion time can be
+    // later than finishedAt, which would invalidate a historical comparison.
+    const startedAt = new Date();
     const crawl = await runMultiPageSiteCrawl({ seedUrl, maxPages, previousHashes });
 
     const [savedRun] = await db
@@ -733,6 +736,7 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
         groupedIssues: crawl.groupedIssues as unknown as Array<Record<string, unknown>>,
         avgReadinessScore: crawl.avgReadinessScore,
         dataOrigin: 'live_observed',
+        startedAt,
         finishedAt: new Date(),
       })
       .returning();

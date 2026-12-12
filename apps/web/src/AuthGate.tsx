@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useAppearance } from './navigation.js';
 import { ChartNoAxesColumnIncreasing as Radar } from 'lucide-react';
 import { Banner } from '@astryxdesign/core/Banner';
@@ -37,12 +37,16 @@ export function AuthGate({ children }: { children: (ctx: SessionContextValue) =>
   const { mode } = useAppearance();
   const [state, setState] = useState<GateState>({ kind: 'loading' });
 
+  // The workspace owns tenant selection. A late session response must not replace a deep link.
+  const attempt = useRef(0);
   const refresh = useCallback(async () => {
+    const request = ++attempt.current;
     try {
       const session = await authApi.me();
-      setActiveTenant(session.memberships[0]?.tenantId ?? null);
+      if (attempt.current !== request) return;
       setState({ kind: 'ready', session });
     } catch (err) {
+      if (attempt.current !== request) return;
       const status = (err as { status?: number }).status;
       if (status !== 401) {
         setState({ kind: 'unreachable', message: err instanceof Error ? err.message : 'SIGNAL API unavailable' });
@@ -50,10 +54,12 @@ export function AuthGate({ children }: { children: (ctx: SessionContextValue) =>
       }
       try {
         const s = await authApi.status();
+        if (attempt.current !== request) return;
         setState(
           !s.needsBootstrap ? { kind: 'signin' } : s.setupBlocked ? { kind: 'locked' } : { kind: 'setup', tokenRequired: s.bootstrapTokenRequired },
         );
       } catch (e) {
+        if (attempt.current !== request) return;
         setState({ kind: 'unreachable', message: e instanceof Error ? e.message : 'SIGNAL API unavailable' });
       }
     }
@@ -62,10 +68,11 @@ export function AuthGate({ children }: { children: (ctx: SessionContextValue) =>
   useEffect(() => {
     setUnauthenticatedHandler(() => setState({ kind: 'signin' }));
     void refresh();
-    return () => setUnauthenticatedHandler(null);
+    return () => { attempt.current++; setUnauthenticatedHandler(null); };
   }, [refresh]);
 
   const signOut = useCallback(async () => {
+    attempt.current++;
     await authApi.logout().catch(() => undefined);
     setActiveTenant(null);
     setState({ kind: 'signin' });
