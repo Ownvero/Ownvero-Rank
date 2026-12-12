@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Radar } from 'lucide-react';
+import { useAppearance } from './navigation.js';
+import { ChartNoAxesColumnIncreasing as Radar } from 'lucide-react';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
@@ -9,7 +10,7 @@ import { VStack } from '@astryxdesign/core/Layout';
 import { Heading, Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Theme } from '@astryxdesign/core/theme';
-import { defaultThemeSlug, themes } from './astryx-themes.js';
+import { themes, defaultThemeSlug } from './astryx-themes';
 import { authApi, setActiveTenant, setUnauthenticatedHandler, type MembershipRecord, type SessionRecord } from './api.js';
 
 const MIN_PASSWORD = 12;
@@ -33,6 +34,7 @@ export interface SessionContextValue {
  * tenant or role: it holds an HttpOnly cookie and the API derives everything from memberships.
  */
 export function AuthGate({ children }: { children: (ctx: SessionContextValue) => ReactNode }) {
+  const { mode } = useAppearance();
   const [state, setState] = useState<GateState>({ kind: 'loading' });
 
   const refresh = useCallback(async () => {
@@ -74,15 +76,16 @@ export function AuthGate({ children }: { children: (ctx: SessionContextValue) =>
   }
 
   return (
-    <Theme theme={themes[defaultThemeSlug]} mode="light">
+    <Theme theme={themes[defaultThemeSlug]} mode={mode}>
       <Center role="main" axis="both" padding={6} minHeight="100vh">
         <VStack gap={4} hAlign="center" width="100%" maxWidth={400}>
           <VStack gap={2} hAlign="center">
-            <Icon icon={Radar} size="lg" />
+            <Icon icon={Radar} size="lg" color="accent" />
             <Text type="body" weight="bold" size="lg">
               SIGNAL
             </Text>
           </VStack>
+          <Text size="sm" color="secondary">Search intelligence by Ownvero</Text>
           {state.kind === 'loading' && <Text color="secondary">Checking your session…</Text>}
           {state.kind === 'unreachable' && (
             <Card padding={8} width="100%">
@@ -142,7 +145,7 @@ function SignInCard({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
             Sign in
           </Heading>
           <Text type="body" color="secondary" size="sm">
-            Search intelligence for your workspace
+            Continue to your workspace
           </Text>
         </VStack>
         <VStack gap={2}>

@@ -1,3 +1,4 @@
+import { useTab } from '../navigation.js';
 import React, { useEffect, useState } from 'react';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
@@ -5,7 +6,7 @@ import { Card } from '@astryxdesign/core/Card';
 import { Divider } from '@astryxdesign/core/Divider';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Grid } from '@astryxdesign/core/Grid';
-import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
+import { SectionTabs } from '../components/SectionTabs.js';
 import { Selector } from '@astryxdesign/core/Selector';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Table, type TableColumn } from '@astryxdesign/core/Table';
@@ -42,7 +43,7 @@ export function AutomationSection({
   onRefresh: () => Promise<void>;
   onNavigate: (section: string) => void;
 }) {
-  const [tab, setTab] = useState<AutomationTab>('workforce');
+  const [tab, setTab] = useTab<AutomationTab>(['workforce','approvals','lab','schedules','memory']);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ status: 'info' | 'error'; text: string } | null>(null);
 
@@ -78,7 +79,7 @@ export function AutomationSection({
   useEffect(() => {
     if (labPrefill) {
       setLoopQuery(labPrefill.query);
-      setTab('lab');
+      if (tab === 'workforce') setTab('lab');
     }
   }, [labPrefill]);
 
@@ -219,13 +220,13 @@ export function AutomationSection({
 
   return (
     <Stack direction="vertical" gap={5}>
-      <SegmentedControl value={tab} onChange={(v) => setTab(v as AutomationTab)} label="Automation tabs">
-        <SegmentedControlItem value="workforce" label="Assistant & specialists" />
-        <SegmentedControlItem value="approvals" label={`Approvals (${data.kpis.pendingApprovals})`} />
-        <SegmentedControlItem value="lab" label="Optimisation lab" />
-        <SegmentedControlItem value="schedules" label={`Schedules (${schedules.length})`} />
-        <SegmentedControlItem value="memory" label="Strategy memory & benchmark" />
-      </SegmentedControl>
+      <SectionTabs value={tab} onChange={(v) => setTab(v as AutomationTab)} label="Automation tabs" options={[
+          { value: 'workforce', label: 'Assistant & specialists' },
+          { value: 'approvals', label: `Approvals (${data.kpis.pendingApprovals})` },
+          { value: 'lab', label: 'Optimisation lab' },
+          { value: 'schedules', label: `Schedules (${schedules.length})` },
+          { value: 'memory', label: 'Strategy memory & benchmark' },
+        ]} />
 
       {notice && (
         <Banner
@@ -519,6 +520,18 @@ export function AutomationSection({
 
       {tab === 'schedules' && (
         <Stack direction="vertical" gap={4}>
+          <Card padding={4}><Stack gap={3}>
+            <Text as="h2" weight="semibold">Recent jobs</Text>
+            {!data.jobs.length && <Text size="sm" color="secondary">No jobs recorded for this project.</Text>}
+            {data.jobs.slice(0, 20).map(job => <Stack key={job.id} gap={1}>
+              <Divider />
+              <Stack direction="horizontal" wrap="wrap" justify="between" gap={2}>
+                <Text size="sm" weight="medium">{job.type.replaceAll('_', ' ')}</Text>
+                <Text size="sm">{job.status} · {job.attempts} attempts</Text>
+              </Stack>
+              <Text size="sm" color="secondary">{new Date(job.createdAt).toLocaleString('en-GB')}{job.errorMessage ? ' · ' + job.errorMessage : ''}</Text>
+            </Stack>)}
+          </Stack></Card>
           <Card padding={4}>
             <Stack direction="vertical" gap={3}>
               <Text type="large" size="base" weight="medium">Recurring automation schedules</Text>
@@ -1026,7 +1039,7 @@ export function SettingsSection({
   onRefreshIntegrations: () => Promise<void>;
   onRefreshSavedViews: () => Promise<void>;
 }) {
-  const [tab, setTab] = useState<SettingsTab>('integrations');
+  const [tab, setTab] = useTab<SettingsTab>(['integrations','members','tokens','branding','workspace']);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ status: 'info' | 'error'; text: string } | null>(null);
 
@@ -1270,13 +1283,13 @@ export function SettingsSection({
 
   return (
     <Stack direction="vertical" gap={5}>
-      <SegmentedControl value={tab} onChange={(v) => setTab(v as SettingsTab)} label="Settings tabs">
-        <SegmentedControlItem value="integrations" label="Integration centre" />
-        <SegmentedControlItem value="members" label="Members & RBAC" />
-        <SegmentedControlItem value="tokens" label="API tokens" />
-        <SegmentedControlItem value="branding" label="White-label & views" />
-        <SegmentedControlItem value="workspace" label="Projects, license & backup" />
-      </SegmentedControl>
+      <SectionTabs value={tab} onChange={(v) => setTab(v as SettingsTab)} label="Settings tabs" options={[
+          { value: 'integrations', label: 'Integration centre' },
+          { value: 'members', label: 'Members & RBAC' },
+          { value: 'tokens', label: 'API tokens' },
+          { value: 'branding', label: 'White-label & views' },
+          { value: 'workspace', label: 'Projects, license & backup' },
+        ]} />
 
       {notice && (
         <Banner

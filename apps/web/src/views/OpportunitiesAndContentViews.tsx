@@ -1,3 +1,4 @@
+import { useNavigation } from '../navigation.js';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
@@ -13,6 +14,7 @@ import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Token } from '@astryxdesign/core/Token';
 import {
+  authApi,
   formatCostPence,
   formatMoneyGbp,
   signalApi,
@@ -24,17 +26,31 @@ import { DiffViewer, MarkdownPreview, OriginToken } from '../components/SignalPr
 // 5. OPPORTUNITIES SECTION
 // ============================================================================
 export function OpportunitiesSection({
-  data,
+  data, userId,
   onRefresh,
   onDraftInContent,
   onTestInAutomation,
 }: {
   data: OverviewResponse;
+  userId: string;
   onRefresh: () => Promise<void>;
   onDraftInContent: (opp: OverviewResponse['opportunities'][number]) => void;
   onTestInAutomation: (opp: OverviewResponse['opportunities'][number]) => void;
 }) {
-  const [categoryFilter, setCategoryFilter] = useState('all');
+  const { route, filter } = useNavigation();
+  const [members, setMembers] = useState<Array<{ userId: string; name: string }>>([]);
+  const [owners, setOwners] = useState<Record<string, string>>({});
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let current = true;
+    authApi.listMembers().then(res => { if (current) setMembers(res.members); }).catch(() => {
+      if (current) setNotice({ status: 'error', text: 'Member list is unavailable. You can still assign this to yourself.' });
+    });
+    return () => { current = false; };
+  }, []);
+  const focused = route.filters.opportunity;
+  const categoryFilter = String(route.filters.category || 'all');
+  const setCategoryFilter = (category: string) => filter({ category, opportunity: '' });
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ status: 'info' | 'error'; text: string } | null>(null);
 
@@ -45,10 +61,10 @@ export function OpportunitiesSection({
 
   const filtered = useMemo(
     () =>
-      categoryFilter === 'all'
+      focused ? data.opportunities.filter(o => o.id === focused) : categoryFilter === 'all'
         ? data.opportunities
         : data.opportunities.filter((o) => o.category === categoryFilter),
-    [data.opportunities, categoryFilter],
+    [data.opportunities, categoryFilter, focused],
   );
 
   async function handleGenerate() {
@@ -70,7 +86,7 @@ export function OpportunitiesSection({
 
   async function handleUpdateOpportunity(
     opportunityId: string,
-    patch: { status?: 'open' | 'in_progress' | 'approved' | 'implemented' | 'verified' | 'dismissed'; assignedTo?: string },
+    patch: { status?: 'open' | 'in_progress' | 'approved' | 'implemented' | 'verified' | 'dismissed'; assignedTo?: string; outcomeNote?: string },
   ) {
     setBusy(true);
     setNotice(null);
@@ -80,6 +96,7 @@ export function OpportunitiesSection({
         status: 'info',
         text: `Updated "${res.opportunity.title}" (${res.opportunity.status.replace(/_/g, ' ')}).`,
       });
+      if (patch.outcomeNote) setNotes(current => ({ ...current, [opportunityId]: '' }));
       await onRefresh();
     } catch (err) {
       setNotice({ status: 'error', text: err instanceof Error ? err.message : 'Unable to update opportunity.' });
@@ -90,6 +107,7 @@ export function OpportunitiesSection({
 
   return (
     <Stack direction="vertical" gap={5}>
+      {!!focused && <Button label="Show all priorities" variant="secondary" size="sm" onClick={() => filter({ opportunity: '' })} />}
       <Card padding={4}>
         <Stack direction="horizontal" justify="between" align="center" wrap="wrap" gap={3}>
           <Stack direction="vertical" gap={0.5}>
@@ -156,39 +174,39 @@ export function OpportunitiesSection({
                   </Stack>
                 </Stack>
 
-                <Grid columns={{ minWidth: 210, max: 4 }} gap={3}>
-                  <Card padding={2}>
+                <Grid columns={{ minWidth: 138, max: 4 }} gap={3}>
+                  <Stack>
                     <Stack direction="vertical" gap={0}>
                       <Text type="supporting" size="xsm" color="secondary">Commercial value</Text>
                       <Text type="body" size="sm" weight="semibold" hasTabularNumbers>
                         {formatMoneyGbp(opp.estimatedMonthlyValueCents)}/mo
                       </Text>
                     </Stack>
-                  </Card>
-                  <Card padding={2}>
+                  </Stack>
+                  <Stack>
                     <Stack direction="vertical" gap={0}>
                       <Text type="supporting" size="xsm" color="secondary">Confidence</Text>
                       <Text type="body" size="sm" weight="semibold" hasTabularNumbers>
                         {Math.round(opp.confidence * 100)}%
                       </Text>
                     </Stack>
-                  </Card>
-                  <Card padding={2}>
+                  </Stack>
+                  <Stack>
                     <Stack direction="vertical" gap={0}>
                       <Text type="supporting" size="xsm" color="secondary">Est. execution cost</Text>
                       <Text type="body" size="sm" weight="semibold" hasTabularNumbers>
                         {formatCostPence(opp.estimatedCostCents)}
                       </Text>
                     </Stack>
-                  </Card>
-                  <Card padding={2}>
+                  </Stack>
+                  <Stack>
                     <Stack direction="vertical" gap={0}>
                       <Text type="supporting" size="xsm" color="secondary">Affected pages</Text>
                       <Text type="body" size="sm" weight="semibold" hasTabularNumbers>
                         {opp.affectedPages?.length ? `${opp.affectedPages.length} URL${opp.affectedPages.length === 1 ? '' : 's'}` : opp.targetUrl ? '1 URL' : 'Site-wide'}
                       </Text>
                     </Stack>
-                  </Card>
+                  </Stack>
                 </Grid>
 
                 {(opp.proposedSolution || opp.successCriteria) && (
@@ -209,6 +227,21 @@ export function OpportunitiesSection({
                 )}
 
                 <Divider />
+                <Stack gap={2}>
+                  <Stack direction="horizontal" align="end" wrap="wrap" gap={2}>
+                    <Selector label="Responsible member" size="sm" value={owners[opp.id] ?? userId}
+                      onChange={v => { if (typeof v === 'string') setOwners({ ...owners, [opp.id]: v }); }}
+                      options={members.length ? members.map(m => ({ value: m.userId, label: m.name })) : [{ value: userId, label: 'Myself' }]} />
+                    <Button label="Assign" variant="secondary" size="sm" isDisabled={busy}
+                      onClick={() => void handleUpdateOpportunity(opp.id, { status: 'in_progress', assignedTo: owners[opp.id] ?? userId })} />
+                    <TextInput label="Outcome or verification evidence" size="sm" value={notes[opp.id] ?? ''}
+                      onChange={value => setNotes({ ...notes, [opp.id]: value.slice(0, 500) })} />
+                    <Button label="Record outcome" size="sm" variant="secondary" isDisabled={busy || !notes[opp.id]?.trim()}
+                      onClick={() => void handleUpdateOpportunity(opp.id, { outcomeNote: notes[opp.id] })} />
+                  </Stack>
+                  {opp.evidenceRefs?.filter(ref => ref.type === 'assignment' || ref.type === 'outcome_note').slice(-4).map((ref, i) =>
+                    <Text key={i} size="sm" color="secondary">{ref.type === 'assignment' ? 'Assigned to ' + (members.find(m => m.userId === ref.ref)?.name ?? String(ref.ref)) : 'Outcome'} · {String(ref.detail)}</Text>)}
+                </Stack>
                 <Stack direction="horizontal" justify="between" align="center" wrap="wrap" gap={2}>
                   <Text type="code" size="xsm" color="secondary">
                     {opp.targetUrl || (opp.affectedPages?.[0] ?? '')} {opp.targetQuery ? `· Query: "${opp.targetQuery}"` : ''}
@@ -239,13 +272,6 @@ export function OpportunitiesSection({
                         { value: 'verified', label: 'Verified' },
                         { value: 'dismissed', label: 'Dismissed' },
                       ]}
-                    />
-                    <Button
-                      label="Assign"
-                      variant="ghost"
-                      size="sm"
-                      isDisabled={busy}
-                      onClick={() => void handleUpdateOpportunity(opp.id, { status: 'in_progress', assignedTo: 'workspace-owner' })}
                     />
                     <Button label="Draft in content" variant="primary" size="sm" onClick={() => onDraftInContent(opp)} />
                     <Button label="Test in optimisation lab" variant="secondary" size="sm" onClick={() => onTestInAutomation(opp)} />
@@ -288,19 +314,25 @@ export function ContentSection({
   const [sourceEvidence, setSourceEvidence] = useState('');
   const [connectorId, setConnectorId] = useState('');
 
+  type Revision = Pick<ContentDoc, 'version' | 'title' | 'bodyMarkdown'>;
   const [busy, setBusy] = useState(false);
+  const [autosaving, setAutosaving] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [conflict, setConflict] = useState(false);
+  const [previewVersion, setPreviewVersion] = useState('');
   const [feedback, setFeedback] = useState<{ status: 'info' | 'error'; text: string } | null>(null);
+  const activeDoc = docs.find((d) => d.id === selectedId) ?? null;
+  const changed = activeDoc ? title !== activeDoc.title || bodyMarkdown !== activeDoc.bodyMarkdown : Boolean(title || bodyMarkdown);
+  const locked = busy || loading || autosaving;
+  const canSave = Boolean(title.trim() && bodyMarkdown.trim() && !conflict && !locked);
+  const hasEvidence = Boolean(sourceEvidence.trim() && sourceEvidence.trim() !== bodyMarkdown.trim());
+  const revisions = (activeDoc?.briefJson as { revisionHistory?: Revision[] } | null)?.revisionHistory ?? [];
+  const history = revisions.length ? revisions : activeDoc?.previousBodyMarkdown
+    ? [{ version: activeDoc.version - 1, title: activeDoc.title, bodyMarkdown: activeDoc.previousBodyMarkdown }] : [];
+  const preview = history.find(item => String(item.version) === previewVersion) ?? history[0];
 
-  async function loadDocs() {
-    try {
-      const res = await signalApi.listContent(data.project.id);
-      setDocs(res.documents);
-      if (!selectedId && !prefill && res.documents[0]) {
-        selectDoc(res.documents[0]);
-      }
-    } catch {
-      // handled silently
-    }
+  function canLeave() {
+    return !(changed || sourceEvidence) || window.confirm('Discard unsaved changes and source notes?');
   }
 
   function selectDoc(doc: ContentDoc) {
@@ -309,13 +341,60 @@ export function ContentSection({
     setTargetUrl(doc.targetUrl);
     setTargetQuery(doc.targetQuery);
     setBodyMarkdown(doc.bodyMarkdown);
-    setSourceEvidence(doc.bodyMarkdown);
+    setSourceEvidence('');
+    setConnectorId('');
+    setPreviewVersion('');
+    setFeedback(null);
+    setConflict(false);
+    setEditorMode('write');
+  }
+
+  async function reloadLatest() {
+    if (!canLeave()) return;
+    setLoading(true);
+    try {
+      const { documents } = await signalApi.listContent(data.project.id);
+      const latest = documents.find(doc => doc.id === selectedId);
+      if (!latest) throw new Error('This document is no longer available.');
+      setDocs(documents);
+      selectDoc(latest);
+    } catch (err) {
+      setFeedback({ status: 'error', text: err instanceof Error ? err.message : 'Reload failed.' });
+    } finally {
+      setLoading(false);
+    }
   }
 
   useEffect(() => {
-    setSelectedId('');
-    void loadDocs();
+    let cancelled = false;
+    setLoading(true);
+    void signalApi.listContent(data.project.id).then(({ documents }) => {
+      if (cancelled) return;
+      setDocs(documents);
+      if (!prefill && documents[0]) selectDoc(documents[0]);
+    }).catch(() => {
+      if (!cancelled) setFeedback({ status: 'error', text: 'Unable to load documents. Refresh to retry.' });
+    }).finally(() => {
+      if (!cancelled) setLoading(false);
+    });
+    return () => { cancelled = true; };
   }, [data.project.id]);
+
+  useEffect(() => {
+    if (!changed && !sourceEvidence) return;
+    function warn(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [changed, sourceEvidence]);
+
+  useEffect(() => {
+    if (activeDoc?.status !== 'draft' || !changed || !canSave || feedback?.status === 'error') return;
+    const timer = window.setTimeout(() => void handleSaveRevision(false, true), 1500);
+    return () => window.clearTimeout(timer);
+  }, [activeDoc, title, bodyMarkdown, sourceEvidence, changed, canSave, feedback?.status]);
 
   useEffect(() => {
     if (prefill) {
@@ -325,17 +404,18 @@ export function ContentSection({
       setTargetQuery(prefill.targetQuery || '');
       const starter = `## ${prefill.title}\n\n${prefill.briefNote ?? 'Provide a direct, factual 2-sentence answer backed by verifiable first-party figures.'}\n\n### Key facts and pricing\n- Add verified pricing bands, service SLA, and accredited standards.\n`;
       setBodyMarkdown(starter);
-      setSourceEvidence(starter);
+      setSourceEvidence('');
     }
   }, [prefill]);
 
-  const activeDoc = docs.find((d) => d.id === selectedId) ?? null;
-
   function insertSnippet(snippet: string) {
+    if (busy || loading) return;
     setBodyMarkdown((prev) => `${prev}${prev.endsWith('\n') || !prev ? '' : '\n'}${snippet}\n`);
   }
 
   async function handleGenerateGroundedBrief() {
+    if (!canLeave()) return;
+    setConflict(false);
     setBusy(true);
     setFeedback(null);
     try {
@@ -366,15 +446,18 @@ export function ContentSection({
     setBusy(true);
     setFeedback(null);
     try {
-      await signalApi.createContent(data.project.id, {
+      const { document } = await signalApi.createContent(data.project.id, {
         title: title.trim(),
         targetUrl: targetUrl.trim() || `https://${data.project.primaryDomain}/`,
         targetQuery: targetQuery.trim() || title.trim(),
         bodyMarkdown,
-        sourceEvidenceText: sourceEvidence.trim() || bodyMarkdown,
-      });
-      setFeedback({ status: 'info', text: 'Created new content brief and v1 revision with Factual Fidelity Gate evaluation.' });
-      await Promise.all([loadDocs(), onRefresh()]);
+        sourceEvidenceText: sourceEvidence.trim(),
+      }) as { document: ContentDoc };
+      const created = { ...document, diff: [] };
+      setDocs(previous => [created, ...previous]);
+      selectDoc(created);
+      setSourceEvidence(sourceEvidence);
+      setFeedback({ status: 'info', text: 'Created v1. Title and body changes will autosave.' });
     } catch (err) {
       setFeedback({ status: 'error', text: err instanceof Error ? err.message : 'Unable to create document.' });
     } finally {
@@ -382,28 +465,50 @@ export function ContentSection({
     }
   }
 
-  async function handleSaveRevision(submitForApproval: boolean) {
+  async function handleSaveRevision(submitForApproval: boolean, autosave = false, restore?: Revision) {
     if (!activeDoc) return handleSaveNew();
-    setBusy(true);
+    if (restore && !window.confirm('Replace the current editor contents with v' + restore.version + ' and save a new draft?')) return;
+    if (!restore && activeDoc.status !== 'draft' &&
+      !window.confirm('Create a new revision? Any prior approval will no longer match the current content.')) return;
+    if (autosave) setAutosaving(true);
+    else setBusy(true);
     setFeedback(null);
     try {
-      await signalApi.updateContent(data.project.id, activeDoc.id, {
-        title: title.trim(),
-        bodyMarkdown,
-        sourceEvidenceText: sourceEvidence.trim() || bodyMarkdown,
+      const saved = await signalApi.updateContent(data.project.id, activeDoc.id, {
+        title: restore?.title ?? title,
+        bodyMarkdown: restore?.bodyMarkdown ?? bodyMarkdown,
+        sourceEvidenceText: restore ? '' : sourceEvidence.trim(),
         submitForApproval,
-        connectorId: connectorId || undefined,
-      });
+        connectorId: submitForApproval && connectorId ? connectorId : undefined,
+        expectedVersion: activeDoc.version,
+        expectedStatus: activeDoc.status,
+        autosave,
+      }) as { document: ContentDoc; approval: { contentVersion: number } | null };
+      const revision = saved.document;
+      setDocs(previous => previous.map(doc => doc.id === revision.id ? revision : doc));
+      // A later keystroke may have arrived while this save was in flight.
+      if (restore) selectDoc(revision);
+      if (submitForApproval && (saved.approval?.contentVersion !== revision.version || revision.status !== 'pending_approval')) {
+        setFeedback({ status: 'error', text: 'Saved draft v' + revision.version + '. No approval requested. Review the flagged claims and evidence.' });
+        return;
+      }
       setFeedback({
         status: 'info',
-        text: submitForApproval
-          ? `Saved v${activeDoc.version + 1} and submitted a version-bound approval for review in Automation.`
-          : `Saved revision v${activeDoc.version + 1} and updated the line diff.`,
+        text: 'Saved v' + revision.version + (submitForApproval ? ' and requested approval in Automation.' : restore ? ' from v' + restore.version + '.' : '.'),
       });
-      await Promise.all([loadDocs(), onRefresh()]);
+      if (submitForApproval) {
+        setSourceEvidence('');
+        void onRefresh().catch(() => setFeedback({ status: 'error', text: 'Approval requested. Refresh to update the workspace.' }));
+      }
     } catch (err) {
-      setFeedback({ status: 'error', text: err instanceof Error ? err.message : 'Unable to save revision.' });
+      if (err instanceof Error && 'status' in err && err.status === 409) {
+        setConflict(true);
+        setFeedback({ status: 'error', text: 'This document changed elsewhere. Copy your edits before reloading the latest revision.' });
+      } else {
+        setFeedback({ status: 'error', text: err instanceof Error ? err.message : 'Unable to save revision.' });
+      }
     } finally {
+      setAutosaving(false);
       setBusy(false);
     }
   }
@@ -418,6 +523,8 @@ export function ContentSection({
         />
       )}
 
+      {conflict && <Button label="Reload latest revision" isDisabled={locked} onClick={() => void reloadLatest()} />}
+
       <Grid columns={{ minWidth: 260, max: 3 }} gap={4}>
         <Card padding={4}>
           <Stack direction="vertical" gap={3}>
@@ -427,7 +534,15 @@ export function ContentSection({
                 label="New draft"
                 variant="secondary"
                 size="sm"
+                isDisabled={locked}
                 onClick={() => {
+                  if (!canLeave()) return;
+                  setConflict(false);
+                  setFeedback(null);
+                  setTargetUrl('https://' + data.project.primaryDomain + '/guides/');
+                  setEditorMode('write');
+                  setConnectorId('');
+                  setPreviewVersion('');
                   setSelectedId('');
                   setTitle('');
                   setTargetQuery('');
@@ -448,7 +563,8 @@ export function ContentSection({
                         label={d.title}
                         variant={d.id === selectedId ? 'primary' : 'ghost'}
                         size="sm"
-                        onClick={() => selectDoc(d)}
+                        isDisabled={locked}
+                        onClick={() => { if (canLeave()) selectDoc(d); }}
                       />
                       <Stack direction="horizontal" gap={1} wrap="wrap">
                         <Token label={`v${d.version}`} size="sm" />
@@ -491,10 +607,10 @@ export function ContentSection({
                 </Text>
                 <Stack direction="horizontal" gap={2} align="center" wrap="wrap">
                   <Button
-                    label={busy ? 'Generating…' : 'Generate grounded draft'}
+                    label="Generate grounded draft"
                     variant="secondary"
                     size="sm"
-                    isDisabled={busy}
+                    isDisabled={locked}
                     onClick={() => void handleGenerateGroundedBrief()}
                   />
                   <SegmentedControl value={editorMode} onChange={(v) => setEditorMode(v as 'write' | 'preview' | 'diff')} label="Editor view mode">
@@ -505,17 +621,22 @@ export function ContentSection({
                 </Stack>
               </Stack>
 
-              <TextInput label="Document title" value={title} onChange={setTitle} placeholder="Commercial CCTV drain survey pricing guide" />
+              <Text type="supporting" size="sm" color="secondary">
+                {autosaving ? 'Saving draft…' : !activeDoc ? 'Create v1 to start autosaving.' :
+                  activeDoc.status !== 'draft' ? 'Autosave paused. Save a new revision to continue editing.' :
+                  changed ? feedback?.status === 'error' ? 'Unsaved changes. Retry manually.' : 'Unsaved changes' : 'Title and body saved'}
+              </Text>
+              <TextInput isDisabled={busy || loading} label="Document title" value={title} onChange={setTitle} placeholder="Commercial CCTV drain survey pricing guide" />
               <Grid columns={{ minWidth: 280, max: 2 }} gap={2}>
-                <TextInput label="Target URL" value={targetUrl} onChange={setTargetUrl} />
-                <TextInput label="Target query" value={targetQuery} onChange={setTargetQuery} />
+                <TextInput isDisabled={locked || Boolean(activeDoc)} label="Target URL" value={targetUrl} onChange={setTargetUrl} />
+                <TextInput isDisabled={locked || Boolean(activeDoc)} label="Target query" value={targetQuery} onChange={setTargetQuery} />
               </Grid>
 
               <Stack direction="horizontal" gap={1} wrap="wrap">
                 <Button label="H2 heading" variant="ghost" size="sm" onClick={() => insertSnippet('## Section heading')} />
                 <Button label="H3 heading" variant="ghost" size="sm" onClick={() => insertSnippet('### Sub-heading')} />
                 <Button label="Bullet list" variant="ghost" size="sm" onClick={() => insertSnippet('- Verified point one\n- Verified point two')} />
-                <Button label="Pricing table" variant="ghost" size="sm" onClick={() => insertSnippet('| Tier | Scope | Price |\n| --- | --- | --- |\n| Standard | Up to 50m | £240 |')} />
+                <Button label="Pricing table" variant="ghost" size="sm" onClick={() => insertSnippet('| Tier | Scope | Price |\n| --- | --- | --- |\n| Standard | Add scope | Add verified price |')} />
                 <Button label="Citation callout" variant="ghost" size="sm" onClick={() => insertSnippet('> Source evidence: verified operational figure from first-party records.')} />
                 <Button label="FAQ block" variant="ghost" size="sm" onClick={() => insertSnippet('### Frequently asked question\nProvide a concise 2-sentence answer backed by factual evidence.')} />
               </Stack>
@@ -524,6 +645,7 @@ export function ContentSection({
                 <TextArea
                   label="Structured content body (Markdown)"
                   value={bodyMarkdown}
+                  isDisabled={busy || loading}
                   onChange={setBodyMarkdown}
                   rows={12}
                 />
@@ -534,7 +656,20 @@ export function ContentSection({
                 </Card>
               )}
               {editorMode === 'diff' && (
-                <DiffViewer diff={activeDoc?.diff ?? []} />
+                <Stack direction="vertical" gap={2}>
+                  <Text type="supporting" size="sm">Latest saved changes</Text>
+                  <DiffViewer diff={activeDoc?.diff ?? []} />
+                  {preview && (
+                    <>
+                      <Selector label="Previous revisions" value={String(preview.version)}
+                        options={history.map(item => ({ value: String(item.version), label: 'v' + item.version + ' · ' + item.title }))}
+                        onChange={value => { if (typeof value === 'string') setPreviewVersion(value); }} />
+                      <MarkdownPreview markdown={preview.bodyMarkdown} />
+                      <Button label={'Restore v' + preview.version + ' as new draft'} variant="secondary"
+                        isDisabled={locked || conflict} onClick={() => void handleSaveRevision(false, false, preview)} />
+                    </>
+                  )}
+                </Stack>
               )}
             </Stack>
           </Card>
@@ -544,10 +679,11 @@ export function ContentSection({
           <Stack direction="vertical" gap={3}>
             <Text type="large" size="base" weight="medium">Factual validation & publishing gate</Text>
             <Text type="supporting" size="sm" color="secondary">
-              All numerical claims and statements are checked against your verified source evidence before approval or external publishing.
+              The gate checks percentages and flags risky claims. Review facts independently. Source notes stay in this editor until submitted for approval.
             </Text>
             <TextArea
               label="Verified source evidence (first-party docs, quotes, specs)"
+              isDisabled={busy || loading}
               value={sourceEvidence}
               onChange={setSourceEvidence}
               rows={6}
@@ -594,14 +730,14 @@ export function ContentSection({
               <Button
                 label={busy ? 'Saving…' : activeDoc ? 'Save new revision' : 'Create v1 draft'}
                 variant="secondary"
-                isDisabled={busy || !title.trim() || !bodyMarkdown.trim()}
+                isDisabled={!canSave}
                 onClick={() => void handleSaveRevision(false)}
               />
               {activeDoc && (
                 <Button
-                  label={busy ? 'Submitting…' : 'Save & submit version-bound approval'}
+                  label={activeDoc.status === 'pending_approval' ? 'Approval pending' : 'Save & submit version-bound approval'}
                   variant="primary"
-                  isDisabled={busy || !title.trim() || !bodyMarkdown.trim()}
+                  isDisabled={!canSave || !hasEvidence || activeDoc.status === 'pending_approval'}
                   onClick={() => void handleSaveRevision(true)}
                 />
               )}

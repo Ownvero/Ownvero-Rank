@@ -1,3 +1,6 @@
+import { useNavigation, useTab } from '../navigation.js';
+import { summarizeVisibilityObservations } from '@signal/contracts/statistics';
+import { evidenceSource, sources, selectAnswers, dateLabel } from '../evidence.js';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
@@ -5,7 +8,7 @@ import { Card } from '@astryxdesign/core/Card';
 import { Divider } from '@astryxdesign/core/Divider';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Grid } from '@astryxdesign/core/Grid';
-import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
+import { SectionTabs } from '../components/SectionTabs.js';
 import { Selector } from '@astryxdesign/core/Selector';
 import { Stack, StackItem } from '@astryxdesign/core/Stack';
 import { Table, type TableColumn } from '@astryxdesign/core/Table';
@@ -14,6 +17,7 @@ import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Token } from '@astryxdesign/core/Token';
 import {
+  apiFetch,
   formatCostPence,
   signalApi,
   type IntegrationStatusItem,
@@ -42,13 +46,16 @@ export function VisibilitySection({
   onRefresh: () => Promise<void>;
   onNavigate: (section: string) => void;
 }) {
-  const [tab, setTab] = useState<VisibilityTab>('monitor');
+  const [tab, setTab] = useTab<VisibilityTab>(['monitor','prompts','competitors','citations']);
+  const { route, filter } = useNavigation();
+  const source = evidenceSource(data, route.filters.source);
   const [engine, setEngine] = useState<string>('perplexity');
-  const [query, setQuery] = useState<string>(data.prompts?.[0]?.text ?? data.observations[0]?.query ?? '');
+  const [query, setQuery] = useState<string>(String(route.filters.prompt ?? data.prompts?.[0]?.text ?? data.observations[0]?.query ?? ''));
   const [useReplay, setUseReplay] = useState(false);
   const [replayText, setReplayText] = useState(DEFAULT_REPLAY);
-  const [selectedObsId, setSelectedObsId] = useState<string>(data.observations[0]?.id ?? '');
-  const [engineFilter, setEngineFilter] = useState<string>('all');
+  const engineFilter = String(route.filters.engine || 'all');
+  const setEngineFilter = (engine: string) => filter({ engine, answer: '' }, true);
+  const setSelectedObsId = (answer: string) => filter({ answer }, true);
   const [newPrompt, setNewPrompt] = useState('');
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ status: 'info' | 'error'; text: string } | null>(null);
@@ -58,17 +65,21 @@ export function VisibilitySection({
     [integrations],
   );
 
-  const filteredObservations = useMemo(
-    () => (engineFilter === 'all' ? data.observations : data.observations.filter((o) => o.engine === engineFilter)),
-    [data.observations, engineFilter],
-  );
-
-  const selectedObs =
-    data.observations.find((o) => o.id === selectedObsId) ?? filteredObservations[0] ?? null;
+  const filteredObservations = useMemo(() => selectAnswers(data, route.range, source)
+    .filter(o => (engineFilter === 'all' || engineFilter === o.engine) && (!route.filters.prompt || route.filters.prompt === o.query)),
+    [data, engineFilter, route.range, source, route.filters.prompt]);
+  const statsForSelection = useMemo(() => summarizeVisibilityObservations(filteredObservations), [filteredObservations]);
+  const selectedObs = filteredObservations.find(o => o.id === route.filters.answer) ?? filteredObservations[0];
+  const previous = selectedObs && filteredObservations.find(o =>
+    o.query === selectedObs.query && o.engine === selectedObs.engine && o.market === selectedObs.market &&
+    o.collectionMethod === selectedObs.collectionMethod && o.observedAt < selectedObs.observedAt);
+  useEffect(() => {
+    if (typeof route.filters.prompt === 'string') setQuery(route.filters.prompt);
+  }, [route.filters.prompt]);
 
   const citationByDomain = useMemo(() => {
     const map = new Map<string, { domain: string; count: number; category: string; belongsToBrand: boolean; competitor: string | null }>();
-    for (const obs of data.observations) {
+    for (const obs of filteredObservations) {
       for (const c of obs.citations) {
         const prev = map.get(c.normalizedDomain) ?? {
           domain: c.normalizedDomain,
@@ -82,7 +93,7 @@ export function VisibilitySection({
       }
     }
     return Array.from(map.values()).sort((a, b) => b.count - a.count);
-  }, [data.observations]);
+  }, [filteredObservations]);
 
   async function handleRunProbe() {
     if (!query.trim()) return;
@@ -94,6 +105,7 @@ export function VisibilitySection({
         engine,
         ...(useReplay ? { replayText } : {}),
       });
+      filter({ source: useReplay ? 'imported' : 'live_observed', prompt: '', answer: '', engine: '' });
       setFeedback({
         status: 'info',
         text: useReplay
@@ -161,15 +173,21 @@ export function VisibilitySection({
   return (
     <Stack direction="vertical" gap={5}>
       <Stack direction="horizontal" justify="between" align="center" wrap="wrap" gap={3}>
-        <SegmentedControl value={tab} onChange={(v) => setTab(v as VisibilityTab)} label="AI visibility tabs">
-          <SegmentedControlItem value="monitor" label="Engine monitor & evidence" />
-          <SegmentedControlItem value="prompts" label="Prompt portfolio" />
-          <SegmentedControlItem value="competitors" label="Competitor share of voice" />
-          <SegmentedControlItem value="citations" label="Citation sources & brand" />
-        </SegmentedControl>
+        <SectionTabs value={tab} onChange={(v) => setTab(v as VisibilityTab)} label="AI visibility tabs" options={[
+          { value: 'monitor', label: 'Engine monitor & evidence' },
+          { value: 'prompts', label: 'Prompt portfolio' },
+          { value: 'competitors', label: 'Competitor share of voice' },
+          { value: 'citations', label: 'Citation sources & brand' },
+        ]} />
         <Button label="Configure AI keys" variant="ghost" size="sm" onClick={() => onNavigate('settings')} />
       </Stack>
 
+      <Stack direction="horizontal" align="center" wrap="wrap" gap={2}>
+        <Selector label="Evidence source" size="sm" isLabelHidden value={source} options={sources} onChange={source => filter({ source, answer: '' }, true)} />
+        {engineFilter !== 'all' && <Button label="All engines" variant="secondary" size="sm" onClick={() => setEngineFilter('all')} />}
+        {!!route.filters.prompt && <Button label="All prompts" variant="secondary" size="sm" onClick={() => filter({ prompt: '', answer: '' })} />}
+        <Text size="sm" color="secondary">Selected period · {filteredObservations.length} AI answers</Text>
+      </Stack>
       {feedback && (
         <Banner
           status={feedback.status}
@@ -180,28 +198,21 @@ export function VisibilitySection({
 
       {tab === 'monitor' && (
         <Stack direction="vertical" gap={4}>
-          <Grid columns={{ minWidth: 210, max: 4 }} gap={3}>
-            {data.engines.map((eng) => {
-              const ready = configuredProviders.has(eng.requiredSecretKey);
-              const stats = data.visibilitySummary.byEngine.find((b) => b.engine === eng.engine);
-              return (
-                <Card key={eng.engine} padding={3}>
-                  <Stack direction="vertical" gap={1}>
-                    <Stack direction="horizontal" justify="between" align="center" gap={1}>
-                      <Text type="body" size="sm" weight="semibold">{eng.displayName}</Text>
-                      <Token label={ready ? 'Ready' : 'Needs key'} size="sm" />
-                    </Stack>
-                    <Text type="supporting" size="xsm" color="secondary" hasTabularNumbers>
-                      {stats ? `${stats.citationRate}% cited · ${stats.observations} obs` : 'No observations yet'}
-                    </Text>
-                  </Stack>
-                </Card>
-              );
-            })}
+          <Grid columns={{ minWidth: 360, max: 2 }} gap={4}>
+            <EngineVisibilityChart data={statsForSelection.byEngine} observations={filteredObservations} />
+            <Card padding={4}><Stack gap={3}>
+              <Text as="h2" weight="semibold">Answer coverage</Text>
+              <Text size="sm" color="secondary">Model API and search snapshots are collected separately from imported responses. Organic SERPs are in Research.</Text>
+              {statsForSelection.byEngine.map(row => <Stack key={row.engine} gap={1}>
+                <Divider />
+                <Stack direction="horizontal" align="center" justify="between" wrap="wrap">
+                  <Button label={row.engine.replaceAll('_',' ')} variant="ghost" size="sm" onClick={() => setEngineFilter(row.engine)} />
+                  <Text size="sm" hasTabularNumbers>{row.citationRate}% cited · {row.mentionRate}% mentioned · n={row.observations}</Text>
+                </Stack>
+              </Stack>)}
+              <Text size="sm" color="secondary">{citationByDomain.length} cited domains · {statsForSelection.recommendationRate.successes} recommendations</Text>
+            </Stack></Card>
           </Grid>
-
-          <EngineVisibilityChart data={data.visibilitySummary.byEngine} />
-
           <Card padding={4}>
             <Stack direction="vertical" gap={3}>
               <Stack direction="horizontal" justify="between" align="center" wrap="wrap" gap={2}>
@@ -226,7 +237,7 @@ export function VisibilitySection({
                   label="AI surface"
                   value={engine}
                   onChange={(v) => { if (typeof v === 'string') setEngine(v); }}
-                  options={data.engines.map((e) => ({ value: e.engine, label: e.displayName }))}
+                  options={data.engines.filter(e => !e.engine.endsWith('_organic')).map((e) => ({ value: e.engine, label: e.displayName + (configuredProviders.has(e.requiredSecretKey) ? '' : ' · Needs key') }))}
                 />
                 <Stack justify="end">
                   <Button
@@ -263,7 +274,7 @@ export function VisibilitySection({
                     onChange={(v) => { if (typeof v === 'string') setEngineFilter(v); }}
                     options={[
                       { value: 'all', label: 'All surfaces' },
-                      ...data.engines.map((e) => ({ value: e.engine, label: e.displayName })),
+                      ...data.engines.filter(e => !e.engine.endsWith('_organic')).map((e) => ({ value: e.engine, label: e.displayName + (configuredProviders.has(e.requiredSecretKey) ? '' : ' · Needs key') })),
                     ]}
                   />
                 </Stack>
@@ -291,9 +302,15 @@ export function VisibilitySection({
                       <OriginToken origin={selectedObs.dataOrigin} />
                     </Stack>
                     <Text type="body" size="sm" weight="semibold">{selectedObs.query}</Text>
+                    <Text size="sm" color="secondary">{dateLabel(selectedObs.observedAt)} · {selectedObs.market} · {selectedObs.providerVersion}</Text>
                     <Card padding={3}>
                       <Text type="body" size="sm">{selectedObs.rawResponseText}</Text>
                     </Card>
+                    {previous && <Stack gap={2}>
+                      <Text size="sm" weight="semibold">Previous answer · {dateLabel(previous.observedAt)}</Text>
+                      <Text size="sm" color="secondary">{previous.providerVersion} · {previous.cited ? 'Cited' : 'No citation'}{previous.providerVersion !== selectedObs.providerVersion ? ' · Model version changed' : ''}</Text>
+                      <Text size="sm">{previous.rawResponseText}</Text>
+                    </Stack>}
                     <Divider />
                     <Text type="supporting" size="sm" weight="semibold">
                       Extracted citations ({selectedObs.citations.length})
@@ -376,10 +393,10 @@ export function VisibilitySection({
             <Stack direction="vertical" gap={3}>
               <Text type="large" size="base" weight="medium">Share of voice by cited domain</Text>
               <Divider />
-              {data.visibilitySummary.shareOfVoiceByDomain.length === 0 ? (
+              {statsForSelection.shareOfVoiceByDomain.length === 0 ? (
                 <Text type="supporting" size="sm" color="secondary">No citation share data recorded yet.</Text>
               ) : (
-                data.visibilitySummary.shareOfVoiceByDomain.map((d) => (
+                statsForSelection.shareOfVoiceByDomain.map((d) => (
                   <Stack key={d.domain} direction="horizontal" justify="between" align="center">
                     <Stack direction="horizontal" gap={1.5} align="center">
                       <Text type="body" size="sm" weight={d.isBrand ? 'semibold' : 'normal'}>{d.domain}</Text>
@@ -402,7 +419,7 @@ export function VisibilitySection({
                 <Text type="supporting" size="sm" color="secondary">No competitors configured yet.</Text>
               ) : (
                 data.project.competitors.map((c) => {
-                  const cited = citationByDomain.find((d) => c.domain && d.domain.includes(c.domain));
+                  const cited = citationByDomain.find((d) => c.domain && (d.domain === c.domain || d.domain.endsWith('.' + c.domain)));
                   return (
                     <Stack key={c.name + c.domain} direction="horizontal" justify="between" align="center">
                       <Stack direction="vertical" gap={0}>
@@ -447,8 +464,8 @@ export function VisibilitySection({
               <Divider />
               <StatMetric
                 label="Average brand sentiment"
-                value={data.visibilitySummary.avgSentimentScore.toFixed(2)}
-                comparison="Scale -1.0 (negative) to +1.0 (positive) across mentions"
+                value={filteredObservations.length ? statsForSelection.avgSentimentScore.toFixed(2) : '—'}
+                comparison="Scale -1.0 (negative) to +1.0 (positive) across selected answers"
               />
               <Text type="supporting" size="sm" weight="semibold">Tracked brand aliases</Text>
               <Stack direction="horizontal" gap={1.5} wrap="wrap">
@@ -485,13 +502,80 @@ export function WebsiteSection({
   data: OverviewResponse;
   onRefresh: () => Promise<void>;
 }) {
-  const [tab, setTab] = useState<WebsiteTab>('crawl');
+  const [tab, setTab] = useTab<WebsiteTab>(['crawl', 'audits', 'logs', 'commerce']);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ status: 'info' | 'error'; text: string } | null>(null);
 
   // Crawl state
   const [seedUrl, setSeedUrl] = useState(`https://${data.project.primaryDomain}/`);
   const [maxPages, setMaxPages] = useState('12');
+
+  type CrawlJob = OverviewResponse['jobs'][number];
+  const [delay, setDelay] = useState('250');
+  const [confirmCancel, setConfirmCancel] = useState('');
+  const [expandedIssue, setExpandedIssue] = useState('');
+  const { route, filter } = useNavigation();
+  const activeAudit = route.filters.audit;
+  const setActiveAudit = (audit: string) => filter({ audit }, true);
+  const selectedAudit = data.audits.find((a) => a.id === activeAudit);
+  const [crawlJobs, setCrawlJobs] = useState(() => data.jobs.filter((j) => j.type === 'site_crawl'));
+  const pending = (job: CrawlJob) => job.status === 'queued' || job.status === 'running';
+  const inProgress = crawlJobs.filter(pending);
+
+  useEffect(() => {
+    setCrawlJobs(data.jobs.filter((j) => j.type === 'site_crawl'));
+  }, [data.jobs]);
+
+  useEffect(() => {
+    if (tab !== 'crawl' || busy || !crawlJobs.some(pending)) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const { jobs } = await apiFetch<{ jobs: CrawlJob[] }>(
+          `/api/projects/${encodeURIComponent(data.project.id)}/jobs?type=site_crawl`, { signal: controller.signal },
+        );
+        if (controller.signal.aborted) return;
+        setCrawlJobs(jobs);
+        const finished = jobs.find((job) => !pending(job) && crawlJobs.some((old) => old.id === job.id && pending(old)));
+        if (finished) {
+          setFeedback({
+            status: finished.status === 'failed' ? 'error' : 'info',
+            text: finished.status === 'failed' ? finished.errorMessage || 'Crawl failed.' : `Crawl ${finished.status}.`,
+          });
+          await onRefresh();
+        }
+      } catch (err) {
+        if (!controller.signal.aborted) setFeedback({ status: 'error', text: 'Could not check the crawl queue. Refresh to reconnect.' });
+      }
+    }, 4000);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [crawlJobs, tab, busy, data.project.id, onRefresh]);
+
+  async function handleQueueAction(cancelId?: string) {
+    setBusy(true);
+    setFeedback(null);
+    setConfirmCancel('');
+    try {
+      if (cancelId) {
+        const { job } = await apiFetch<{ job: CrawlJob }>(`/api/jobs/${encodeURIComponent(cancelId)}/cancel`, { method: 'POST' });
+        setFeedback({ status: 'info', text: `Crawl ${job.status}.` });
+      } else {
+        const { job } = await apiFetch<{ job: CrawlJob }>(`/api/projects/${encodeURIComponent(data.project.id)}/crawls/queue`, {
+          method: 'POST',
+          body: JSON.stringify({ seedUrl: seedUrl.trim(), maxPages: Number(maxPages), requestDelayMs: Number(delay) }),
+        });
+        setFeedback({ status: job.status === 'failed' ? 'error' : 'info', text: `Crawl ${job.status}. Requests with the same settings are combined for one minute.` });
+      }
+      await onRefresh();
+    } catch (err) {
+      setFeedback({ status: 'error', text: err instanceof Error ? err.message : 'Could not update the crawl queue.' });
+    } finally {
+      setBusy(false);
+    }
+  }
 
   // Single audit & Lighthouse state
   const [auditUrl, setAuditUrl] = useState(`https://${data.project.primaryDomain}/`);
@@ -501,7 +585,7 @@ export function WebsiteSection({
   const [commerceReport, setCommerceReport] = useState<{ score: number; checks: Array<{ code: string; label: string; passed: boolean; evidence: string; recommendation: string }> } | null>(null);
 
   // Crawler logs state
-  const [rawLogs, setRawLogs] = useState(SAMPLE_LOGS);
+  const [rawLogs, setRawLogs] = useState(data.project.dataOrigin === 'demo_seed' ? SAMPLE_LOGS : '');
   const [logEvents, setLogEvents] = useState<Awaited<ReturnType<typeof signalApi.listCrawlerLogs>>['events']>([]);
 
   useEffect(() => {
@@ -513,6 +597,10 @@ export function WebsiteSection({
   const latestCrawl = data.crawls?.[0] ?? null;
 
   async function handleRunCrawl() {
+    if (!Number.isInteger(Number(maxPages)) || Number(maxPages) < 1 || Number(maxPages) > 25) {
+      setFeedback({ status: 'error', text: 'Choose a page limit from 1 to 25.' });
+      return;
+    }
     setBusy(true);
     setFeedback(null);
     try {
@@ -572,7 +660,7 @@ export function WebsiteSection({
       const res = await signalApi.ingestCrawlerLogs(data.project.id, rawLogs);
       setFeedback({
         status: 'info',
-        text: `Ingested ${res.summary.parsedLines} of ${res.summary.totalLines} log lines across ${Object.keys(res.summary.byBot).length} verified bot signatures.`,
+        text: `Ingested ${res.summary.parsedLines} of ${res.summary.totalLines} log lines across ${Object.keys(res.summary.byBot).length} recognised user-agent signatures. Identity is unverified.`,
       });
       const updated = await signalApi.listCrawlerLogs(data.project.id);
       setLogEvents(updated.events);
@@ -589,18 +677,21 @@ export function WebsiteSection({
     { key: 'readinessScore', header: 'Readiness', align: 'end', renderCell: (row) => <Text type="body" size="sm" hasTabularNumbers>{String(row.readinessScore)}</Text> },
     { key: 'wordCount', header: 'Words', align: 'end', renderCell: (row) => <Text type="body" size="sm" hasTabularNumbers>{String(row.wordCount)}</Text> },
     { key: 'structuredDataTypes', header: 'Schema types', renderCell: (row) => <Text type="supporting" size="xsm" color="secondary">{row.structuredDataTypes.join(', ') || 'None'}</Text> },
-    { key: 'defects', header: 'Defects', align: 'end', renderCell: (row) => <Text type="body" size="sm" hasTabularNumbers>{String(row.defects.length)}</Text> },
+    { key: 'defects', header: 'Defects', align: 'end', renderCell: (row) => (
+      <Button size="sm" variant="ghost" label={row.id === activeAudit ? 'Close' : `Inspect (${row.defects.length})`}
+        onClick={() => setActiveAudit(row.id === activeAudit ? '' : row.id)} />
+    ) },
     { key: 'dataOrigin', header: 'Origin', renderCell: (row) => <OriginToken origin={row.dataOrigin} /> },
   ];
 
   return (
     <Stack direction="vertical" gap={5}>
-      <SegmentedControl value={tab} onChange={(v) => setTab(v as WebsiteTab)} label="Website intelligence tabs">
-        <SegmentedControlItem value="crawl" label="Site crawl & grouped issues" />
-        <SegmentedControlItem value="audits" label="Page audits & Lighthouse" />
-        <SegmentedControlItem value="logs" label="AI crawler & referral logs" />
-        <SegmentedControlItem value="commerce" label="Agent commerce" />
-      </SegmentedControl>
+      <SectionTabs value={tab} onChange={(v) => setTab(v as WebsiteTab)} label="Website intelligence tabs" options={[
+          { value: 'crawl', label: 'Site crawl & grouped issues' },
+          { value: 'audits', label: 'Page audits & Lighthouse' },
+          { value: 'logs', label: 'AI crawler & referral logs' },
+          { value: 'commerce', label: 'Agent commerce' },
+        ]} />
 
       {feedback && (
         <Banner
@@ -616,17 +707,47 @@ export function WebsiteSection({
             <Stack direction="vertical" gap={3}>
               <Text type="large" size="base" weight="medium">Scheduled and on-demand multi-page site crawl</Text>
               <Text type="supporting" size="sm" color="secondary">
-                Discovers XML sitemaps, parses robots.txt AI crawler directives, skips unchanged pages via SHA-256 content hashes, detects orphan pages, and groups technical defects.
+                Stay on one origin and follow robots.txt. Queue a resumable crawl for a worker or run a one-off check here.
               </Text>
-              <Stack direction="horizontal" gap={2} align="end" wrap="wrap">
-                <StackItem size="fill">
-                  <TextInput label="Seed URL" value={seedUrl} onChange={setSeedUrl} />
-                </StackItem>
-                <Stack width={120}>
-                  <TextInput label="Max pages" value={maxPages} onChange={setMaxPages} />
-                </Stack>
-                <Button label={busy ? 'Crawling…' : 'Start multi-page crawl'} variant="primary" isDisabled={busy} onClick={() => void handleRunCrawl()} />
+              <TextInput label="Seed URL" value={seedUrl} onChange={setSeedUrl} />
+              <Grid columns={{ minWidth: 150, max: 2 }} gap={3}>
+                <TextInput label="Max pages (1–25)" value={maxPages} onChange={setMaxPages} />
+                <Selector label="Queue request spacing" value={delay} onChange={(v) => { if (v) setDelay(v); }}
+                  options={['100', '250', '500', '1000', '2000'].map((n) => ({ value: n, label: `${n} ms` }))} />
+              </Grid>
+              <Stack direction="horizontal" gap={2} align="center" wrap="wrap">
+                <Button label="Queue crawl" variant="primary" isDisabled={busy} onClick={() => void handleQueueAction()} />
+                <Button label="Run now" variant="secondary" isDisabled={busy} onClick={() => void handleRunCrawl()} />
               </Stack>
+              {inProgress.length > 0 && (
+                <>
+                  <Divider />
+                  <Text weight="semibold" size="sm">Crawl queue</Text>
+                  {inProgress.map((job) => (
+                    <Stack key={job.id} gap={1}>
+                      <Text type="code" size="xsm" maxLines={1}>{job.payload?.seedUrl || job.id}</Text>
+                      <Stack direction="horizontal" align="center" justify="between" wrap="wrap" gap={2}>
+                        <Text size="sm" color="secondary" hasTabularNumbers>
+                          {job.status === 'queued' ? 'Waiting for worker or cron' : `Running · attempt ${job.attempts}`}
+                          {job.result?.progress && ` · ${job.result.progress.pagesCrawled} of ${job.result.progress.maxPages} pages`}
+                        </Text>
+                        {confirmCancel === job.id ? (
+                          <Stack direction="horizontal" gap={1}>
+                            <Button size="sm" label="Keep running" variant="ghost" onClick={() => setConfirmCancel('')} />
+                            <Button size="sm" label="Confirm cancellation" variant="destructive" isDisabled={busy} onClick={() => void handleQueueAction(job.id)} />
+                          </Stack>
+                        ) : (
+                          <Button size="sm" label="Cancel crawl" isDisabled={busy} onClick={() => setConfirmCancel(job.id)} />
+                        )}
+                      </Stack>
+                      {job.status === 'queued' && job.errorMessage && <Text size="sm" color="secondary">Last attempt · {job.errorMessage}</Text>}
+                    </Stack>
+                  ))}
+                </>
+              )}
+              {crawlJobs[0]?.status === 'failed' && (
+                <Text size="sm" color="secondary">Latest queued crawl failed · {crawlJobs[0].errorMessage || 'Check worker logs.'}</Text>
+              )}
             </Stack>
           </Card>
 
@@ -648,19 +769,22 @@ export function WebsiteSection({
                       <Text type="supporting" size="sm" color="secondary">No grouped technical defects detected in latest crawl.</Text>
                     ) : (
                       latestCrawl.groupedIssues.map((issue) => (
-                        <Card key={issue.code} padding={3}>
-                          <Stack direction="vertical" gap={1}>
-                            <Stack direction="horizontal" justify="between" align="center" gap={2}>
-                              <Text type="body" size="sm" weight="semibold">{issue.message}</Text>
-                              <Stack direction="horizontal" gap={1}>
-                                <Token label={issue.severity} size="sm" />
-                                <Token label={`${issue.affectedCount} page${issue.affectedCount === 1 ? '' : 's'}`} size="sm" />
-                              </Stack>
-                            </Stack>
-                            <Text type="supporting" size="xsm" color="secondary">{issue.recommendation}</Text>
-                            <Text type="code" size="xsm" color="secondary">{issue.affectedUrls.slice(0, 3).join(', ')}</Text>
+                        <Stack key={issue.code} gap={1.5}>
+                          <Stack direction="horizontal" justify="between" align="center" wrap="wrap" gap={1}>
+                            <Text size="sm" weight="semibold">{issue.message}</Text>
+                            <Text size="xsm" color="secondary">{issue.severity} severity</Text>
                           </Stack>
-                        </Card>
+                          <Text type="supporting" size="sm" color="secondary">{issue.recommendation}</Text>
+                          <Stack direction="horizontal">
+                            <Button size="sm" variant="ghost"
+                              label={expandedIssue === issue.code ? 'Hide URLs' : `Show ${issue.affectedCount} affected URL${issue.affectedCount === 1 ? '' : 's'}`}
+                              onClick={() => setExpandedIssue(expandedIssue === issue.code ? '' : issue.code)} />
+                          </Stack>
+                          {expandedIssue === issue.code && issue.affectedUrls.map((url) => (
+                            <Text key={url} type="code" size="xsm" maxLines={3}>{url}</Text>
+                          ))}
+                          <Divider />
+                        </Stack>
                       ))
                     )}
                   </Stack>
@@ -668,14 +792,29 @@ export function WebsiteSection({
 
                 <Card padding={4}>
                   <Stack direction="vertical" gap={2}>
-                    <Text type="large" size="base" weight="medium">Robots.txt AI crawler policy</Text>
+                    <Text type="large" size="base" weight="medium">Robots.txt crawler rules</Text>
                     <Divider />
-                    <Text type="supporting" size="sm" color="secondary">
-                      Blocked AI crawlers: {latestCrawl.robotsSummary?.blockedAiCrawlers?.join(', ') || 'None blocked'}
-                    </Text>
-                    <Text type="supporting" size="sm" color="secondary">
-                      Allowed AI crawlers: {latestCrawl.robotsSummary?.allowedAiCrawlers?.join(', ') || 'All default bots allowed'}
-                    </Text>
+                    {latestCrawl.robotsSummary?.aiCrawlerAccess && latestCrawl.robotsSummary.found ? (
+                      Object.entries(latestCrawl.robotsSummary.aiCrawlerAccess).map(([agent, access]) => (
+                        <Stack key={agent} direction="horizontal" align="center" justify="between" gap={2}>
+                          <Text size="sm">{agent}</Text>
+                          <Text size="sm" color="secondary">{access}</Text>
+                        </Stack>
+                      ))
+                    ) : (
+                      <Text size="sm" color="secondary">
+                        {latestCrawl.robotsSummary?.blockedAiCrawlers?.length
+                          ? `Blocked crawlers · ${latestCrawl.robotsSummary.blockedAiCrawlers.join(', ')}`
+                          : 'No recorded rules for this crawl.'}
+                      </Text>
+                    )}
+                    <Text size="sm" color="secondary">Policy only. Traffic logs are needed to assess crawler visits.</Text>
+                    {latestCrawl.robotsSummary?.blockedByPolicy != null && (
+                      <Text size="sm" hasTabularNumbers>
+                        {latestCrawl.robotsSummary.blockedByPolicy} requests excluded by scope or policy
+                        {latestCrawl.robotsSummary.skippedFetches != null && ` · ${latestCrawl.robotsSummary.skippedFetches} skipped resources`}
+                      </Text>
+                    )}
                     {latestCrawl.orphanUrls.length > 0 && (
                       <>
                         <Divider />
@@ -736,6 +875,26 @@ export function WebsiteSection({
           <Card padding={4}>
             <Stack direction="vertical" gap={3}>
               <Text type="large" size="base" weight="medium">Audited pages ({data.audits.length})</Text>
+              {selectedAudit && (
+                <Stack gap={2}>
+                  <Stack direction="horizontal" justify="between" wrap="wrap" align="center">
+                    <Text size="sm" weight="semibold">{selectedAudit.title || 'Untitled page'}</Text>
+                    <Button size="sm" label="Close inspection" variant="ghost" onClick={() => setActiveAudit('')} />
+                  </Stack>
+                  <Text type="code" size="xsm" maxLines={2}>{selectedAudit.url}</Text>
+                  <Text size="sm" color="secondary">{new Date(selectedAudit.fetchedAt).toLocaleString()} · HTTP {selectedAudit.statusCode} · {selectedAudit.responseTimeMs} ms</Text>
+                  {!selectedAudit.defects.length && <Text size="sm">No defects recorded for this audit.</Text>}
+                  {selectedAudit.defects.map((finding, index) => (
+                    <Stack key={index} gap={1}>
+                      <Divider />
+                      <Text weight="semibold" size="sm">{finding.severity} · {finding.message}</Text>
+                      <Text type="code" size="xsm" color="secondary" maxLines={4}>{finding.evidence}</Text>
+                      <Text size="sm">{finding.recommendation}</Text>
+                    </Stack>
+                  ))}
+                  <Divider />
+                </Stack>
+              )}
               <Table
                 columns={auditColumns}
                 data={data.audits}

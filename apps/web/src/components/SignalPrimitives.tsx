@@ -1,3 +1,8 @@
+import { Button } from '@astryxdesign/core/Button';
+import { Selector } from '@astryxdesign/core/Selector';
+import { useNavigation } from '../navigation.js';
+import type { OverviewResponse } from '../api.js';
+import { percentage } from '../evidence.js';
 import React from 'react';
 import { Card } from '@astryxdesign/core/Card';
 import { Stack } from '@astryxdesign/core/Stack';
@@ -70,73 +75,61 @@ export function StatMetric({
   );
 }
 
-/**
- * Primary chart moment: Multi-engine citation & mention comparison.
- * Uses Astryx design tokens (no raw hex values), muted gridlines, tabular labels.
- */
-export function EngineVisibilityChart({
-  data,
-}: {
+export function EngineVisibilityChart({ data, observations = [], onInspect }: {
   data: Array<{ engine: string; mentionRate: number; citationRate: number; observations: number }>;
+  observations?: OverviewResponse['observations'];
+  onInspect?: () => void;
 }) {
-  const formatted = data.map((d) => ({
-    ...d,
-    label: d.engine.replace(/_/g, ' '),
-  }));
-
-  return (
-    <Card padding={5}>
-      <Stack direction="vertical" gap={3}>
-        <Stack direction="horizontal" justify="between" align="center" wrap="wrap" gap={2}>
-          <Stack direction="vertical" gap={0.5}>
-            <Text type="large" size="lg" weight="medium">
-              Engine mention and citation rates
-            </Text>
-            <Text type="supporting" size="sm" color="secondary">
-              Grounded share across observed prompts by search surface
-            </Text>
-          </Stack>
-          <Stack direction="horizontal" gap={2} align="center">
-            <Token label="Mention rate %" size="sm" />
-            <Token label="Citation rate %" size="sm" />
-          </Stack>
-        </Stack>
-        <Divider />
-        <Stack height={240} width="100%">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={formatted} margin={{ top: 8, right: 12, left: 0, bottom: 4 }} barGap={6}>
-              <CartesianGrid strokeDasharray="2 4" vertical={false} stroke="var(--color-border)" />
-              <XAxis
-                dataKey="label"
-                tick={{ fontSize: 12, fill: 'var(--color-text-secondary)' }}
-                axisLine={false}
-                tickLine={false}
-              />
-              <YAxis
-                domain={[0, 100]}
-                tickFormatter={(v) => `${v}%`}
-                tick={{ fontSize: 11, fill: 'var(--color-text-secondary)' }}
-                axisLine={false}
-                tickLine={false}
-                width={40}
-              />
-              <Tooltip
-                cursor={{ fill: 'var(--color-background-muted)' }}
-                contentStyle={{
-                  background: 'var(--color-background-card)',
-                  border: '1px solid var(--color-border)',
-                  borderRadius: 'var(--radius-md)',
-                  fontSize: 12,
-                }}
-              />
-              <Bar dataKey="mentionRate" name="Mention rate %" fill="var(--color-data-gray-3)" isAnimationActive={false} radius={[4, 4, 0, 0]} maxBarSize={28} />
-              <Bar dataKey="citationRate" name="Citation rate %" fill="var(--color-data-orange-3)" isAnimationActive={false} radius={[4, 4, 0, 0]} maxBarSize={28} />
-            </BarChart>
-          </ResponsiveContainer>
-        </Stack>
-      </Stack>
-    </Card>
-  );
+  const { route, filter } = useNavigation();
+  const daily = route.filters.chart === 'daily';
+  const byDay = new Map<string, { count: number; mentions: number; citations: number }>();
+  for (const o of observations) {
+    const key = o.observedAt.slice(0, 10);
+    const bucket = byDay.get(key) ?? { count: 0, mentions: 0, citations: 0 };
+    bucket.count++; bucket.mentions += Number(o.mentioned); bucket.citations += Number(o.cited);
+    byDay.set(key, bucket);
+  }
+  const formatted = daily
+    ? [...byDay].sort(([a], [b]) => a.localeCompare(b)).map(([day, b]) => ({
+      label: day.slice(5), observations: b.count, mentionRate: percentage(b.mentions, b.count)!, citationRate: percentage(b.citations, b.count)!,
+    }))
+    : data.map(o => ({ ...o, label: ({ chatgpt: 'ChatGPT', google_ai_overviews: 'AI Overviews', google_ai_mode: 'AI Mode',
+        perplexity: 'Perplexity', claude: 'Claude', gemini: 'Gemini', copilot: 'Copilot', grok: 'Grok' } as Record<string, string>)[o.engine] ?? o.engine }));
+  const bars = [
+    ['mentionRate', 'Mentions', 'var(--color-icon-secondary)'],
+    ['citationRate', 'Citations', 'var(--color-text-accent)'],
+  ] as const;
+  return <Card padding={5}><Stack gap={3}>
+    <Stack direction="horizontal" justify="between" align="center" wrap="wrap" gap={2}>
+      <Text as="h2" size="lg" weight="semibold">AI visibility</Text>
+      <Selector label="Chart grouping" size="sm" isLabelHidden value={daily ? 'daily' : 'engine'}
+        onChange={v => filter({ chart: v }, true)} options={[{ value: 'engine', label: 'By engine' }, { value: 'daily', label: 'By day' }]} />
+    </Stack>
+    <Stack direction="horizontal" gap={3} wrap="wrap">
+      <Text size="sm" color="secondary">● Mentions</Text><Text size="sm" color="accent">● Citations</Text>
+      <Text size="sm" color="secondary">{observations.length} answers</Text>
+    </Stack>
+    {!formatted.length ? <Text size="sm" color="secondary">No AI answers match these dates and source. Select another range or run a visibility check.</Text> :
+      <Stack height={Math.max(180, daily ? 184 : 41 * data.length)} width="100%">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={formatted} layout={daily ? 'horizontal' : 'vertical'} barGap={2} margin={{ top: 4, right: 14, left: 0, bottom: 0 }}>
+            <CartesianGrid strokeDasharray="3 4" horizontal={daily} vertical={!daily} stroke="var(--color-border)" />
+            {daily ? <XAxis dataKey="label" tick={{fontSize: 11, fill:'var(--color-text-secondary)'}} axisLine={false} tickLine={false} /> :
+              <XAxis type="number" domain={[0, 100]} tickFormatter={n => n + '%'} tick={{ fontSize: 11, fill: 'var(--color-text-secondary)' }} axisLine={false} tickLine={false} />}
+            {daily ? <YAxis domain={[0, 100]} tickFormatter={n => n + '%'} width={38} axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: 'var(--color-text-secondary)' }} /> :
+              <YAxis type="category" dataKey="label" width={88} axisLine={false} tickLine={false} interval={0} tick={{ fontSize: 12, fill: 'var(--color-text-secondary)' }} />}
+            <Tooltip cursor={{ fill: 'var(--color-background-muted)' }} formatter={(value: number) => value + '%'}
+              labelFormatter={(label, payload) => label + ' · n=' + (payload[0]?.payload.observations ?? 0)}
+              contentStyle={{ background: 'var(--color-background-popover)', borderColor: 'var(--color-border)', borderRadius: 'var(--radius-element)' }}/>
+            {bars.map(([key, name, color]) => <Bar key={key} dataKey={key} name={name} fill={color} isAnimationActive={false} radius={3} maxBarSize={daily ? 22 : 9} />)}
+          </BarChart>
+        </ResponsiveContainer>
+      </Stack>}
+    <Stack direction="horizontal" justify="between" align="center" wrap="wrap" gap={1}>
+      <Text size="sm" color="secondary">{daily ? 'Sampled days only · UTC' : 'Share of answers per engine'}</Text>
+      {onInspect && <Button label="View evidence" variant="ghost" size="sm" onClick={onInspect} />}
+    </Stack>
+  </Stack></Card>;
 }
 
 /**
@@ -176,7 +169,7 @@ export function KnowledgeGraphPanel({
             const from = nodeById.get(e.from);
             const to = nodeById.get(e.to);
             return (
-              <Stack key={`${e.from}-${e.to}-${idx}`} direction="horizontal" justify="between" align="center" gap={2}>
+              <Stack key={`${e.from}-${e.to}-${idx}`} direction="horizontal" justify="between" align="center" wrap="wrap" gap={2}>
                 <Text type="body" size="sm">
                   {from?.label ?? e.from} → {to?.label ?? e.to}
                 </Text>

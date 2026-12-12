@@ -24,18 +24,19 @@ def run() -> None:
 
     with sync_playwright() as p:
         browser = p.chromium.launch(
-            executable_path="/usr/bin/google-chrome",
+            executable_path=os.getenv("CHROME_PATH") or None,
             headless=True,
-            args=["--no-sandbox", "--disable-gpu"],
+
         )
         context = browser.new_context(viewport={"width": 1440, "height": 900})
         page = context.new_page()
 
+        page.set_default_timeout(9000)
         page.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
         page.on("pageerror", lambda err: page_errors.append(str(err)))
 
         # 0. Load app & complete real owner bootstrap / sign-in if prompted
-        page.goto(BASE_URL, wait_until="networkidle")
+        page.goto(BASE_URL + "/?tenant=tenant_demo&project=proj_demo_drainage", wait_until="networkidle")
         page.wait_for_timeout(1200)
         if page.locator("text=Set up SIGNAL").count() > 0:
             page.get_by_label("Your name").click()
@@ -56,18 +57,17 @@ def run() -> None:
                 page.get_by_text("SIGNAL Demo Workspace (fictional data)").first.click()
             page.wait_for_selector("text=AI citation rate", timeout=15000)
         elif page.locator("text=Sign in").count() > 0:
-            page.get_by_label("Work email").fill("qa@signal.test")
+            page.get_by_label("Email", exact=True).fill("qa@signal.test")
             page.get_by_label("Password").fill("signal-qa-password-2026")
-            page.get_by_role("button", name="Sign in").click()
+            page.get_by_role("button", name="Sign in", exact=True).click()
+            page.wait_for_load_state("networkidle")
+            if page.get_by_text("No projects yet").count():
+                page.get_by_text("Harbourline Agency").first.click()
+                page.get_by_text("SIGNAL Demo Workspace (fictional data)").first.click()
             page.wait_for_selector("text=AI citation rate", timeout=15000)
 
-        # Switch project selector to Harbourline Drainage (Demo) if another demo project is selected
-        if page.get_by_text("Brightside Events (Demo)").count() > 0:
-            page.get_by_text("Brightside Events (Demo)").first.click()
-            page.wait_for_timeout(300)
-            page.get_by_text("Harbourline Drainage (Demo)").first.click()
-            page.wait_for_selector("text=harbourline.example", timeout=10000)
-            page.wait_for_timeout(500)
+        page.wait_for_selector("text=harbourline.example", timeout=10000)
+        page.get_by_text("AI citation rate", exact=True).wait_for()
 
         # Clear expected pre-auth /api/auth/me 401 probe; enforce zero console errors after login
         console_errors.clear()
@@ -194,12 +194,12 @@ def run() -> None:
         page.wait_for_selector("text=No vendor phone-home", timeout=10000)
         checks.append({"check": "09_settings_integration_test_and_license", "passed": True})
 
-        # 10. Dark mode Stone theme verification
+        # 10. Dark mode SIGNAL theme verification
         nav.get_by_role("button", name="Dark").click()
         nav.get_by_text("Overview", exact=True).click()
         page.wait_for_selector("text=AI citation rate", timeout=10000)
         page.screenshot(path=str(OUT_DIR / "10_overview_dark.png"), full_page=False)
-        checks.append({"check": "10_dark_mode_stone_theme", "passed": True})
+        checks.append({"check": "10_dark_mode_signal_theme", "passed": True})
 
         # 11. Tablet (768x1024) & Mobile (390x844) responsive layout verification
         nav.get_by_role("button", name="Light").click()
