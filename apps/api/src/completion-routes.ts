@@ -14,6 +14,8 @@ import {
   eq,
   generatedReports,
   keywords,
+  sql,
+  inArray,
   opportunities,
   pageAudits,
   projects,
@@ -63,6 +65,7 @@ import {
   type PublishConnectorConfig,
   type SpecialistAgentId,
 } from '@signal/content-execution';
+import { registerResearchGrid } from './research-grid.js';
 import { requirePermission } from './auth.js';
 import { persistAudit, resolveProviderKeys } from './job-runtime.js';
 import { runMeteredOperation } from './metered-execution.js';
@@ -216,6 +219,8 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
     return { revoked: true, provider, keyName };
   });
 
+  registerResearchGrid(app, db);
+
   // 2. Search Intelligence: ALL paid DataForSEO operations routed through atomic budget reservation + idempotency
   app.post('/api/projects/:projectId/research/keywords', async (req, reply) => {
     requirePermission(req, 'research:run');
@@ -264,7 +269,7 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
                 difficulty: kw.difficulty,
                 cpcPence: kw.cpcPence,
                 source: 'dataforseo',
-                dataOrigin: 'live_observed',
+                dataOrigin: 'provider_estimate',
               })
               .onConflictDoNothing()
               .returning();
@@ -369,7 +374,19 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
             market: project.market,
             language: project.language,
           });
-          return { data: { domainExplorer: result }, actualCostCents: result.costCents };
+          // Preserve the provider contract while adding the view's page roll-up from the sampled terms.
+          const pages = new Map<string, number>();
+          for (const item of result.topKeywords) {
+            if (item.url) pages.set(item.url, (pages.get(item.url) ?? 0) + 1);
+          }
+          const domainExplorer = {
+            ...result,
+            organicKeywordsCount: result.organicKeywordsTotal,
+            estimatedTrafficEtv: result.estimatedTrafficMonthly,
+            topPages: Array.from(pages, ([url, organicKeywords]) => ({ url, organicKeywords, etv: null }))
+              .sort((a, b) => b.organicKeywords - a.organicKeywords),
+          };
+          return { data: { domainExplorer }, actualCostCents: result.costCents };
         },
       });
       return { ...metered.data, jobId: metered.jobId, deduplicated: metered.deduplicated };
@@ -434,12 +451,17 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
     const project = await getScopedProject(req.tenantCtx.tenantId, projectId);
     if (!project) return reply.code(404).send({ error: 'Project not found' });
 
-    const [snaps, blRows, kwRows] = await Promise.all([
+    const [snaps, blRows] = await Promise.all([
       db.select().from(rankSnapshots).where(and(eq(rankSnapshots.tenantId, req.tenantCtx.tenantId), eq(rankSnapshots.projectId, projectId))).orderBy(desc(rankSnapshots.observedAt)).limit(100),
-      db.select().from(backlinks).where(and(eq(backlinks.tenantId, req.tenantCtx.tenantId), eq(backlinks.projectId, projectId))).limit(100),
-      db.select().from(keywords).where(and(eq(keywords.tenantId, req.tenantCtx.tenantId), eq(keywords.projectId, projectId))),
+      db.select().from(backlinks).where(and(eq(backlinks.tenantId, req.tenantCtx.tenantId), eq(backlinks.projectId, projectId)))
+        .orderBy(desc(backlinks.lastSeenAt), desc(backlinks.id)).limit(100),
     ]);
-
+    // Match only snapshot terms through keywords_project_term_uidx, even for million-row inventories.
+    const terms = [...new Set(snaps.map(s => s.term.toLowerCase()))];
+    const kwRows = terms.length ? await db.select({
+      term: keywords.term, monthlyVolume: keywords.monthlyVolume, difficulty: keywords.difficulty,
+    }).from(keywords).where(and(eq(keywords.tenantId, req.tenantCtx.tenantId), eq(keywords.projectId, projectId),
+      inArray(sql`lower(${keywords.term})`, terms))) : [];
     const kwMap = new Map(kwRows.map((k) => [k.term.toLowerCase(), k]));
     const contentGaps = computeContentGaps({
       brandDomains: [project.primaryDomain, ...project.additionalDomains],
@@ -459,7 +481,13 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
       }),
     });
 
-    return { rankSnapshots: snaps, backlinks: blRows, contentGaps };
+    return {
+      rankSnapshots: snaps, backlinks: blRows,
+      contentGaps: contentGaps.map(gap => {
+        const best = gap.competitorRanks.reduce((a, b) => a.rank < b.rank ? a : b);
+        return { ...gap, leadingCompetitor: best.domain, competitorBestRank: best.rank };
+      }),
+    };
   });
 
   // 3. RFC-4180 CSV Import (Keywords or Backlinks — keeps unknowns strictly NULL, bounded to 500 rows / 512 KB)
@@ -470,39 +498,34 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
     if (!project) return reply.code(404).send({ error: 'Project not found' });
 
     const body = req.body as { kind?: 'keywords' | 'backlinks'; csv?: string };
-    if (!body?.csv?.trim() || (body.kind !== 'keywords' && body.kind !== 'backlinks')) {
+    if (typeof body?.csv !== 'string' || !body.csv.trim() || body.csv.includes('\0') || (body.kind !== 'keywords' && body.kind !== 'backlinks')) {
       return reply.code(400).send({ error: 'kind ("keywords" | "backlinks") and csv are required' });
     }
-    if (body.csv.length > 512_000) {
+    if (Buffer.byteLength(body.csv, 'utf8') > 512_000) {
       return reply.code(413).send({ error: 'CSV payload exceeds maximum 512 KB per import batch' });
     }
 
     if (body.kind === 'keywords') {
       const parsed = importKeywordsFromCsv(body.csv, project.brandAliases).slice(0, 500);
-      let imported = 0;
-      for (const k of parsed) {
-        const r = await db
-          .insert(keywords)
-          .values({
-            id: `kw_${crypto.randomUUID().replace(/-/g, '').slice(0, 10)}`,
-            tenantId: req.tenantCtx.tenantId,
-            projectId,
-            term: k.term,
-            cluster: k.cluster,
-            intent: k.intent,
-            market: project.market,
-            monthlyVolume: k.monthlyVolume,
-            difficulty: k.difficulty,
-            currentRank: k.currentRank,
-            cpcPence: k.cpcPence,
-            targetUrl: k.targetUrl,
-            source: 'csv_import',
-            dataOrigin: 'imported',
-          })
-          .onConflictDoNothing()
-          .returning();
-        if (r.length > 0) imported += 1;
-      }
+      // One statement keeps the batch atomic and avoids a network round trip per keyword.
+      const rows = parsed.map(k => ({
+        id: 'kw_' + crypto.randomUUID(),
+        tenantId: req.tenantCtx.tenantId,
+        projectId,
+        term: k.term,
+        cluster: k.cluster,
+        intent: k.intent,
+        market: project.market,
+        monthlyVolume: k.monthlyVolume,
+        difficulty: k.difficulty,
+        currentRank: k.currentRank,
+        previousRank: k.previousRank,
+        cpcPence: k.cpcPence,
+        targetUrl: k.targetUrl,
+        source: k.cpcCurrency ? 'csv_' + k.cpcCurrency.toLowerCase() : 'csv_import',
+        dataOrigin: 'imported',
+      }));
+      const imported = rows.length ? (await db.insert(keywords).values(rows).onConflictDoNothing().returning()).length : 0;
       await recordAudit(req.tenantCtx, 'csv.import_keywords', 'project', projectId, { rows: parsed.length, imported });
       return reply.code(201).send({ kind: 'keywords', parsed: parsed.length, imported });
     }
@@ -552,12 +575,14 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
         let persisted = 0;
         for (const r of rows.slice(0, 100)) {
           if (!r.query?.trim()) continue;
-          await db
+          const saved = await db
             .insert(keywords)
             .values({
               id: `kw_${crypto.randomUUID().replace(/-/g, '').slice(0, 10)}`,
               tenantId: req.tenantCtx.tenantId,
               projectId,
+              market: project.market,
+              source: body.provider,
               term: r.query.trim(),
               intent: classifyKeywordIntent(r.query.trim(), project.brandAliases),
               cluster: r.query.trim().split(/\s+/).slice(0, 2).join(' ').toLowerCase(),
@@ -568,8 +593,8 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
               aiOverviewPresent: false,
               dataOrigin: 'live_observed',
             })
-            .onConflictDoNothing();
-          persisted += 1;
+            .onConflictDoNothing().returning();
+          persisted += saved.length;
         }
         await recordAudit(req.tenantCtx, 'integration.sync_gsc', 'project', projectId, { rows: rows.length, persisted });
         return { provider: 'gsc', rows, persisted };
@@ -586,12 +611,14 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
         let persisted = 0;
         for (const r of rows.slice(0, 100)) {
           if (!r.query?.trim()) continue;
-          await db
+          const saved = await db
             .insert(keywords)
             .values({
               id: `kw_${crypto.randomUUID().replace(/-/g, '').slice(0, 10)}`,
               tenantId: req.tenantCtx.tenantId,
               projectId,
+              market: project.market,
+              source: body.provider,
               term: r.query.trim(),
               intent: classifyKeywordIntent(r.query.trim(), project.brandAliases),
               cluster: r.query.trim().split(/\s+/).slice(0, 2).join(' ').toLowerCase(),
@@ -602,8 +629,8 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
               aiOverviewPresent: false,
               dataOrigin: 'live_observed',
             })
-            .onConflictDoNothing();
-          persisted += 1;
+            .onConflictDoNothing().returning();
+          persisted += saved.length;
         }
         await recordAudit(req.tenantCtx, 'integration.sync_bing_webmaster', 'project', projectId, { rows: rows.length, persisted });
         return { provider: 'bing_webmaster', rows, persisted };

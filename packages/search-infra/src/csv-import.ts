@@ -62,7 +62,7 @@ function parseNullableInt(val: string | undefined): number | null {
   const cleaned = val.replace(/[£$€,\s]/g, '');
   if (!cleaned || cleaned === '-' || cleaned.toLowerCase() === 'n/a') return null;
   const n = Number(cleaned);
-  return Number.isFinite(n) ? Math.round(n) : null;
+  return Number.isFinite(n) && n >= 0 && n <= 2_147_483_647 ? Math.round(n) : null;
 }
 
 function parseNullablePence(val: string | undefined): number | null {
@@ -70,7 +70,7 @@ function parseNullablePence(val: string | undefined): number | null {
   const cleaned = val.replace(/[£$€,\s]/g, '');
   if (!cleaned || cleaned === '-' || cleaned.toLowerCase() === 'n/a') return null;
   const n = Number(cleaned);
-  return Number.isFinite(n) ? Math.round(n * 100) : null;
+  return Number.isFinite(n) && n >= 0 && n * 100 <= 2_147_483_647 ? Math.round(n * 100) : null;
 }
 
 export interface ImportedKeywordRow {
@@ -80,7 +80,9 @@ export interface ImportedKeywordRow {
   monthlyVolume: number | null;
   difficulty: number | null;
   currentRank: number | null;
+  previousRank?: number | null;
   cpcPence: number | null;
+  cpcCurrency?: 'GBP' | 'USD' | 'EUR' | null;
   targetUrl: string | null;
   dataOrigin: 'imported';
 }
@@ -104,14 +106,24 @@ export function importKeywordsFromCsv(
         ? rawIntent
         : classifyKeywordIntent(term, brandAliases);
 
+    const cpc = r.cpc || r.cpc_gbp || r.cpc_usd || r.cpc_eur;
+    const declared = r.cpc_currency?.toUpperCase();
+    const currency = declared === 'GBP' || declared === 'USD' || declared === 'EUR' ? declared
+      : cpc?.includes('£') || (!r.cpc && r.cpc_gbp) || r.cpc_pence ? 'GBP'
+      : !r.cpc && r.cpc_usd ? 'USD'
+      : cpc?.includes('€') || (!r.cpc && r.cpc_eur) ? 'EUR' : null;
+
     out.push({
       term,
       cluster: (r.cluster ?? r.topic ?? r.group ?? 'Imported').trim() || 'Imported',
       intent,
-      monthlyVolume: parseNullableInt(r.volume ?? r.search_volume ?? r.monthly_volume ?? r.impressions),
+      // First-party impressions measure this site's exposure, not market-wide demand.
+      monthlyVolume: parseNullableInt(r.volume ?? r.search_volume ?? r.monthly_volume),
       difficulty: parseNullableInt(r.difficulty ?? r.kd ?? r.keyword_difficulty),
-      currentRank: parseNullableInt(r.rank ?? r.position ?? r.current_rank ?? r.current_position),
-      cpcPence: parseNullablePence(r.cpc ?? r.cpc_gbp ?? r.cpc_usd),
+      currentRank: parseNullableInt(r.rank ?? r.position ?? r.current_rank ?? r.current_position) || null,
+      previousRank: parseNullableInt(r.previous_rank ?? r.previous_position) || null,
+      cpcPence: cpc ? parseNullablePence(cpc) : parseNullableInt(r.cpc_minor_units ?? r.cpc_pence),
+      cpcCurrency: currency,
       targetUrl: (r.url ?? r.target_url ?? r.page ?? '').trim() || null,
       dataOrigin: 'imported',
     });

@@ -568,6 +568,10 @@ export const MIGRATIONS: readonly Migration[] = [
     CREATE INDEX IF NOT EXISTS portfolio_answers_idx ON visibility_observations(tenant_id, project_id, data_origin, observed_at DESC);
     CREATE INDEX IF NOT EXISTS portfolio_revenue_idx ON revenue_events(tenant_id, project_id, data_origin, occurred_at DESC);
   ` },
+  { id: '0007_rank_history_lookup', sql: `
+    CREATE INDEX IF NOT EXISTS rank_snapshots_term_idx
+      ON rank_snapshots(tenant_id, project_id, market, lower(term), observed_at DESC);
+  ` },
 ];
 
 export const MIGRATION_LOCK_KEY = 7_420_118_003;
