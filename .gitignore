@@ -14,3 +14,9 @@ playwright-report/
 test-results/
 .vercel/
 apps/api/dist/
+
+# Astryx preview pages, captured pictures and local editor state
+apps/web/themes/*/*.html
+apps/web/themes/*/*.png
+apps/web/themes/*/*.pictures.json
+apps/web/themes/*/*.history.json

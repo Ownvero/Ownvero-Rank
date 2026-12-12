@@ -1,0 +1,39 @@
+{
+  "name": "signal",
+  "mode": "both",
+  "settings": [
+    {
+      "thing": "neutral",
+      "value": "#585c56",
+      "source": "dial"
+    },
+    {
+      "thing": "accent",
+      "value": "#008351",
+      "source": "dial"
+    },
+    {
+      "thing": "corners",
+      "value": "small",
+      "source": "dial"
+    },
+    {
+      "thing": "headings",
+      "value": "semibold",
+      "source": "dial",
+      "axis": "weight"
+    },
+    {
+      "thing": "surfaces",
+      "value": "outlined",
+      "source": "dial"
+    },
+    {
+      "thing": "font",
+      "value": "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
+      "source": "dial"
+    }
+  ],
+  "lifted": [],
+  "palette": "61756c6d98d770fa1352de8339e60b5ace9d0313798aab0edcc8c21538d32b5d"
+}
