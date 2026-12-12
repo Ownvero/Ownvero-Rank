@@ -26,16 +26,25 @@ export interface SafeFetchOptions {
   maxRedirects?: number;
   maxBytes?: number;
   headers?: Record<string, string>;
+  /** Additional caller policy, after URL validation, before every socket (including redirects). */
+  beforeRequest?: (url: URL) => void | Promise<void>;
+  signal?: AbortSignal;
   /** Test seam: replaces DNS resolution. */
   resolver?: (hostname: string) => Promise<Array<{ address: string; family: number }>>;
   /** Test seam: replaces the private-address policy for resolved IPs. */
   isBlockedAddress?: (ip: string) => boolean;
 }
 
-const DEFAULT_UA = 'SIGNAL-SearchAuditBot/1.1 (+https://github.com/kierantrestain/Seo-Signal)';
+export const CRAWLER_TOKEN = 'SIGNAL-SearchAuditBot';
+const DEFAULT_UA = `${CRAWLER_TOKEN}/2.0 (+https://github.com/Ownvero/Seo-Signal)`;
 
 export class SsrfBlockedError extends Error {
   readonly code = 'SSRF_BLOCKED';
+}
+
+export class RedirectLoopError extends Error {
+  readonly code = 'REDIRECT_LOOP';
+  readonly statusCode = 422;
 }
 
 function guardedLookup(
@@ -74,6 +83,7 @@ function requestOnce(url: URL, opts: Required<Pick<SafeFetchOptions, 'timeoutMs'
           method: 'GET',
           lookup: guardedLookup(opts.resolver, opts.isBlockedAddress),
           timeout: opts.timeoutMs,
+          signal: opts.signal,
           headers: {
             'User-Agent': DEFAULT_UA,
             Accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',
@@ -99,7 +109,10 @@ function requestOnce(url: URL, opts: Required<Pick<SafeFetchOptions, 'timeoutMs'
           const finish = () =>
             resolve({ status: res.statusCode ?? 0, headers: res.headers, body: Buffer.concat(chunks).toString('utf8'), truncated });
           res.on('end', finish);
-          res.on('close', finish);
+          res.on('close', () => {
+            if (!truncated && !res.complete) reject(new Error('Incomplete HTTP response'));
+            else finish();
+          });
           res.on('error', (e) => (truncated ? finish() : reject(e)));
         },
       );
@@ -114,12 +127,23 @@ export async function safeFetch(rawUrl: string, options: SafeFetchOptions = {}):
   const opts = { timeoutMs: 10_000, maxRedirects: 5, maxBytes: 5 * 1024 * 1024, ...options };
   const start = Date.now();
   let current = new URL(assertSafeOutboundUrl(rawUrl));
+  const visited = new Set<string>();
   for (let hops = 0; ; hops++) {
+    current.hash = '';
+    if (visited.has(current.href)) throw new RedirectLoopError('Repeated URL in redirect chain.');
+    visited.add(current.href);
+    // Pass a copy so additional policy can only narrow the validated URL set.
+    opts.signal?.throwIfAborted();
+    await opts.beforeRequest?.(new URL(current));
+    opts.signal?.throwIfAborted();
     const res = await requestOnce(current, opts);
+    opts.signal?.throwIfAborted();
     const location = res.headers.location;
     if (res.status >= 300 && res.status < 400 && location) {
       if (hops >= opts.maxRedirects) throw new Error(`REDIRECT_LIMIT: more than ${opts.maxRedirects} redirects`);
-      current = new URL(assertSafeOutboundUrl(new URL(location, current).toString()));
+      const next = new URL(assertSafeOutboundUrl(new URL(location, current).toString()));
+      if (next.origin !== current.origin) opts.headers = undefined;
+      current = next;
       continue;
     }
     const headers: Record<string, string> = {};

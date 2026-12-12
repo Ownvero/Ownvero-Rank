@@ -21,3 +21,7 @@ Preserve the legacy overview endpoint. Use a bounded web read and a tenant-scope
 ## Data milestone
 
 GET /api/portfolio accepts range and optional source with server-enforced tenant selection. [Period tests](../../apps/api/src/portfolio.test.ts) cover disjoint windows, empty sources, demo isolation, conversion-only sums and organic exclusion. The web overview requests view=workspace for the 200 highest demand keywords and 100 most recent audits with full counts. Only the full legacy endpoint keeps the original unbounded inventories. Graph and cluster detail in the compact read use the sample. Migration 0006 adds indexes only.
+
+## Durable crawl milestone
+
+[Worker](../../apps/api/src/job-runtime.ts), [frontier](../../packages/search-infra/src/site-crawler.ts), [recovery](../../apps/api/src/crawl-jobs.test.ts) and [policy cases](../../packages/search-infra/src/crawl-policy.test.ts). POST to the project crawls/queue endpoint, monitor jobs, then cancel through the existing job API. Progress lives in the job result, guarded by lease and trimmed for public job responses. The queued path needs a worker or cron. It supports 25 pages, six sitemap requests, 2 MiB bodies and checkpoint limit, same-origin redirects and per-job spacing. Recovery uses simulated HTML against local PostgreSQL. No Chromium execution or cross-worker host throttle.

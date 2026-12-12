@@ -611,11 +611,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
       automationTasks: taskRows,
       revenueEvents: revRows,
       strategies: stratRows,
-      jobs: jobRows.map(job => {
-        if (!job.result?.crawlCheckpoint) return job;
-        const { crawlCheckpoint, ...result } = job.result;
-        return { ...job, result };
-      }),
+      jobs: jobRows.map(publicJob),
       knowledgeGraph,
       workforce: EXECUTABLE_WORKFORCE,
       engines: Object.values(ENGINE_CAPABILITIES),
@@ -799,12 +795,55 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
     return reply.code(201).send({ observation: saved, job: done, deduplicated: false });
   });
 
+  function crawlRequest(body: Record<string, unknown>) {
+    const { maxPages = 12, requestDelayMs = 250 } = body;
+    if (typeof maxPages !== 'number' || !Number.isInteger(maxPages) || maxPages < 1 || maxPages > 25) {
+      throw httpError(400, 'Page limit must be a whole number from 1 to 25.');
+    }
+    if (typeof requestDelayMs !== 'number' || !Number.isInteger(requestDelayMs) || requestDelayMs < 100 || requestDelayMs > 2000) {
+      throw httpError(400, 'Request spacing must be 100 to 2,000 milliseconds.');
+    }
+    try {
+      const seed = new URL(assertSafeOutboundUrl(String(body.seedUrl ?? '')));
+      seed.hash = '';
+      if (seed.href.length > 2048) throw new Error('The seed URL exceeds 2048 characters.');
+      return { seedUrl: seed.href, maxPages, requestDelayMs };
+    } catch (err) {
+      throw httpError(400, err instanceof Error ? err.message : 'Invalid crawl URL.');
+    }
+  }
+
+  function publicJob(job: typeof jobs.$inferSelect) {
+    if (!job.result?.crawlCheckpoint) return job;
+    const { crawlCheckpoint, ...result } = job.result;
+    return { ...job, result };
+  }
+
+  app.post('/api/projects/:projectId/crawls/queue', async (req, reply) => {
+    requirePermission(req, 'research:run');
+    const { projectId } = req.params as { projectId: string };
+    const { tenantId } = req.tenantCtx;
+    const project = await getScopedProject(tenantId, projectId);
+    if (!project) return reply.code(404).send({ error: 'Project not found' });
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const payload = crawlRequest({ ...body, seedUrl: body.seedUrl ?? `https://${project.primaryDomain}/` });
+    const key = body.idempotencyKey ?? new Date().toISOString().slice(0, 16);
+    if (typeof key !== 'string' || !key.trim() || key.length > 128) throw httpError(400, 'Invalid idempotency key.');
+    const digest = crypto.createHash('sha256').update(JSON.stringify([projectId, payload, key])).digest('hex');
+    const { job, deduplicated } = await queue.enqueue({
+      tenantId, projectId, type: 'site_crawl', payload, idempotencyKey: `site-crawl:${digest}`,
+    });
+    if (!deduplicated) await recordAudit(req.tenantCtx, 'crawl.queued', 'job', job.id, { projectId, maxPages: payload.maxPages });
+    return reply.code(deduplicated ? 200 : 202).send({ job: publicJob(job), deduplicated });
+  });
+
   // Jobs: visibility into background work, with cancellation.
   app.get('/api/projects/:projectId/jobs', async (req, reply) => {
     requirePermission(req, 'workspace:read');
     const { projectId } = req.params as { projectId: string };
     if (!(await getScopedProject(req.tenantCtx.tenantId, projectId))) return reply.code(404).send({ error: 'Project not found' });
-    return { jobs: await queue.listByProject(req.tenantCtx.tenantId, projectId) };
+    const { type } = req.query as { type?: string };
+    return { jobs: (await queue.listByProject(req.tenantCtx.tenantId, projectId, 100, type === 'site_crawl' ? type : undefined)).map(publicJob) };
   });
 
   app.post('/api/jobs/:jobId/cancel', async (req, reply) => {
@@ -813,11 +852,12 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
     const job = await queue.cancel(req.tenantCtx.tenantId, jobId);
     if (!job) return reply.code(404).send({ error: 'Job not found' });
     await recordAudit(req.tenantCtx, 'job.cancelled', 'job', jobId);
-    return { job };
+    return { job: publicJob(job) };
   });
 
   // Schedules: durable recurring audits and monitoring.
   const SCHEDULE_TYPES: Record<string, (payload: Record<string, unknown>) => { payload: Record<string, unknown>; cost: number }> = {
+    site_crawl: (p) => ({ payload: crawlRequest(p), cost: 0 }),
     site_audit: (p) => {
       const url = assertSafeOutboundUrl(String(p.url ?? ''));
       return { payload: { url }, cost: 0 };
@@ -842,7 +882,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
     const { projectId } = req.params as { projectId: string };
     if (!(await getScopedProject(req.tenantCtx.tenantId, projectId))) return reply.code(404).send({ error: 'Project not found' });
     const body = (req.body ?? {}) as { type?: string; payload?: Record<string, unknown>; intervalMinutes?: number };
-    const build = SCHEDULE_TYPES[String(body.type)];
+    const build = Object.hasOwn(SCHEDULE_TYPES, String(body.type)) ? SCHEDULE_TYPES[String(body.type)] : undefined;
     if (!build) return reply.code(400).send({ error: `type must be one of ${Object.keys(SCHEDULE_TYPES).join(', ')}` });
     let spec;
     try {

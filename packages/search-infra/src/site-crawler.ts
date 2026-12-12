@@ -1,10 +1,11 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import * as cheerio from 'cheerio';
 import {
-  normalizeHostname,
+  assertSafeOutboundUrl,
   type PageAuditResult,
   type TechnicalDefect,
 } from '@signal/contracts';
-import { safeFetch, type SafeFetchOptions, type SafeFetchResult } from './safe-http.js';
+import { CRAWLER_TOKEN, RedirectLoopError, safeFetch, type SafeFetchOptions, type SafeFetchResult } from './safe-http.js';
 import { auditHtmlDocument, detectSiteLevelDefects } from './technical-auditor.js';
 
 /**
@@ -12,7 +13,7 @@ import { auditHtmlDocument, detectSiteLevelDefects } from './technical-auditor.j
  * - Fetches & parses robots.txt (evaluating rules for Googlebot, Bingbot, OAI-SearchBot,
  *   GPTBot, ClaudeBot, Claude-SearchBot, PerplexityBot, Google-Extended).
  * - Discovers URLs via sitemap.xml (including sitemap indexes) + BFS internal link graph.
- * - Supports incremental monitoring via `previousHashes` (skips unchanged pages cleanly).
+ * - Compares content hashes after fetching pages and supports persisted worker checkpoints.
  * - Computes orphan pages (sitemap URLs with 0 internal inbound links), duplicate meta
  *   descriptions, hreflang/OpenGraph/mixed-content/render-blocking/accessibility checks,
  *   and grouped issues across affected pages.
@@ -20,6 +21,8 @@ import { auditHtmlDocument, detectSiteLevelDefects } from './technical-auditor.j
 
 export interface RobotsPolicySummary {
   found: boolean;
+  blockedByPolicy?: number;
+  skippedFetches?: number;
   sitemaps: string[];
   aiCrawlerAccess: Record<string, 'allowed' | 'disallowed' | 'partial'>;
   blockedAiCrawlers: string[];
@@ -74,74 +77,101 @@ const AI_BOTS_TO_CHECK = [
   'Bingbot',
 ] as const;
 
-export function parseRobotsTxt(raw: string): RobotsPolicySummary {
-  const sitemaps: string[] = [];
-  const rulesByAgent = new Map<string, { allow: string[]; disallow: string[] }>();
-  let currentAgents: string[] = [];
-  let sawRuleInGroup = false;
+type Rules = { allow: string[]; disallow: string[] };
 
-  for (const rawLine of raw.split(/\r?\n/)) {
-    const line = rawLine.replace(/#.*$/, '').trim();
-    if (!line) {
-      sawRuleInGroup = false;
-      continue;
+// https://www.rfc-editor.org/rfc/rfc9309.html#section-2.2.2 Preserve encoded reserved characters and compare
+// unreserved octets literally. Never compile a website's rules as regular expressions.
+function normalisePath(path: string) {
+  return path.replace(/[^\x21-\x7e]+/gu, (s) => encodeURIComponent(s))
+    .replace(/%[0-9a-f]{2}/gi, (encoded) => {
+      const c = String.fromCharCode(parseInt(encoded.slice(1), 16));
+      return /[a-z0-9._~-]/i.test(c) ? c : encoded.toUpperCase();
+    });
+}
+
+function compilePolicy(rules: Rules) {
+  const patterns = [true, false].flatMap((allow) =>
+    (allow ? rules.allow : rules.disallow).filter((rule) => rule.startsWith('/')).map((rule) => {
+      const exact = rule.endsWith('$');
+      const pattern = normalisePath(exact ? rule.slice(0, -1) : rule);
+      const pieces = pattern.split('*');
+      const length = pattern.replace(/%[0-9a-f]{2}/gi, '_').length;
+      return { allow, pieces, exact, length };
+    }),
+  ).sort((a, b) => b.length - a.length || Number(b.allow) - Number(a.allow));
+
+  return (url: URL) => {
+    const path = normalisePath(url.pathname + url.search);
+    if (path === '/robots.txt') return true;
+    outer: for (const { allow, pieces, exact } of patterns) {
+      const prefix = pieces[0]!;
+      if (!path.startsWith(prefix)) continue;
+      let start = prefix.length;
+      if (pieces.length === 1 && exact && start !== path.length) continue;
+      for (let i = 1; i < pieces.length; i++) {
+        const piece = pieces[i]!;
+        if (exact && i === pieces.length - 1) {
+          if (start + piece.length > path.length || !path.endsWith(piece)) continue outer;
+        } else {
+          const pos = path.indexOf(piece, start);
+          if (pos < 0) continue outer;
+          start = pos + piece.length;
+        }
+      }
+      return allow;
     }
-    const colon = line.indexOf(':');
-    if (colon < 0) continue;
-    const key = line.slice(0, colon).trim().toLowerCase();
-    const val = line.slice(colon + 1).trim();
+    return true;
+  };
+}
 
-    if (key === 'sitemap' && val) {
-      sitemaps.push(val);
+function readRobots(raw: string) {
+  const sitemaps = new Set<string>();
+  const groups = new Map<string, Rules>();
+  // Only track the agents whose policies we actually use. Unknown groups still
+  // delimit rules but cannot multiply the memory consumed by a large file.
+  const tracked = new Set(['*', CRAWLER_TOKEN, ...AI_BOTS_TO_CHECK].map((bot) => bot.toLowerCase()));
+  const agents = new Set<string>();
+  let sawRule = false;
+  for (const line of raw.split(/[\r\n]/)) {
+    const entry = line.split('#', 1)[0]!;
+    const colon = entry.indexOf(':');
+    if (colon < 0) continue;
+    const key = entry.slice(0, colon).trim().toLowerCase();
+    const val = entry.slice(colon + 1).trim();
+    if (key === 'sitemap' && val && val.length <= 2048 && sitemaps.size < 100) {
+      sitemaps.add(val);
     } else if (key === 'user-agent' && val) {
-      const ua = val.toLowerCase();
-      if (sawRuleInGroup) {
-        currentAgents = [ua];
-        sawRuleInGroup = false;
-      } else if (!currentAgents.includes(ua)) {
-        currentAgents.push(ua);
-      }
-      if (!rulesByAgent.has(ua)) rulesByAgent.set(ua, { allow: [], disallow: [] });
-    } else if (key === 'disallow') {
-      sawRuleInGroup = true;
-      for (const ua of currentAgents) {
-        rulesByAgent.get(ua)?.disallow.push(val);
-      }
-    } else if (key === 'allow') {
-      sawRuleInGroup = true;
-      for (const ua of currentAgents) {
-        rulesByAgent.get(ua)?.allow.push(val);
-      }
+      if (sawRule) agents.clear();
+      sawRule = false;
+      const agent = val.toLowerCase();
+      if (!tracked.has(agent)) continue;
+      agents.add(agent);
+      if (!groups.has(agent)) groups.set(agent, { allow: [], disallow: [] });
+    } else if (key === 'allow' || key === 'disallow') {
+      sawRule = true;
+      for (const agent of agents) if (val) groups.get(agent)![key].push(val);
     }
   }
-
-  const aiCrawlerAccess: Record<string, 'allowed' | 'disallowed' | 'partial'> = {};
+  const effective = (bot: string) => groups.get(bot.toLowerCase()) ?? groups.get('*') ?? { allow: [], disallow: [] };
+  const aiCrawlerAccess: RobotsPolicySummary['aiCrawlerAccess'] = {};
   const blockedAiCrawlers: string[] = [];
-  const wildcard = rulesByAgent.get('*') ?? { allow: [], disallow: [] };
-
   for (const bot of AI_BOTS_TO_CHECK) {
-    const specific = rulesByAgent.get(bot.toLowerCase());
-    const effective = specific ?? wildcard;
-    const blocksRoot = effective.disallow.some((d) => d === '/');
-    const blocksSome = effective.disallow.some((d) => d.length > 0 && d !== '/');
-    const allowsRoot = effective.allow.some((a) => a === '/');
-
-    if (blocksRoot && !allowsRoot) {
+    const { disallow, allow } = effective(bot);
+    const root = disallow.some((rule) => rule === '/' || rule === '/*');
+    const remaining = disallow.some((rule) => !allow.includes(rule));
+    if (root && !allow.length) {
       aiCrawlerAccess[bot] = 'disallowed';
       if (bot !== 'Googlebot' && bot !== 'Bingbot') blockedAiCrawlers.push(bot);
-    } else if (blocksSome) {
-      aiCrawlerAccess[bot] = 'partial';
     } else {
-      aiCrawlerAccess[bot] = 'allowed';
+      aiCrawlerAccess[bot] = remaining ? 'partial' : 'allowed';
     }
   }
+  const summary: RobotsPolicySummary = { found: raw.trim().length > 0, sitemaps: [...sitemaps], aiCrawlerAccess, blockedAiCrawlers };
+  return { summary, allows: compilePolicy(effective(CRAWLER_TOKEN)) };
+}
 
-  return {
-    found: raw.trim().length > 0,
-    sitemaps: Array.from(new Set(sitemaps)),
-    aiCrawlerAccess,
-    blockedAiCrawlers,
-  };
+export function parseRobotsTxt(raw: string): RobotsPolicySummary {
+  return readRobots(raw).summary;
 }
 
 export function extractSitemapUrls(xml: string, maxUrls = 100): { urls: string[]; nestedSitemaps: string[] } {
@@ -155,7 +185,7 @@ export function extractSitemapUrls(xml: string, maxUrls = 100): { urls: string[]
     if (!loc.startsWith('http://') && !loc.startsWith('https://')) continue;
     if (isIndex) nestedSitemaps.push(loc);
     else urls.push(loc);
-    if (urls.length >= maxUrls) break;
+    if (urls.length + nestedSitemaps.length >= maxUrls) break;
   }
   return { urls: Array.from(new Set(urls)), nestedSitemaps: Array.from(new Set(nestedSitemaps)) };
 }
@@ -256,11 +286,12 @@ export function auditExtendedHtmlRules(url: string, html: string): TechnicalDefe
     });
   }
 
+  const labelIds = new Set($('label[for]').toArray().map((el) => $(el).attr('for')));
   let unlabelledInputs = 0;
   $('input:not([type="hidden"]):not([type="submit"]):not([type="button"])').each((_, el) => {
     const id = $(el).attr('id');
     const aria = $(el).attr('aria-label') || $(el).attr('aria-labelledby');
-    const hasLabel = id ? $(`label[for="${id}"]`).length > 0 : false;
+    const hasLabel = id && labelIds.has(id);
     const wrapped = $(el).parents('label').length > 0;
     if (!aria && !hasLabel && !wrapped) unlabelledInputs += 1;
   });
@@ -281,9 +312,10 @@ export function auditExtendedHtmlRules(url: string, html: string): TechnicalDefe
 
 export function extractSameHostLinks(pageUrl: string, html: string): string[] {
   const $ = cheerio.load(html);
-  const host = normalizeHostname(pageUrl);
+  const origin = new URL(pageUrl).origin;
   const links = new Set<string>();
   $('a[href]').each((_, el) => {
+    if (links.size >= 500) return false;
     const href = $(el).attr('href')?.trim();
     if (!href || href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('tel:') || href.startsWith('javascript:')) {
       return;
@@ -291,7 +323,7 @@ export function extractSameHostLinks(pageUrl: string, html: string): string[] {
     try {
       const resolved = new URL(href, pageUrl);
       if (resolved.protocol !== 'http:' && resolved.protocol !== 'https:') return;
-      if (normalizeHostname(resolved.toString()) !== host) return;
+      if (resolved.origin !== origin || resolved.username || resolved.password || resolved.href.length > 2048) return;
       resolved.hash = '';
       // Skip binary asset extensions
       if (/\.(pdf|png|jpg|jpeg|gif|webp|svg|zip|mp4|css|js|ico)$/i.test(resolved.pathname)) return;
@@ -337,80 +369,170 @@ export function groupDefectsAcrossPages(defects: readonly TechnicalDefect[]): Gr
   );
 }
 
+/** Worker-owned state, never supplied by an HTTP payload. No response bodies or headers. */
+export interface CrawlCheckpoint {
+  version: 1;
+  seedUrl: string;
+  maxPages: number;
+  sitemapUrls: string[];
+  queue: string[];
+  cursor: number;
+  pages: MultiPageCrawlPage[];
+  blockedByPolicy: number;
+  skippedFetches: number;
+  redirectLoops: string[];
+}
+
+export class CrawlPolicyError extends Error {
+  readonly statusCode = 422;
+}
+
+class CrawlRateLimitError extends CrawlPolicyError {}
+
 export async function runMultiPageSiteCrawl(params: {
   seedUrl: string;
   maxPages?: number;
   previousHashes?: ReadonlyMap<string, string>;
   fetchOptions?: SafeFetchOptions;
+  requestDelayMs?: number;
+  resume?: CrawlCheckpoint;
+  onCheckpoint?: (checkpoint: CrawlCheckpoint) => Promise<void>;
   /** Test seam to supply fixture responses without real network I/O. */
   fetchPage?: (url: string) => Promise<SafeFetchResult>;
 }): Promise<MultiPageCrawlResult> {
-  const maxPages = Math.max(1, Math.min(50, params.maxPages ?? 15));
-  const doFetch = params.fetchPage ?? ((url: string) => safeFetch(url, params.fetchOptions));
-  const origin = new URL(params.seedUrl).origin;
-  const seedHost = normalizeHostname(params.seedUrl);
-
-  // 1. Fetch robots.txt
-  let robots: RobotsPolicySummary = { found: false, sitemaps: [], aiCrawlerAccess: {}, blockedAiCrawlers: [] };
-  try {
-    const r = await doFetch(`${origin}/robots.txt`);
-    if (r.status >= 200 && r.status < 300) {
-      robots = parseRobotsTxt(r.body);
+  const maxPages = Number.isInteger(params.maxPages) ? Math.max(1, Math.min(50, params.maxPages!)) : 15;
+  const seed = new URL(assertSafeOutboundUrl(params.seedUrl));
+  seed.hash = '';
+  const { origin } = seed;
+  const delay = Number.isFinite(params.requestDelayMs) ? Math.min(2000, Math.max(0, params.requestDelayMs!)) : 150;
+  const options = params.fetchOptions;
+  const signal = options?.signal ?? AbortSignal.timeout(45_000);
+  let nextRequestAt = 0;
+  let allows: ((url: URL) => boolean) | undefined;
+  function assertInScope(url: URL) {
+    if (url.origin !== origin || url.username || url.password || url.href.length > 2048) {
+      throw new CrawlPolicyError('Crawl limited to the seed origin and URLs up to 2048 characters.');
     }
-  } catch {
-    // robots.txt unavailable
+    if (allows && !allows(url)) throw new CrawlPolicyError('Crawl denied by robots.txt.');
   }
 
-  // 2. Discover URLs from sitemap.xml (or robots-declared sitemaps)
-  const sitemapCandidates = robots.sitemaps.length > 0 ? robots.sitemaps.slice(0, 2) : [`${origin}/sitemap.xml`];
-  const sitemapUrls = new Set<string>();
-  for (const smUrl of sitemapCandidates) {
-    try {
-      const smRes = await doFetch(smUrl);
-      if (smRes.status >= 200 && smRes.status < 300 && smRes.body.includes('<loc>')) {
-        const parsed = extractSitemapUrls(smRes.body, maxPages * 2);
-        for (const u of parsed.urls) {
-          if (normalizeHostname(u) === seedHost) sitemapUrls.add(u);
+  async function beforeRequest(url: URL) {
+    assertInScope(url);
+    const wait = nextRequestAt - Date.now();
+    if (wait > 0) await sleep(wait, undefined, { signal });
+    signal.throwIfAborted();
+    await options?.beforeRequest?.(url);
+    nextRequestAt = Date.now() + delay;
+  }
+
+  async function fetchResource(url: string): Promise<SafeFetchResult> {
+    let res: SafeFetchResult;
+    if (params.fetchPage) {
+      await beforeRequest(new URL(url));
+      res = await params.fetchPage(url);
+    } else {
+      res = await safeFetch(url, {
+        ...options,
+        beforeRequest,
+        maxBytes: Math.min(options?.maxBytes ?? 2_097_152, 2_097_152),
+        maxRedirects: Math.min(options?.maxRedirects ?? 5, 5),
+        signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
+      });
+    }
+    signal.throwIfAborted();
+    assertInScope(new URL(res.finalUrl));
+    if (res.truncated || res.status === 206) throw new Error('Response was incomplete or exceeded the resource limit.');
+    if (res.status === 429) throw new CrawlRateLimitError('The site requested slower crawling (HTTP 429). Try again later.');
+    return res;
+  }
+
+  // Always refresh policy on resume. Treat outages, access challenges and
+  // throttling as a stop, never implicit permission to fetch the site.
+  const policy = await fetchResource(`${origin}/robots.txt`);
+  if (policy.status !== 404 && policy.status !== 410 && (policy.status < 200 || policy.status >= 300)) {
+    throw new Error(`Unable to verify robots.txt (HTTP ${policy.status}). Crawl stopped.`);
+  }
+  const rules = readRobots(policy.status >= 400 ? '' : policy.body);
+  allows = rules.allows;
+  const robots = rules.summary;
+  assertInScope(seed);
+
+  const state: CrawlCheckpoint = params.resume ?? {
+    version: 1, seedUrl: seed.href, maxPages, sitemapUrls: [], queue: [seed.href], cursor: 0,
+    pages: [], blockedByPolicy: 0, skippedFetches: 0, redirectLoops: [],
+  };
+  if (state.version !== 1 || state.seedUrl !== seed.href || state.maxPages !== maxPages ||
+      state.queue.length > maxPages * 3 || state.cursor > state.queue.length || state.pages.length > maxPages) {
+    throw new CrawlPolicyError('Checkpoint does not match this crawl.');
+  }
+  const { pages, queue } = state;
+  const queued = new Set(queue);
+  function enqueue(target: string) {
+    if (!queued.has(target) && queued.size < maxPages * 3) {
+      queued.add(target);
+      queue.push(target);
+    }
+  }
+  // Non-essential discovery failures must never swallow cancellation or lease loss.
+  function recordSkipped(err: unknown) {
+    signal.throwIfAborted();
+    if (err instanceof CrawlRateLimitError) throw err;
+    if (err instanceof CrawlPolicyError) state.blockedByPolicy += 1;
+    else state.skippedFetches += 1;
+  }
+
+  if (!params.resume) {
+    const candidates = robots.sitemaps.length ? robots.sitemaps.slice(0, 2) : [`${origin}/sitemap.xml`];
+    const seen = new Set<string>();
+    const urls = new Set<string>();
+    for (let i = 0; i < candidates.length && i < 6; i++) {
+      try {
+        const smUrl = new URL(candidates[i]!, origin);
+        smUrl.hash = '';
+        if (seen.has(smUrl.href)) continue;
+        seen.add(smUrl.href);
+        const response = await fetchResource(smUrl.href);
+        if (response.status < 200 || response.status >= 300) continue;
+        const parsed = extractSitemapUrls(response.body, maxPages * 2);
+        candidates.push(...parsed.nestedSitemaps.slice(0, 2));
+        for (const raw of parsed.urls) {
+          if (urls.size >= maxPages * 2) break;
+          if (raw.length > 2048 || !URL.canParse(raw)) continue;
+          const url = new URL(raw);
+          url.hash = '';
+          if (url.origin !== origin || url.username || url.password) continue;
+          urls.add(url.href);
+          enqueue(url.href);
         }
-        // Follow up to 2 nested sitemaps if sitemap index
-        for (const sub of parsed.nestedSitemaps.slice(0, 2)) {
-          try {
-            const subRes = await doFetch(sub);
-            if (subRes.status >= 200 && subRes.status < 300) {
-              for (const u of extractSitemapUrls(subRes.body, maxPages).urls) {
-                if (normalizeHostname(u) === seedHost) sitemapUrls.add(u);
-              }
-            }
-          } catch {
-            // ignore nested sitemap failure
-          }
-        }
+      } catch (err) {
+        recordSkipped(err);
       }
-    } catch {
-      // sitemap unavailable
     }
+    state.sitemapUrls = [...urls];
   }
+  const sitemapUrls = new Set(state.sitemapUrls);
 
-  // 3. BFS crawl starting with seedUrl + sitemap URLs
-  const queue: string[] = [params.seedUrl, ...Array.from(sitemapUrls)];
-  const queued = new Set<string>(queue);
-  const visited = new Set<string>();
-  const inboundCounts = new Map<string, number>();
-  const pages: MultiPageCrawlPage[] = [];
-  let pagesUnchanged = 0;
-
-  while (queue.length > 0 && pages.length < maxPages) {
-    const nextUrl = queue.shift()!;
-    if (visited.has(nextUrl)) continue;
-    visited.add(nextUrl);
-
+  // Each successful audit is a durable boundary. A crash can replay the
+  // in-flight request, but cannot create partially committed page histories.
+  while (state.cursor < queue.length && pages.length < maxPages) {
+    const nextUrl = queue[state.cursor]!;
     let res: SafeFetchResult;
     try {
-      res = await doFetch(nextUrl);
-    } catch {
+      res = await fetchResource(nextUrl);
+    } catch (err) {
+      if (!state.cursor) throw err;
+      if (err instanceof RedirectLoopError) state.redirectLoops.push(nextUrl);
+      recordSkipped(err);
+      state.cursor++;
       continue;
     }
-
+    const html = res.status >= 200 && res.status < 300;
+    if (html && res.headers['content-type'] && !/^(?:text\/html|application\/xhtml\+xml)\b/i.test(res.headers['content-type'])) {
+      if (!state.cursor) throw new CrawlPolicyError('The seed URL did not return HTML.');
+      state.skippedFetches++;
+      state.cursor++;
+      continue;
+    }
     const baseAudit = auditHtmlDocument({
       url: nextUrl,
       finalUrl: res.finalUrl,
@@ -420,41 +542,41 @@ export async function runMultiPageSiteCrawl(params: {
       redirectHops: res.redirectHops,
       dataOrigin: 'live_observed',
     });
-
-    const extraDefects = res.status >= 200 && res.status < 300 ? auditExtendedHtmlRules(nextUrl, res.body) : [];
-    const internalLinks = res.status >= 200 && res.status < 300 ? extractSameHostLinks(res.finalUrl, res.body) : [];
+    const extraDefects = html ? auditExtendedHtmlRules(nextUrl, res.body) : [];
+    const internalLinks = html ? extractSameHostLinks(res.finalUrl, res.body) : [];
     const skippedUnchanged = params.previousHashes?.get(nextUrl) === baseAudit.contentHash;
-    if (skippedUnchanged) pagesUnchanged += 1;
-
-    for (const target of internalLinks) {
-      inboundCounts.set(target, (inboundCounts.get(target) ?? 0) + 1);
-      if (!queued.has(target) && queued.size < maxPages * 3) {
-        queued.add(target);
-        queue.push(target);
-      }
+    for (const target of internalLinks) enqueue(target);
+    const defects = [...baseAudit.defects, ...extraDefects];
+    const penalty = { critical: 22, high: 12, medium: 6, low: 3, info: 0 };
+    const readinessScore = Math.max(0, 100 - defects.reduce((s, d) => s + penalty[d.severity], 0));
+    pages.push({ ...baseAudit, defects, readinessScore, internalLinks, skippedUnchanged });
+    state.cursor++;
+    await params.onCheckpoint?.(state);
+  }
+  signal.throwIfAborted();
+  robots.blockedByPolicy = state.blockedByPolicy;
+  robots.skippedFetches = state.skippedFetches;
+  const pagesUnchanged = pages.filter((p) => p.skippedUnchanged).length;
+  const inboundCounts = new Map<string, number>();
+  const eligible = new Set<string>();
+  for (const page of pages) {
+    if (page.statusCode >= 200 && page.statusCode < 300) eligible.add(page.url);
+    for (const link of page.internalLinks) {
+      if (link !== page.url) inboundCounts.set(link, (inboundCounts.get(link) ?? 0) + 1);
     }
-
-    const allPageDefects = [...baseAudit.defects, ...extraDefects];
-    const penalty: Record<TechnicalDefect['severity'], number> = {
-      critical: 22,
-      high: 12,
-      medium: 6,
-      low: 3,
-      info: 0,
-    };
-    const score = Math.max(0, Math.min(100, Math.round(100 - allPageDefects.reduce((s, d) => s + penalty[d.severity], 0))));
-
-    pages.push({
-      ...baseAudit,
-      defects: allPageDefects,
-      readinessScore: score,
-      internalLinks,
-      skippedUnchanged,
-    });
   }
 
   // 4. Site-level checks: duplicates (titles, meta descriptions, content hashes) + orphan pages + robots AI blocks
   const siteDefects: TechnicalDefect[] = [...detectSiteLevelDefects(pages)];
+
+  for (const url of state.redirectLoops) {
+    siteDefects.push({
+      code: 'REDIRECT_LOOP', category: 'indexability', severity: 'high', url,
+      message: 'Redirect loop prevented crawling',
+      evidence: `The redirect chain from ${url} returned to a URL already requested.`,
+      recommendation: 'Send this URL directly to its canonical destination. Check that the destination returns a successful response.',
+    });
+  }
 
   // Duplicate meta descriptions
   const byMeta = new Map<string, string[]>();
@@ -481,7 +603,7 @@ export async function runMultiPageSiteCrawl(params: {
   // Orphan pages: present in sitemap (and not homepage/seedUrl) with 0 internal inbound links from crawled pages
   const orphanUrls: string[] = [];
   for (const smUrl of sitemapUrls) {
-    if (smUrl === params.seedUrl || smUrl === `${origin}/` || smUrl === origin) continue;
+    if (!eligible.has(smUrl) || smUrl === seed.href || smUrl === `${origin}/` || smUrl === origin) continue;
     if ((inboundCounts.get(smUrl) ?? 0) === 0 && pages.length > 1) {
       orphanUrls.push(smUrl);
       siteDefects.push({
@@ -535,7 +657,7 @@ export async function runMultiPageSiteCrawl(params: {
     new Set([
       ...orphanUrls,
       ...pages
-        .filter((p) => p.url !== params.seedUrl && p.url !== `${origin}/` && (inboundCounts.get(p.url) ?? 0) < 2)
+        .filter((p) => eligible.has(p.url) && p.url !== seed.href && p.url !== `${origin}/` && (inboundCounts.get(p.url) ?? 0) < 2)
         .map((p) => p.url),
     ]),
   );
@@ -551,7 +673,7 @@ export async function runMultiPageSiteCrawl(params: {
     let bestScore = -1;
 
     for (const candidate of pages) {
-      if (candidate.url === targetUrl) continue;
+      if (!eligible.has(candidate.url) || candidate.url === targetUrl) continue;
       if (candidate.internalLinks.includes(targetUrl)) continue;
       const candTokens = tokenizeUrlAndTitle(candidate.url, candidate.title);
       const shared = Array.from(targetTokens).filter((t) => candTokens.has(t));

@@ -58,13 +58,18 @@ export async function synthesizeAndPersistOpportunities(
     .where(and(eq(projects.id, projectId), eq(projects.tenantId, tenantId)));
   if (!project) return [];
 
-  const [auditRows, crawlRows, kwRows, obsRows, existingOpps] = await Promise.all([
+  const queries = [
     db.select().from(pageAudits).where(and(eq(pageAudits.tenantId, tenantId), eq(pageAudits.projectId, projectId))).orderBy(desc(pageAudits.fetchedAt)).limit(30),
     db.select().from(crawlRuns).where(and(eq(crawlRuns.tenantId, tenantId), eq(crawlRuns.projectId, projectId))).orderBy(desc(crawlRuns.startedAt)).limit(1),
     db.select().from(keywords).where(and(eq(keywords.tenantId, tenantId), eq(keywords.projectId, projectId))),
     db.select().from(visibilityObservations).where(and(eq(visibilityObservations.tenantId, tenantId), eq(visibilityObservations.projectId, projectId))).orderBy(desc(visibilityObservations.observedAt)).limit(60),
     db.select({ title: opportunities.title, status: opportunities.status }).from(opportunities).where(and(eq(opportunities.tenantId, tenantId), eq(opportunities.projectId, projectId))),
-  ]);
+  ] as const;
+  // Drizzle builds these queries lazily. A transaction has one pg client and
+  // must submit them serially. The pooled path can still use parallel reads.
+  const [auditRows, crawlRows, kwRows, obsRows, existingOpps] = 'rollback' in db
+    ? [await queries[0], await queries[1], await queries[2], await queries[3], await queries[4]] as const
+    : await Promise.all(queries);
 
   const existingTitles = new Set(existingOpps.map((o) => o.title.trim().toLowerCase()));
 

@@ -32,6 +32,7 @@ export type CrawlRunRecord = {
     found?: boolean;
     aiCrawlerAccess?: Record<string, string>;
     blockedByPolicy?: number;
+    skippedFetches?: number;
     disallowAll?: boolean;
     blockedAiCrawlers?: string[];
     allowedAiCrawlers?: string[];
@@ -202,6 +203,7 @@ export interface OverviewResponse {
     targetQuery: string | null;
     linkedDiagnosisStage: string | null;
     affectedPages?: string[];
+    assignedTo?: string | null;
     proposedSolution?: string | null;
     successCriteria?: string | null;
     evidenceRefs?: Array<Record<string, unknown>>;

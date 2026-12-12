@@ -20,7 +20,7 @@ import {
 import { estimateOperationCostCents, type EngineId, type PageAuditResult, type VisibilityObservation } from '@signal/contracts';
 import { DurableJobQueue, type JobRow } from '@signal/jobs';
 import { ENGINE_CAPABILITIES, executeVisibilityProbe, ProviderUnavailableError } from '@signal/ai-visibility';
-import { crawlLiveUrl, DataForSeoClient, runMultiPageSiteCrawl, SearchProviderUnavailableError } from '@signal/search-infra';
+import { type CrawlCheckpoint, CrawlPolicyError, RedirectLoopError, crawlLiveUrl, DataForSeoClient, runMultiPageSiteCrawl, SearchProviderUnavailableError } from '@signal/search-infra';
 import { buildWhiteLabelHtmlReport } from '@signal/content-execution';
 import { synthesizeAndPersistOpportunities } from './workforce-runtime.js';
 
@@ -115,6 +115,7 @@ export async function persistAudit(
       structuredDataTypes: result.structuredDataTypes,
       defects: result.defects as Array<Record<string, unknown>>,
       crawlRunId: extra?.crawlRunId ?? null,
+      fetchedAt: new Date(result.fetchedAt),
       internalLinksJson: extra?.internalLinks ?? [],
       h1Count: result.h1s.length,
       imagesWithoutAlt: result.imagesWithoutAlt,
@@ -131,8 +132,13 @@ interface HandlerContext {
   db: SignalDb;
   masterKey: string;
   job: JobRow;
+  deadlineMs?: number;
 }
-type Handler = (ctx: HandlerContext) => Promise<{ result: Record<string, unknown>; actualCostCents: number }>;
+type Handler = (ctx: HandlerContext) => Promise<{
+  result: Record<string, unknown>;
+  actualCostCents: number;
+  persist?: (tx: SignalDb) => Promise<Record<string, unknown>>;
+}>;
 
 async function loadProject(db: SignalDb, job: JobRow) {
   // Tenant comes from the job row, which was written by an authorised request; never from payload.
@@ -171,45 +177,81 @@ export const JOB_HANDLERS: Record<string, Handler> = {
     return { result: { auditId: saved.id, readinessScore: saved.readinessScore }, actualCostCents: 0 };
   },
 
-  async site_crawl({ db, job }) {
+  async site_crawl({ db, job, deadlineMs }) {
     const project = await loadProject(db, job);
-    const { seedUrl, maxPages } = job.payload as { seedUrl?: string; maxPages?: number };
+    const { seedUrl, maxPages = 12, requestDelayMs = 250 } =
+      job.payload as { seedUrl?: string; maxPages?: number; requestDelayMs?: number };
+    if (!Number.isInteger(maxPages) || maxPages < 1 || maxPages > 25) throw new PermanentJobError('Invalid crawl size');
     const target = seedUrl || `https://${project.primaryDomain}/`;
-    const prior = await db
-      .select({ url: pageAudits.url, contentHash: pageAudits.contentHash })
-      .from(pageAudits)
-      .where(and(eq(pageAudits.tenantId, job.tenantId), eq(pageAudits.projectId, project.id)));
+    const queue = new DurableJobQueue(db);
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(Math.max(1, Math.min(45_000, deadlineMs ?? 45_000)))]);
+    const save = async (snapshot?: CrawlCheckpoint) => {
+      signal.throwIfAborted();
+      const result = snapshot && {
+        progress: { pagesCrawled: snapshot.pages.length, maxPages },
+        crawlCheckpoint: snapshot,
+      };
+      try {
+        if (result && Buffer.byteLength(JSON.stringify(result)) > 2_097_152) {
+          throw new PermanentJobError('Crawl checkpoint exceeds 2 MiB. Reduce the page limit.');
+        }
+        if (!await queue.checkpoint(job, result)) throw new PermanentJobError('Crawl cancelled or lease lost.');
+      } catch (err) {
+        // The crawler may skip optional resources. A lost lease must stop the whole run.
+        controller.abort(err);
+        throw err;
+      }
+    };
     const crawl = await runMultiPageSiteCrawl({
       seedUrl: target,
-      maxPages: Math.min(25, maxPages ?? 12),
-      previousHashes: new Map(prior.map((p) => [p.url, p.contentHash])),
+      maxPages,
+      requestDelayMs: Math.max(100, requestDelayMs),
+      fetchOptions: { beforeRequest: () => save(), signal },
+      resume: job.result?.crawlCheckpoint as CrawlCheckpoint | undefined,
+      onCheckpoint: save,
     });
-    const runId = `crawl_${crypto.randomUUID().replace(/-/g, '').slice(0, 10)}`;
-    await db.insert(crawlRuns).values({
-      id: runId,
-      tenantId: job.tenantId,
-      projectId: project.id,
-      seedUrl: target,
-      status: 'completed',
-      maxPages: Math.min(25, maxPages ?? 12),
-      pagesDiscovered: crawl.pagesDiscovered,
-      pagesCrawled: crawl.pagesCrawled,
-      pagesUnchanged: crawl.pagesUnchanged,
-      totalDefects: crawl.groupedIssues.reduce((s, i) => s + i.affectedCount, 0),
-      orphanUrls: crawl.orphanUrls,
-      robotsSummary: crawl.robots as unknown as Record<string, unknown>,
-      groupedIssues: crawl.groupedIssues as unknown as Array<Record<string, unknown>>,
-      avgReadinessScore: crawl.avgReadinessScore,
-      dataOrigin: 'live_observed',
-      finishedAt: new Date(),
-    });
-    for (const p of crawl.pages) {
-      await persistAudit(db, job.tenantId, project.id, p, { crawlRunId: runId, internalLinks: p.internalLinks });
-    }
-    const opps = await synthesizeAndPersistOpportunities(db, job.tenantId, project.id).catch(() => []);
+    const runId = `crawl_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
+
+    // Commit the finished run, page history and settlement together. Cancellation
+    // and takeover race on the same job row; neither can publish a partial run.
     return {
-      result: { crawlRunId: runId, pagesCrawled: crawl.pagesCrawled, groupedIssues: crawl.groupedIssues.length, opportunitiesGenerated: opps.length },
       actualCostCents: 0,
+      result: { crawlRunId: runId, pagesCrawled: crawl.pagesCrawled, groupedIssues: crawl.groupedIssues.length },
+      async persist(tx: SignalDb) {
+        const prior = await tx
+          .selectDistinctOn([pageAudits.url], { url: pageAudits.url, hash: pageAudits.contentHash })
+          .from(pageAudits)
+          .where(and(eq(pageAudits.tenantId, job.tenantId), eq(pageAudits.projectId, project.id),
+            inArray(pageAudits.url, crawl.pages.map((page) => page.url))))
+          .orderBy(pageAudits.url, desc(pageAudits.fetchedAt));
+        const hashes = new Map(prior.map((p) => [p.url, p.hash]));
+        await tx.insert(crawlRuns).values({
+          id: runId,
+          tenantId: job.tenantId,
+          projectId: project.id,
+          seedUrl: target,
+          status: 'completed',
+          maxPages,
+          pagesDiscovered: crawl.pagesDiscovered,
+          pagesCrawled: crawl.pagesCrawled,
+          pagesUnchanged: crawl.pages.filter((p) => hashes.get(p.url) === p.contentHash).length,
+          totalDefects: crawl.groupedIssues.reduce((s, i) => s + i.affectedCount, 0),
+          orphanUrls: crawl.orphanUrls,
+          robotsSummary: crawl.robots as unknown as Record<string, unknown>,
+          groupedIssues: crawl.groupedIssues as unknown as Array<Record<string, unknown>>,
+          avgReadinessScore: crawl.avgReadinessScore,
+          dataOrigin: 'live_observed',
+          startedAt: job.startedAt ?? job.createdAt,
+          finishedAt: new Date(),
+        });
+        for (const p of crawl.pages) {
+          await persistAudit(tx, job.tenantId, project.id, p, { crawlRunId: runId, internalLinks: p.internalLinks });
+        }
+        const opps = await tx.transaction((sub) => synthesizeAndPersistOpportunities(sub, job.tenantId, project.id))
+          .catch(() => null);
+        return { opportunitiesGenerated: opps?.length ?? null };
+      },
     };
   },
 
@@ -290,21 +332,37 @@ export const JOB_HANDLERS: Record<string, Handler> = {
 export const JOB_TYPES = Object.keys(JOB_HANDLERS);
 
 function isPermanent(err: unknown): boolean {
-  if (err instanceof PermanentJobError || err instanceof ProviderUnavailableError || err instanceof SearchProviderUnavailableError) return true;
+  if (err instanceof CrawlPolicyError || err instanceof RedirectLoopError || err instanceof PermanentJobError || err instanceof ProviderUnavailableError || err instanceof SearchProviderUnavailableError) return true;
   const msg = err instanceof Error ? err.message : '';
   return /SSRF_BLOCKED|HTTP 40[0134]/.test(msg);
 }
 
 /** Runs a job this worker has already claimed, then settles it exactly once. */
-export async function runClaimedJob(db: SignalDb, queue: DurableJobQueue, masterKey: string, job: JobRow, workerId: string): Promise<JobRow | null> {
+export async function runClaimedJob(db: SignalDb, queue: DurableJobQueue, masterKey: string, job: JobRow, workerId: string, deadlineMs?: number): Promise<JobRow | null> {
+  if (workerId !== job.leaseOwner) return null;
   const handler = JOB_HANDLERS[job.type];
   if (!handler) return queue.fail(job.id, `No handler for job type ${job.type}`, { workerId, retryable: false });
   try {
-    const { result, actualCostCents } = await handler({ db, masterKey, job });
+    const { result, actualCostCents, persist } = await handler({ db, masterKey, job, deadlineMs });
+    if (persist) {
+      return await db.transaction(async (tx) => {
+        const locked = new DurableJobQueue(tx);
+        if (!await locked.checkpoint(job)) return locked.get(job.tenantId, job.id);
+        const details = await persist(tx);
+        return locked.complete(job.id, { ...result, ...details }, actualCostCents, workerId);
+      });
+    }
     return await queue.complete(job.id, result, actualCostCents, workerId);
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    return queue.fail(job.id, message, { workerId, retryable: !isPermanent(err) });
+    // Database driver errors may contain SQL parameters, including crawl state.
+    // Only expose known, non-sensitive crawl errors in the tenant-visible queue.
+    let message = err instanceof Error ? err.message : String(err);
+    if (job.type === 'site_crawl' && !(err instanceof CrawlPolicyError || err instanceof RedirectLoopError || err instanceof PermanentJobError)) {
+      if (message.includes('SSRF_BLOCKED')) message = 'Crawl rejected by the outbound network policy.';
+      else if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')) message = 'Crawl reached the time limit.';
+      else if (!message.startsWith('Unable to verify robots.txt')) message = 'The worker could not fetch or save this crawl.';
+    }
+    return queue.fail(job.id, message, { workerId, attempt: job.attempts, retryable: !isPermanent(err) });
   }
 }
 
@@ -328,7 +386,7 @@ export async function drainQueue(opts: {
   while (Date.now() - started < opts.deadlineMs && processed < (opts.maxJobs ?? 25)) {
     const job = await queue.claimNext(opts.workerId, 120_000, JOB_TYPES);
     if (!job) break;
-    const done = await runClaimedJob(opts.db, queue, opts.masterKey, job, opts.workerId);
+    const done = await runClaimedJob(opts.db, queue, opts.masterKey, job, opts.workerId, started + opts.deadlineMs - Date.now());
     processed += 1;
     if (done?.status === 'completed') completed += 1;
     else if (done?.status === 'failed') failed += 1;

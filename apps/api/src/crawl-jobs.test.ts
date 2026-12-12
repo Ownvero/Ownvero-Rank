@@ -1,0 +1,186 @@
+import { randomBytes } from 'node:crypto';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { FastifyInstance } from 'fastify';
+import {
+  createTestDatabase, createUser, crawlRuns, eq, jobs, pageAudits, seedDemoWorkspace,
+  upsertMembership, type DatabaseHandle,
+} from '@signal/db';
+import { DurableJobQueue, type JobRow } from '@signal/jobs';
+import { buildApiServer } from './app.js';
+import { runClaimedJob } from './job-runtime.js';
+
+const site = vi.hoisted(() => ({
+  paths: [] as string[],
+  beforeReply: async (_path: string) => {},
+}));
+
+// Exercise the real crawler, queue and worker. Only the web server and
+// request spacing are replaced to make the crash/retry boundary repeatable.
+vi.mock('@signal/search-infra', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@signal/search-infra')>();
+  return {
+    ...real,
+    runMultiPageSiteCrawl: (params: Parameters<typeof real.runMultiPageSiteCrawl>[0]) =>
+      real.runMultiPageSiteCrawl({
+        ...params,
+        requestDelayMs: 0,
+        fetchPage: async (url) => {
+          const path = new URL(url).pathname;
+          site.paths.push(path);
+          await site.beforeReply(path);
+          const links = path === '/' ? Array.from({ length: 24 }, (_, i) => `<a href="/p${i + 1}">Guide ${i + 1}</a>`).join('') : '';
+          const body = path === '/robots.txt' ? 'User-agent: *\nDisallow: /private'
+            : path === '/sitemap.xml' ? '<urlset/>'
+            : `<html><head><title>Signal guide ${path}</title></head><body><main>${links}</main></body></html>`;
+          return { finalUrl: url, status: 200, headers: {}, body, truncated: false, redirectHops: 0, elapsedMs: 1 };
+        },
+      }),
+  };
+});
+
+describe('durable site crawl', () => {
+  const masterKey = randomBytes(48).toString('hex');
+  let handle: DatabaseHandle;
+  let app: FastifyInstance;
+  let queue: DurableJobQueue;
+  let tenantId: string;
+  let projectId: string;
+  let cookie: string;
+  let viewerCookie: string;
+  const headers = () => ({ cookie, 'x-signal-tenant': tenantId, 'x-requested-with': 'signal' });
+  const enqueue = (payload: Record<string, unknown>, target = projectId, auth = headers()) => app.inject({
+    method: 'POST', url: `/api/projects/${target}/crawls/queue`, headers: auth, payload,
+  });
+  const cancel = (id: string) => app.inject({ method: 'POST', url: `/api/jobs/${id}/cancel`, headers: headers() });
+  const results = () => handle.db.select().from(crawlRuns).where(eq(crawlRuns.projectId, projectId));
+
+  beforeAll(async () => {
+    handle = await createTestDatabase();
+    queue = new DurableJobQueue(handle.db);
+    const seeded = await seedDemoWorkspace(handle.db);
+    tenantId = seeded.tenantId;
+    projectId = seeded.projectIds.drainage;
+    app = await buildApiServer({
+      db: handle.db, masterKey, onBootstrap: (userId) => upsertMembership(handle.db, tenantId, userId, 'owner'),
+    });
+    const password = randomBytes(20).toString('hex');
+    const bootstrap = await app.inject({
+      method: 'POST', url: '/api/auth/bootstrap',
+      payload: { email: 'owner@fixture.example', name: 'Owner', password, workspaceName: 'Crawler test' },
+    });
+    expect(bootstrap.statusCode).toBe(201);
+    cookie = String(bootstrap.headers['set-cookie']).split(';')[0]!;
+    const viewer = await createUser(handle.db, { email: 'readonly@fixture.example', name: 'Read only', password });
+    await upsertMembership(handle.db, tenantId, viewer.id, 'viewer');
+    const login = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { email: 'readonly@fixture.example', password } });
+    viewerCookie = String(login.headers['set-cookie']).split(';')[0]!;
+  });
+  afterAll(async () => {
+    await app?.close();
+    await handle?.close();
+  });
+  beforeEach(() => {
+    site.paths = [];
+    site.beforeReply = async () => {};
+  });
+
+  it('authorises jobs and schedules, validates scope and budgets, strips untrusted fields and deduplicates', async () => {
+    expect((await enqueue({}, projectId, { ...headers(), cookie: viewerCookie })).statusCode).toBe(403);
+    expect((await enqueue({}, projectId, { ...headers(), 'x-signal-tenant': 'other' })).statusCode).toBe(403);
+    expect((await enqueue({}, 'unknown')).statusCode).toBe(404);
+    for (const bad of [{ seedUrl: 'http://localhost' }, { maxPages: 26 }, { requestDelayMs: 0 }, { maxPages: 1.1 }]) {
+      expect((await enqueue(bad)).statusCode).toBe(400);
+    }
+    const payload = { idempotencyKey: 'dedup', seedUrl: 'https://harbourline.example/#top', headers: { cookie: 'ignore' }, result: { crawlCheckpoint: {} } };
+    const first = await enqueue(payload);
+    expect(first.statusCode).toBe(202);
+    expect(first.json().job.payload).toEqual({ seedUrl: 'https://harbourline.example/', maxPages: 12, requestDelayMs: 250 });
+    expect((await enqueue(payload)).json()).toMatchObject({ deduplicated: true, job: { id: first.json().job.id } });
+    expect((await cancel(first.json().job.id)).json().job.status).toBe('cancelled');
+    const schedule = await app.inject({
+      method: 'POST', url: `/api/projects/${projectId}/schedules`, headers: headers(),
+      payload: { type: 'site_crawl', payload, intervalMinutes: 1440 },
+    });
+    expect(schedule.statusCode).toBe(201);
+    expect(schedule.json().schedule.payload).toEqual(first.json().job.payload);
+  });
+
+  it('stops after cancellation during a fetch, clears checkpoints and publishes no partial results', async () => {
+    const count = (await results()).length;
+    const { job } = (await enqueue({ idempotencyKey: 'cancel' })).json();
+    const claimed = (await queue.claimById(job.id, 'cancel-worker'))!;
+    site.beforeReply = async (path) => {
+      if (path === '/p1') await cancel(job.id);
+    };
+    const done = await runClaimedJob(handle.db, queue, masterKey, claimed, 'cancel-worker');
+    expect(done?.status).toBe('cancelled');
+    expect(done?.result).toBeNull();
+    expect(site.paths).toEqual(['/robots.txt', '/sitemap.xml', '/', '/p1']);
+    expect(await results()).toHaveLength(count);
+  });
+
+  it('recovers after loss of a lease, fences stale attempts and commits one 25-page result', async () => {
+    const count = (await results()).length;
+    const { job } = (await enqueue({ idempotencyKey: 'recovery', maxPages: 25 })).json();
+    const claimed = (await queue.claimById(job.id, 'worker'))!;
+    let retry: JobRow | null = null;
+    let progress: unknown;
+    let leaked = true;
+    site.beforeReply = async (path) => {
+      if (path !== '/p10' || retry) return;
+      const list = await app.inject({
+        method: 'GET', url: `/api/projects/${projectId}/jobs?type=site_crawl`, headers: headers(),
+      });
+      const row = list.json().jobs.find((j: JobRow) => j.id === job.id);
+      progress = row.result.progress;
+      leaked = 'crawlCheckpoint' in row.result;
+      await handle.db.update(jobs).set({ leaseExpiresAt: new Date(0) }).where(eq(jobs.id, job.id));
+      const expired = await queue.fail(job.id, 'late failure', { workerId: 'worker', retryable: false, attempt: claimed.attempts });
+      if (expired?.status !== 'running') throw new Error('Expired lease discarded recoverable work');
+      retry = await queue.claimNext('worker', 60_000, ['site_crawl']);
+    };
+    const stale = await runClaimedJob(handle.db, queue, masterKey, claimed, 'worker');
+    expect(progress).toEqual({ pagesCrawled: 10, maxPages: 25 });
+    expect(leaked).toBe(false);
+    expect(stale).toMatchObject({ attempts: 2, status: 'running', id: job.id });
+    expect(await queue.checkpoint(claimed, { progress: {} })).toBe(false);
+    expect(await results()).toHaveLength(count);
+    const start = performance.now();
+    const done = await runClaimedJob(handle.db, queue, masterKey, retry!, 'worker');
+    const elapsed = performance.now() - start;
+    expect(done?.status, done?.errorMessage ?? undefined).toBe('completed');
+    expect(done?.result).toMatchObject({ pagesCrawled: 25 });
+    expect(done?.result).not.toHaveProperty('crawlCheckpoint');
+    expect(await results()).toHaveLength(count + 1);
+    const audits = await handle.db.select().from(pageAudits).where(eq(pageAudits.crawlRunId, String(done!.result!.crawlRunId)));
+    expect(new Set(audits.map((a) => a.url)).size).toBe(25);
+    expect(site.paths.filter((p) => p === '/robots.txt')).toHaveLength(2);
+    expect(site.paths.filter((p) => p === '/')).toHaveLength(1);
+    expect(site.paths.filter((p) => p === '/p10')).toHaveLength(2);
+    expect(site.paths).toHaveLength(29); // 25 pages + 2 policies + 1 sitemap + 1 interrupted page
+    console.log(JSON.stringify({
+      workload: 'simulated HTML, 10/25 pages checkpointed', driver: handle.driver,
+      resumeAndCommitMs: Math.round(elapsed), processRssMiB: Math.round(process.memoryUsage().rss / 1_048_576),
+    }));
+  });
+
+  it('rolls back all crawl evidence if the final audit write fails, then retries from the checkpoint', async () => {
+    const count = (await results()).length;
+    const { job } = (await enqueue({ idempotencyKey: 'rollback', maxPages: 2 })).json();
+    const claimed = (await queue.claimById(job.id, 'writer'))!;
+    await handle.execRaw("ALTER TABLE page_audits ADD CONSTRAINT qa_write_failure CHECK (url <> 'https://harbourline.example/p1') NOT VALID");
+    try {
+      const failed = await runClaimedJob(handle.db, queue, masterKey, claimed, 'writer');
+      expect(failed?.status).toBe('queued');
+      expect(failed?.result?.progress).toMatchObject({ pagesCrawled: 2 });
+      expect(await results()).toHaveLength(count);
+    } finally {
+      await handle.execRaw('ALTER TABLE page_audits DROP CONSTRAINT qa_write_failure');
+    }
+    const retry = (await queue.claimById(job.id, 'retry'))!;
+    const done = await runClaimedJob(handle.db, queue, masterKey, retry, 'retry');
+    expect(done?.status, done?.errorMessage ?? undefined).toBe('completed');
+    expect(site.paths).toEqual(['/robots.txt', '/sitemap.xml', '/', '/p1', '/robots.txt']);
+    expect(await results()).toHaveLength(count + 1);
+  });
+});

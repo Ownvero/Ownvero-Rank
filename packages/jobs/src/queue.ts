@@ -155,6 +155,20 @@ export class DurableJobQueue {
     return rows.length > 0;
   }
 
+  /** Fence both progress writes and final persistence by the original claim.
+   * An expired worker cannot revive its lease or overwrite a newer attempt. */
+  async checkpoint(claim: JobRow, result?: Record<string, unknown>): Promise<boolean> {
+    if (!claim.leaseOwner) return false;
+    const progress = result ? sql`result = ${JSON.stringify(result)}::jsonb,` : sql``;
+    const saved = rowsOf<{ id: string }>(await this.db.execute(sql`
+      UPDATE jobs SET ${progress} lease_expires_at = NOW() + INTERVAL '60 seconds', updated_at = NOW()
+      WHERE id = ${claim.id} AND tenant_id = ${claim.tenantId} AND project_id = ${claim.projectId}
+        AND status = 'running' AND lease_owner = ${claim.leaseOwner}
+        AND attempts = ${claim.attempts} AND lease_expires_at > NOW()
+      RETURNING id`));
+    return saved.length === 1;
+  }
+
   /**
    * Settles a job as completed: charges actual cost, releases the reservation. Applies once.
    * When `workerId` is given, only the current lease owner may complete a running job.
@@ -176,6 +190,7 @@ export class DurableJobQueue {
         .update(jobs)
         .set({
           status: 'completed',
+          errorMessage: null,
           result,
           actualCostCents,
           reservedCents: 0,
@@ -196,19 +211,27 @@ export class DurableJobQueue {
   }
 
   /** Records a failure: retries with exponential backoff, or fails permanently and releases budget. */
-  async fail(jobId: string, errorMessage: string, opts: { workerId?: string; retryable?: boolean } = {}): Promise<JobRow | null> {
+  async fail(jobId: string, errorMessage: string, opts: { workerId?: string; retryable?: boolean; attempt?: number } = {}): Promise<JobRow | null> {
     return this.db.transaction(async (tx) => {
       const locked = rowsOf<{ id: string }>(await tx.execute(sql`SELECT id FROM jobs WHERE id = ${jobId} FOR UPDATE`));
       if (!locked[0]) return null;
       const [current] = await tx.select().from(jobs).where(eq(jobs.id, jobId));
       if (!current || !['queued', 'running'].includes(current.status)) return current ?? null;
       if (opts.workerId && current.leaseOwner !== opts.workerId) return current;
+      if (opts.attempt !== undefined && current.attempts !== opts.attempt) return current;
+      // If a crawl lost its lease before another worker took it, leave the
+      // checkpoint eligible for claimNext instead of permanently failing it.
+      if (current.type === 'site_crawl' && opts.workerId && current.leaseExpiresAt) {
+        const active = rowsOf(await tx.execute(sql`SELECT id FROM jobs WHERE id = ${jobId} AND lease_expires_at > NOW()`));
+        if (!active.length) return current;
+      }
 
       const retry = (opts.retryable ?? true) && current.attempts < current.maxAttempts;
       const backoffMs = Math.min(15 * 60_000, 1000 * 2 ** current.attempts);
       const [updated] = await tx
         .update(jobs)
         .set({
+          result: !retry && current.type === 'site_crawl' ? null : undefined,
           status: retry ? 'queued' : 'failed',
           errorMessage: errorMessage.slice(0, 2000),
           leaseOwner: null,
@@ -236,7 +259,7 @@ export class DurableJobQueue {
       if (!current || !['queued', 'running'].includes(current.status)) return current ?? null;
       const [updated] = await tx
         .update(jobs)
-        .set({ status: 'cancelled', leaseOwner: null, leaseExpiresAt: null, reservedCents: 0, finishedAt: new Date(), updatedAt: new Date() })
+        .set({ status: 'cancelled', result: current.type === 'site_crawl' ? null : undefined, leaseOwner: null, leaseExpiresAt: null, reservedCents: 0, finishedAt: new Date(), updatedAt: new Date() })
         .where(eq(jobs.id, jobId))
         .returning();
       await releaseReservation(tx, current.projectId, current.reservedCents);
@@ -254,7 +277,7 @@ export class DurableJobQueue {
             WHERE status = 'running' AND lease_expires_at <= NOW() AND attempts >= max_attempts
             FOR UPDATE SKIP LOCKED
           )
-          UPDATE jobs j SET status = 'failed', error_message = 'LEASE_EXPIRED: worker stopped responding after final attempt',
+          UPDATE jobs j SET status = 'failed', result = CASE WHEN j.type = 'site_crawl' THEN NULL ELSE j.result END, error_message = 'LEASE_EXPIRED: worker stopped responding after final attempt',
             lease_owner = NULL, lease_expires_at = NULL, reserved_cents = 0, finished_at = NOW(), updated_at = NOW()
           FROM d WHERE j.id = d.id
           RETURNING d.id, d.project_id, d.reserved`),
@@ -269,11 +292,11 @@ export class DurableJobQueue {
     return row ?? null;
   }
 
-  async listByProject(tenantId: string, projectId: string, limit = 100): Promise<JobRow[]> {
+  async listByProject(tenantId: string, projectId: string, limit = 100, type?: string): Promise<JobRow[]> {
     return this.db
       .select()
       .from(jobs)
-      .where(and(eq(jobs.tenantId, tenantId), eq(jobs.projectId, projectId)))
+      .where(and(eq(jobs.tenantId, tenantId), eq(jobs.projectId, projectId), type ? eq(jobs.type, type) : undefined))
       .orderBy(desc(jobs.createdAt))
       .limit(limit);
   }
