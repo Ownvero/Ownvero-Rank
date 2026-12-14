@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { crawlMigration } from './crawl-migration.js';
 import { accessMigration } from './access-migration.js';
 import { credentialsMigration } from './credentials-migration.js';
+import { researchMigration } from './research-migration.js';
 
 /**
  * Versioned, forward-only, non-destructive migrations.
@@ -606,6 +607,7 @@ export const MIGRATIONS: readonly Migration[] = [
   crawlMigration,
   accessMigration,
   credentialsMigration,
+  researchMigration,
 ];
 
 export const MIGRATION_LOCK_KEY = 7_420_118_003;

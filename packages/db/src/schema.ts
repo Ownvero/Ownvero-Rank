@@ -512,3 +512,18 @@ export const searchPerformance = pgTable('search_performance', {
   position: doublePrecision('position').notNull(),
   importedAt: timestamp('imported_at', { withTimezone: true }).defaultNow().notNull(),
 }, (t) => [primaryKey({ columns: [t.tenantId, t.projectId, t.source, t.day, t.pairKey] })]);
+
+/** Immutable source inventories. A cohort describes the provider filters and scope. */
+export const researchSnapshots = pgTable('research_snapshots', {
+  id: text('id').primaryKey(),
+  tenantId: text('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }),
+  projectId: text('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
+  kind: text('kind').notNull(),
+  source: text('source').notNull(),
+  cohort: text('cohort').notNull(),
+  day: date('day').notNull(),
+  coverage: text('coverage').notNull(),
+  records: jsonb('records').$type<Record<string,string>[]>().notNull(),
+  digest: text('digest').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+}, t => [uniqueIndex('research_series_day').on(t.tenantId,t.projectId,t.kind,t.source,t.cohort,t.day)]);

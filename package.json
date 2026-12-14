@@ -27,7 +27,7 @@
     "db:migrate": "pnpm --filter @signal/api migrate",
     "worker": "pnpm --filter @signal/api exec tsx src/worker.ts",
     "build:vercel": "node scripts/build-vercel.mjs",
-    "test:pg:api": "SIGNAL_TEST_PG_ADMIN_URL=${SIGNAL_TEST_PG_ADMIN_URL:-postgres://signal@localhost:5544/postgres} vitest run apps/api/src/search-performance.test.ts apps/api/src/page-intelligence.test.ts apps/api/src/website-investigation.test.ts apps/api/src/api.test.ts apps/api/src/hardening.test.ts apps/api/src/completion.test.ts apps/api/src/publication-guard.test.ts apps/api/src/portfolio.test.ts apps/api/src/research-grid.test.ts apps/api/src/crawl-jobs.test.ts apps/api/src/content-revisions.test.ts apps/api/src/outcomes.test.ts",
+    "test:pg:api": "SIGNAL_TEST_PG_ADMIN_URL=${SIGNAL_TEST_PG_ADMIN_URL:-postgres://signal@localhost:5544/postgres} vitest run apps/api/src",
     "test:pg": "SIGNAL_TEST_PG_ADMIN_URL=${SIGNAL_TEST_PG_ADMIN_URL:-postgres://signal@localhost:5544/postgres} vitest run packages/jobs packages/db"
   },
   "devDependencies": {

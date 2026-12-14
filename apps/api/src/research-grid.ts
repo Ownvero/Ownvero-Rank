@@ -1,3 +1,4 @@
+import { registerSnapshots } from './snapshots.js';
 import crypto from 'node:crypto';
 import { Readable } from 'node:stream';
 import type { FastifyInstance } from 'fastify';
@@ -95,6 +96,7 @@ async function* exportKeywords(db: SignalDb, where: ReturnType<typeof predicate>
 
 const prefix = '/api/projects/:projectId/research';
 export function registerResearchGrid(app: FastifyInstance, db: SignalDb) {
+  registerSnapshots(app, db);
   async function scope(tenantId: string, projectId: string) {
     const [project] = await db.select({ id: projects.id }).from(projects)
       .where(and(eq(projects.tenantId, tenantId), eq(projects.id, projectId)));
