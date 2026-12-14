@@ -1,3 +1,4 @@
+import { guardedHttps } from '@signal/search-infra';
 import crypto from 'node:crypto';
 import { assertSafeOutboundUrl } from '@signal/contracts';
 import { evaluateFactualFidelity, type FactualFidelityReport } from '@signal/intelligence';
@@ -80,7 +81,7 @@ export async function publishViaConnector(params: {
     throw new Error(`CONNECTOR_CREDENTIAL_MISSING: Store ${params.connector.kind} credentials in Settings → Integrations`);
   }
 
-  const fetchFn = params.fetchImpl ?? fetch;
+  const fetchFn = params.fetchImpl ?? guardedHttps;
   const now = new Date().toISOString();
   const safeSegment = (val: string, label: string): string => {
     const trimmed = val.trim();
@@ -279,7 +280,7 @@ export async function rollbackViaConnector(params: {
   if (!params.credential?.trim()) {
     throw new Error(`CONNECTOR_CREDENTIAL_MISSING: Missing ${params.connectorKind} credentials for rollback`);
   }
-  const fetchFn = params.fetchImpl ?? fetch;
+  const fetchFn = params.fetchImpl ?? guardedHttps;
   const now = new Date().toISOString();
   const safeSegment = (val: string, label: string): string => {
     const trimmed = val.trim();

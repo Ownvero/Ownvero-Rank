@@ -41,3 +41,14 @@ describe('safeFetch SSRF guard', () => {
     await expect(safeFetch(`http://public.example:${port}/redirect-internal`, opts)).rejects.toThrow(/SSRF_BLOCKED/);
   });
 });
+
+describe('credentialed HTTPS', () => {
+  it('rejects a private address in a mixed answer before sending a write', async () => {
+    const { guardedHttps } = await import('./safe-http.js');
+    const resolver = async () => [{ address: '93.184.216.34', family: 4 }, { address: '10.0.0.2', family: 4 }];
+    const init = { method: 'POST', headers: { Authorization: 'fixture' }, body: 'fixture' };
+    await expect(guardedHttps('https://publish.example/', init, resolver)).rejects.toThrow(/SSRF_BLOCKED/);
+    await expect(guardedHttps('http://publish.example/', init, resolver)).rejects.toThrow(/HTTPS/);
+    await expect(guardedHttps('https://127.0.0.1/', init, resolver)).rejects.toThrow(/SSRF_BLOCKED/);
+  });
+});

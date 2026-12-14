@@ -1,3 +1,4 @@
+import { guardedHttps } from '@signal/search-infra';
 import { assertSafeOutboundUrl } from '@signal/contracts';
 
 /**
@@ -23,7 +24,7 @@ export async function testProviderConnection(params: {
   fetchImpl?: typeof fetch;
 }): Promise<ConnectionTestResult> {
   const { provider, credential, endpointUrl } = params;
-  const fetchFn = params.fetchImpl ?? fetch;
+  const fetchFn = params.fetchImpl ?? guardedHttps;
   const started = Date.now();
 
   if (!credential?.trim()) {

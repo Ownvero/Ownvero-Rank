@@ -73,14 +73,16 @@ function guardedLookup(
   };
 }
 
-function requestOnce(url: URL, opts: Required<Pick<SafeFetchOptions, 'timeoutMs' | 'maxBytes'>> & SafeFetchOptions) {
+function requestOnce(url: URL, opts: Required<Pick<SafeFetchOptions, 'timeoutMs' | 'maxBytes'>> & SafeFetchOptions & { method?: string; body?: string }) {
   return new Promise<{ status: number; headers: http.IncomingHttpHeaders; body: string; truncated: boolean }>(
     (resolve, reject) => {
       const mod = url.protocol === 'https:' ? https : http;
       const req = mod.request(
         url,
         {
-          method: 'GET',
+          method: opts.method ?? 'GET',
+          // Do not reuse a pooled socket opened by a less restrictive client.
+          agent: false,
           lookup: guardedLookup(opts.resolver, opts.isBlockedAddress),
           timeout: opts.timeoutMs,
           signal: opts.signal,
@@ -118,7 +120,7 @@ function requestOnce(url: URL, opts: Required<Pick<SafeFetchOptions, 'timeoutMs'
       );
       req.on('timeout', () => req.destroy(new Error(`TIMEOUT: no response within ${opts.timeoutMs}ms`)));
       req.on('error', reject);
-      req.end();
+      req.end(opts.body);
     },
   );
 }
@@ -158,4 +160,45 @@ export async function safeFetch(rawUrl: string, options: SafeFetchOptions = {}):
       elapsedMs: Date.now() - start,
     };
   }
+}
+
+/**
+ * Single-hop, credential-bearing request for the server's JSON connectors.
+ * The caller binds the exact destination before supplying credentials. Every
+ * socket uses the crawler's guarded lookup, including reads and rollbacks.
+ */
+export async function guardedHttps(
+  input: string | URL,
+  init: RequestInit = {},
+  resolver?: SafeFetchOptions['resolver'],
+): Promise<Response> {
+  const url = new URL(assertSafeOutboundUrl(String(input)));
+  if (url.protocol !== 'https:') throw new Error('HTTPS required for credentials');
+  const method = init.method ?? 'GET';
+  if (!['GET', 'POST', 'PATCH', 'PUT'].includes(method) ||
+      (init.body != null && (typeof init.body !== 'string' || Buffer.byteLength(init.body) > 2 * 1024 * 1024))) {
+    throw new Error('Unsupported or oversized connector request');
+  }
+  const headers = new Headers(init.headers);
+  if (['host', 'connection', 'transfer-encoding', 'content-length', 'upgrade'].some(h => headers.has(h))) {
+    throw new Error('Disallowed connector headers');
+  }
+  headers.set('accept-encoding', 'identity');
+  headers.set('user-agent', headers.get('user-agent') ?? 'SIGNAL-Connector/2.0');
+  headers.set('accept', headers.get('accept') ?? 'application/json');
+  const deadline = AbortSignal.timeout(25_000);
+  const signal = init.signal ? AbortSignal.any([init.signal, deadline]) : deadline;
+  const res = await requestOnce(url, {
+    method, body: init.body ?? undefined, headers: Object.fromEntries(headers),
+    timeoutMs: 15_000, maxBytes: 2 * 1024 * 1024, signal, resolver,
+  });
+  if (res.status >= 300 && res.status < 400) throw new Error('Connector redirects are forbidden');
+  if (res.truncated) throw new Error('Oversized connector response');
+  const responseHeaders = new Headers();
+  for (const [key, value] of Object.entries(res.headers)) {
+    if (value !== undefined) responseHeaders.set(key, Array.isArray(value) ? value.join(', ') : value);
+  }
+  return new Response([204, 205].includes(res.status) ? null : res.body, {
+    status: res.status, headers: responseHeaders,
+  });
 }
