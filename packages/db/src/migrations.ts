@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { crawlMigration } from './crawl-migration.js';
 
 /**
  * Versioned, forward-only, non-destructive migrations.
@@ -600,6 +601,7 @@ export const MIGRATIONS: readonly Migration[] = [
     CREATE INDEX page_lookup_event ON revenue_events(tenant_id, project_id, signal_page_key(landing_url));
     CREATE INDEX page_lookup_import ON search_performance(tenant_id, project_id, signal_page_key(page));
   ` },
+  crawlMigration,
 ];
 
 export const MIGRATION_LOCK_KEY = 7_420_118_003;
