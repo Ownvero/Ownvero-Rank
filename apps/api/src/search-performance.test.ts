@@ -88,6 +88,10 @@ describe('Imported Search Console evidence', () => {
     expect(data.current.position).toBeCloseTo(((420 + 180 + 30) * 7 + 160) / 930);
     expect(data.current.ctr).toBeCloseTo(29 / 930);
     expect(data.trend).toHaveLength(7);
+    expect(data.trend[0]).toMatchObject({ date: date(8), prior: { date: date(1), clicks: 12, impressions: 130 } });
+    expect(data.change).toMatchObject({ net: -55, fromImpressions: 1.23, fromCtr: -56.23 });
+    expect(data.outlook).toMatchObject({ observedDays: 14, reason: 'incomplete', next: null });
+    expect((await summary('30d')).json()).toMatchObject({ change: null, outlook: { observedDays: 14 } });
     expect((await summary('all')).json()).toMatchObject({ previous: null, comparable: false, current: { days: 14 } });
     expect((await grid({ range: '30d', focus: 'declines' })).json().rows).toEqual([]);
     expect((await grid({ term: '%_' })).json().rows).toMatchObject([{ label: 'sparse%_', prior: null }]);
@@ -98,7 +102,8 @@ describe('Imported Search Console evidence', () => {
       const response = await grid({ focus });
       expect(response.statusCode, response.body).toBe(200);
       expect(response.json()).toMatchObject({ total: 1, canImport: false, rows: [
-        { label: 'pipe, "repair"', sharedDays: 7, clicks: 21, impressions: 840, position: 5, prior: { clicks: 77 } },
+        { label: 'pipe, "repair"', sharedDays: 7, clicks: 21, impressions: 840, position: 5, prior: { clicks: 77 },
+          change: { net: -56, fromImpressions: 0, fromCtr: -56 } },
       ] });
     }
     expect((await grid({ dimension: 'page', term: 'service/other' })).json().rows).toMatchObject([{ clicks: 7, impressions: 140, sharedDays: null }]);
@@ -122,5 +127,33 @@ describe('Imported Search Console evidence', () => {
     bundle.sha256 = crypto.createHash('sha256').update(JSON.stringify(bundle.data)).digest('hex');
     await restoreTenantBackup(handle.db, bundle, tenant);
     expect((await summary()).json().current.clicks).toBe(31);
+  });
+
+  it('traces sustained page declines to three full periods and an exact project page', async () => {
+    const rows = [header];
+    for (let i = 0; i < 112; i++) {
+      const d = new Date(Date.UTC(2026, 0, i + 1)).toISOString().slice(0, 10);
+      const clicks = i < 98 ? 9 : i < 105 ? 6 : 4;
+      rows.push(`${d},repairs,${landing},${clicks},100,4`);
+      rows.push(`${d},growth,${landing}/new,${10 - clicks},100,3`);
+      if (i !== 93) rows.push(`${d},gap,${landing}/incomplete,${clicks},100,3`);
+    }
+    expect((await upload(rows.join('\n'))).statusCode).toBe(201);
+    const trends = await summary();
+    expect(trends.headers['cache-control']).toBe('private, no-store');
+    expect(trends.json().outlook).toMatchObject({ observedDays: 112, backtest: { trials: 4 } });
+    expect((await grid({ focus: 'decay', dimension: 'query' })).statusCode).toBe(400);
+    expect((await grid({ focus: 'gains' })).json()).toMatchObject({ total: 1, rows: [{ label: 'growth', change: { net: 14 } }] });
+    const decay = await grid({ focus: 'decay', dimension: 'page' });
+    expect(decay.json()).toMatchObject({ total: 1, rows: [{
+      label: landing, clicks: 28, prior: { clicks: 42 },
+      baseline: { from: '2026-04-02', to: '2026-04-08', clicks: 63 },
+    }] });
+    const key = decay.json().rows[0].pageKey;
+    const page = await app.inject({ url: '/api/projects/proj_demo_drainage/pages/' + key + '?source=imported&range=7d', headers: headers(viewer) });
+    expect(page.json().page).toMatchObject({ url: landing, clicks: 28 });
+    const details = await app.inject({ method: 'POST', url: root + '/evidence', headers: headers(viewer),
+      payload: { label: landing, dimension: 'page', range: '7d', periods: 3, page: 2 } });
+    expect(details.json()).toMatchObject({ total: 21, rows: [{ date: '2026-04-02', clicks: 9, page_key: key }] });
   });
 });
