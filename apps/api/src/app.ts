@@ -1,4 +1,6 @@
 import crypto from 'node:crypto';
+import { vaultKey } from './credential-scope.js';
+import { publicationDestination } from '@signal/content-execution';
 import { checkCrawlHost } from './crawl-worker.js';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import cors from '@fastify/cors';
@@ -1700,7 +1702,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
   // 11. Encrypted Credentials Vault (never returns plaintext)
   app.post('/api/secrets', async (req, reply) => {
     requirePermission(req, 'integrations:manage');
-    const body = req.body as { provider?: string; keyName?: string; value?: string; projectId?: string };
+    const body = req.body as { provider?: string; keyName?: string; value?: string; projectId?: string; destination?: string };
     if (typeof body?.provider !== 'string' || !body.provider.trim() || typeof body?.keyName !== 'string'
       || !body.keyName.trim() || typeof body?.value !== 'string' || !body.value.trim()
       || (body.projectId != null && (typeof body.projectId !== 'string' || !body.projectId.trim()))) {
@@ -1709,23 +1711,31 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
     if (body.projectId && !(await getScopedProject(req.tenantCtx.tenantId, body.projectId))) {
       return reply.code(404).send({ error: 'Project not found' });
     }
-    const enc = encryptSecret(body.value, masterKey);
+    let destination: string | null = null;
+    if (['wordpress', 'github', 'webhook'].includes(body.provider)) {
+      if (!body.projectId) return reply.code(400).send({ error: 'Publishing keys require a project.' });
+      try {
+        destination = publicationDestination(body.provider, body.destination);
+      } catch {
+        return reply.code(400).send({ error: 'Enter the trusted HTTPS installation, exact webhook URL or GitHub owner/repository. Omit query strings and credentials.' });
+      }
+    }
+    const scope = {
+      tenantId: req.tenantCtx.tenantId, projectId: body.projectId ?? null,
+      provider: body.provider, keyName: body.keyName, destination,
+    };
+    const enc = encryptSecret(body.value, vaultKey(masterKey, scope));
     const id = `sec_${crypto.randomUUID().slice(0, 10)}`;
     await db
       .insert(encryptedSecrets)
       .values({
         id,
-        tenantId: req.tenantCtx.tenantId,
-        projectId: body.projectId ?? null,
-        provider: body.provider,
-        keyName: body.keyName,
-        ciphertext: enc.ciphertext,
-        iv: enc.iv,
-        authTag: enc.authTag,
+        ...scope,
+        ...enc,
       })
       .onConflictDoUpdate({
         target: [encryptedSecrets.tenantId, encryptedSecrets.provider, encryptedSecrets.keyName, encryptedSecrets.projectId],
-        set: { ciphertext: enc.ciphertext, iv: enc.iv, authTag: enc.authTag, updatedAt: new Date() },
+        set: { ...enc, destination, updatedAt: new Date() },
       });
 
     await recordAudit(req.tenantCtx, 'secret.stored', 'encrypted_secret', `${body.provider}:${body.keyName}`, { projectId: body.projectId ?? null });

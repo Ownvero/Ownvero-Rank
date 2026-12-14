@@ -63,4 +63,23 @@ describe('Credential boundaries', () => {
     expect(await status(a)).toMatchObject({ configured: true, projectId: a });
     expect(await status(b)).toMatchObject({ configured: false });
   });
+
+  it('sends a WordPress test only to the approved HTTPS installation', async () => {
+    const target = 'https://cms.example/shop';
+    expect((await save('wordpress', 'user:fixture', a, target)).statusCode).toBe(201);
+    const test = (endpointUrl: string, projectId = a) =>
+      request('POST', '/api/integrations/wordpress/test', { projectId, endpointUrl });
+    for (const candidate of ['https://cms.example/blog', 'https://other.example/shop', 'http://cms.example/shop']) {
+      expect((await test(candidate)).statusCode).toBe(409);
+    }
+    expect((await test(target, b)).json().ok).toBe(false);
+    expect(requests).toHaveLength(0);
+    expect((await test(target + '/')).json().ok).toBe(true);
+    expect(requests).toEqual([{ url: target + '/wp-json/wp/v2/users/me', authorization: 'Basic dXNlcjpmaXh0dXJl' }]);
+    for (const bad of ['http://cms.example/', 'https://cms.example/?token=secret', 'https://user@cms.example/', 'https://127.0.0.1/']) {
+      expect((await save('wordpress', 'user:fixture', a, bad)).statusCode).toBe(400);
+    }
+    expect((await save('wordpress', 'user:fixture', a)).statusCode).toBe(400);
+    expect((await save('wordpress', 'user:fixture', undefined, target)).statusCode).toBe(400);
+  });
 });

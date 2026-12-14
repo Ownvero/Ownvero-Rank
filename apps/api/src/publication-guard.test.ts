@@ -37,7 +37,7 @@ describe('Version-bound external publication', () => {
     cookie = String(session.headers['set-cookie']).split(';')[0]!;
     const secret = await post('/api/secrets', {
       provider: 'webhook', keyName: 'signing_secret', value: crypto.randomBytes(32).toString('hex'),
-      projectId: 'proj_demo_drainage',
+      projectId: 'proj_demo_drainage', destination: 'https://cms.example/publish',
     });
     expect(secret.statusCode).toBe(201);
   });

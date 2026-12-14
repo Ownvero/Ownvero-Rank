@@ -32,6 +32,7 @@ import {
 } from '@signal/db';
 import {
   assertSafeOutboundUrl,
+  hasPermission,
   type TenantContext,
 } from '@signal/contracts';
 import { BudgetExceededError, type DurableJobQueue } from '@signal/jobs';
@@ -63,12 +64,14 @@ import {
   buildWhiteLabelPdfReport,
   EXECUTABLE_WORKFORCE,
   publishViaConnector,
+  publicationDestination,
+  connectorDestination,
   rollbackViaConnector,
   type ConnectorKind,
   type PublishConnectorConfig,
   type SpecialistAgentId,
 } from '@signal/content-execution';
-import { credentialScope } from './credential-scope.js';
+import { credentialScope, vaultKey } from './credential-scope.js';
 import { registerResearchGrid } from './research-grid.js';
 import { waitForCrawlSlot } from './crawl-slot.js';
 import { legacyCrawlDiff } from './website-investigation.js';
@@ -181,7 +184,7 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
     const row = preferredCredential(rows, meta.keyName);
     if (!row) return undefined;
     try {
-      return { value: decryptSecret(row, masterKey), destination: row.destination };
+      return { value: decryptSecret(row, vaultKey(masterKey, row)), destination: row.destination };
     } catch {
       return undefined;
     }
@@ -201,14 +204,15 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
     const projectId = await checkedScope(tenantId, (req.query as { projectId?: string }).projectId);
     const stored = await db.select({
       provider: encryptedSecrets.provider, keyName: encryptedSecrets.keyName,
-      projectId: encryptedSecrets.projectId, updatedAt: encryptedSecrets.updatedAt,
+      projectId: encryptedSecrets.projectId, updatedAt: encryptedSecrets.updatedAt, destination: encryptedSecrets.destination,
     }).from(encryptedSecrets).where(and(eq(encryptedSecrets.tenantId, tenantId), credentialScope(projectId)));
     return {
       integrations: ALL_INTEGRATIONS.map(item => {
         const rows = stored.filter(r => r.provider === item.provider && (r.keyName === item.keyName || r.keyName === 'api_key'));
         const row = preferredCredential(rows, item.keyName);
         return {
-          ...item, configured: Boolean(row), updatedAt: row?.updatedAt ?? null,
+          ...item, configured: Boolean(row && (item.category !== 'publishing' || row.destination)), updatedAt: row?.updatedAt ?? null,
+          needsRotation: Boolean(row && item.category === 'publishing' && !row.destination),
           projectId: row?.projectId ?? null, storedKeyName: row?.keyName ?? null,
         };
       }),
@@ -223,8 +227,15 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
     if (!meta) return reply.code(400).send({ error: `Unknown integration provider: ${provider}` });
     const projectId = await checkedScope(req.tenantCtx.tenantId, body.projectId);
     const stored = await resolveCredential(req.tenantCtx.tenantId, projectId, provider);
+    if (provider === 'wordpress' && stored && body.endpointUrl !== undefined) {
+      try {
+        if (publicationDestination(provider, body.endpointUrl) !== stored.destination) throw new Error();
+      } catch {
+        throw httpError(409, 'WordPress test must use the destination bound to this key.');
+      }
+    }
     const result = await testProviderConnection({
-      provider, credential: stored?.value, endpointUrl: body.endpointUrl, fetchImpl,
+      provider, credential: stored?.value, endpointUrl: stored?.destination ?? undefined, fetchImpl,
     });
     await recordAudit(req.tenantCtx, 'integration.tested', 'integration', provider, {
       ok: result.ok, status: result.status, projectId: projectId ?? null,
@@ -1114,7 +1125,8 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
       .select()
       .from(publishConnectors)
       .where(and(eq(publishConnectors.tenantId, req.tenantCtx.tenantId), eq(publishConnectors.projectId, projectId)));
-    return { connectors: rows };
+    return { connectors: hasPermission(req.tenantCtx.role, 'integrations:manage')
+      ? rows : rows.map(row => ({ ...row, config: {} })) };
   });
 
   app.post('/api/projects/:projectId/connectors', async (req, reply) => {
@@ -1124,18 +1136,13 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
     if (!project) return reply.code(404).send({ error: 'Project not found' });
 
     const body = req.body as { kind?: ConnectorKind; name?: string; config?: Record<string, unknown> };
-    if (!body?.kind || !['wordpress', 'github_pr', 'webhook'].includes(body.kind) || !body?.name?.trim()) {
+    if (!body?.kind || !['wordpress', 'github_pr', 'webhook'].includes(body.kind) || typeof body.name !== 'string' || !body.name.trim()) {
       return reply.code(400).send({ error: 'kind (wordpress|github_pr|webhook) and name are required' });
     }
     try {
-      if (body.kind === 'wordpress' && body.config?.siteUrl) {
-        assertSafeOutboundUrl(String(body.config.siteUrl));
-      }
-      if (body.kind === 'webhook' && body.config?.endpointUrl) {
-        assertSafeOutboundUrl(String(body.config.endpointUrl));
-      }
-    } catch (err) {
-      return reply.code(400).send({ error: err instanceof Error ? err.message : 'Invalid connector URL' });
+      connectorDestination(body.kind, body.config ?? {});
+    } catch {
+      return reply.code(400).send({ error: 'Check connector fields and destination. Use HTTPS without query strings or embedded credentials.' });
     }
 
     const [created] = await db
@@ -1171,10 +1178,9 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
     if (!existing) return reply.code(404).send({ error: 'Connector not found' });
     const body = (req.body ?? {}) as { name?: string; enabled?: boolean; status?: 'active' | 'disabled'; config?: Record<string, unknown> };
     try {
-      if (existing.kind === 'wordpress' && body.config?.siteUrl) assertSafeOutboundUrl(String(body.config.siteUrl));
-      if (existing.kind === 'webhook' && body.config?.endpointUrl) assertSafeOutboundUrl(String(body.config.endpointUrl));
-    } catch (err) {
-      return reply.code(400).send({ error: err instanceof Error ? err.message : 'Invalid connector URL' });
+      if (body.config) connectorDestination(existing.kind as ConnectorKind, { ...existing.config, ...body.config });
+    } catch {
+      return reply.code(400).send({ error: 'Check connector fields and destination. Use HTTPS without query strings or embedded credentials.' });
     }
     const nextEnabled =
       typeof body.enabled === 'boolean'
@@ -1263,14 +1269,11 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
       }
       const kind = connector.kind as ConnectorKind;
       const config = { ...connector.config, kind } as PublishConnectorConfig;
-      const target = kind === 'wordpress' ? config.siteUrl : config.endpointUrl;
-      if (kind !== 'github_pr') {
-        try {
-          if (!['wordpress', 'webhook'].includes(kind) || !target ||
-            new URL(assertSafeOutboundUrl(target)).protocol !== 'https:') throw new Error();
-        } catch {
-          throw httpError(400, 'An HTTPS publication target is required.');
-        }
+      let target: string;
+      try {
+        target = connectorDestination(kind, connector.config);
+      } catch {
+        throw httpError(400, 'Invalid publication target. Review this connector before publishing.');
       }
       const ext = appr.externalVerification;
       const metadata = ext?.rollbackMetadata as Record<string, unknown> | undefined;
@@ -1282,12 +1285,12 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
       const secrets = await tx.select().from(encryptedSecrets).where(and(
         eq(encryptedSecrets.tenantId, tenantId), eq(encryptedSecrets.projectId, appr.projectId),
         eq(encryptedSecrets.provider, provider), inArray(encryptedSecrets.keyName, kind === 'webhook' ? ['signing_secret', 'api_key'] : ['api_key']),
-      ));
+      )).for('share');
       const key = secrets.find(s => s.keyName === 'signing_secret') ?? secrets[0];
-      if (!key || (key.projectId !== null && key.projectId !== appr.projectId)) {
-        throw httpError(409, 'A publication credential for this project is required.');
+      if (!key || key.destination !== target) {
+        throw httpError(409, 'Bind a publishing credential to this project and exact destination.');
       }
-      const credential = decryptSecret(key, masterKey);
+      const credential = decryptSecret(key, vaultKey(masterKey, key));
       if (!credential.trim()) throw httpError(409, 'A publication credential is required.');
       await tx.update(approvals).set({ status: pending }).where(scope);
       await tx.update(contentDocuments).set({ status: pending }).where(docScope);
