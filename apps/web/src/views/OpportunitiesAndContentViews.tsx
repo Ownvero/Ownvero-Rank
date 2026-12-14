@@ -12,7 +12,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
 import { Divider } from '@astryxdesign/core/Divider';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
-import { Grid } from '@astryxdesign/core/Grid';
+import { Grid, GridSpan } from '@astryxdesign/core/Grid';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { Selector } from '@astryxdesign/core/Selector';
 import { Stack } from '@astryxdesign/core/Stack';
@@ -21,11 +21,15 @@ import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Token } from '@astryxdesign/core/Token';
 import {
+  apiFetch,
   authApi,
   signalApi,
   type OverviewResponse,
 } from '../api.js';
-import { DiffViewer, MarkdownPreview, OriginToken } from '../components/SignalPrimitives.js';
+import { EditorialCalendar, PlanDrawer, getPlan } from '../components/EditorialCalendar.js';
+import { RevisionComparison } from '../components/RevisionComparison.js';
+import type { Editors } from '@signal/contracts/editorial';
+import { MarkdownPreview, OriginToken } from '../components/SignalPrimitives.js';
 
 // ============================================================================
 // 5. OPPORTUNITIES SECTION
@@ -304,6 +308,14 @@ export function ContentSection({
   const [selectedId, setSelectedId] = useState<string>('');
   const [editorMode, setEditorMode] = useState<'write' | 'preview' | 'diff'>('write');
 
+  const { route, filter } = useNavigation();
+  const narrow = useMedia('(max-width: 70rem)');
+  const calendar = route.filters.tab === 'calendar';
+  const [team, setTeam] = useState<Editors>({ canWrite: false, editors: [] });
+  const [planning, setPlanning] = useState<ContentDoc | null>(null);
+  const [notes, setNotes] = useState<{ query: string; url: string; text: string } | null>(null);
+  const [showNotes, setShowNotes] = useState(false);
+
   // Active editor fields
   const [title, setTitle] = useState('');
   const [targetUrl, setTargetUrl] = useState(`https://${data.project.primaryDomain}/guides/`);
@@ -321,8 +333,12 @@ export function ContentSection({
   const [feedback, setFeedback] = useState<{ status: 'info' | 'error'; text: string } | null>(null);
   const activeDoc = docs.find((d) => d.id === selectedId) ?? null;
   const changed = activeDoc ? title !== activeDoc.title || bodyMarkdown !== activeDoc.bodyMarkdown : Boolean(title || bodyMarkdown);
-  const locked = busy || loading || autosaving;
-  const canSave = Boolean(title.trim() && bodyMarkdown.trim() && !conflict && !locked);
+  const locked = busy || loading || autosaving || !!planning;
+  const pendingWrite = ['publishing', 'rolling_back', 'verification_required'].includes(activeDoc?.status || '');
+  const editable = team.canWrite && !pendingWrite;
+  const research = notes?.query === targetQuery && notes.url === targetUrl
+    ? notes.text : (activeDoc?.briefJson as { researchNotes?: string } | null)?.researchNotes;
+  const canSave = Boolean(editable && title.trim() && bodyMarkdown.trim() && !conflict && !locked);
   const hasEvidence = Boolean(sourceEvidence.trim() && sourceEvidence.trim() !== bodyMarkdown.trim());
   const revisions = (activeDoc?.briefJson as { revisionHistory?: Revision[] } | null)?.revisionHistory ?? [];
   const history = revisions.length ? revisions : activeDoc?.previousBodyMarkdown
@@ -341,6 +357,8 @@ export function ContentSection({
 
   function selectDoc(doc: ContentDoc) {
     setSelectedId(doc.id);
+    setNotes(null);
+    setShowNotes(false);
     setTitle(doc.title);
     setTargetUrl(doc.targetUrl);
     setTargetQuery(doc.targetQuery);
@@ -372,10 +390,16 @@ export function ContentSection({
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    void signalApi.listContent(data.project.id).then(({ documents }) => {
+    void Promise.all([
+      signalApi.listContent(data.project.id),
+      apiFetch<Editors>(`/api/projects/${data.project.id}/content/editors`),
+    ]).then(([{ documents }, editors]) => {
       if (cancelled) return;
+      setTeam(editors);
       setDocs(documents);
-      if (!prefill && documents[0]) selectDoc(documents[0]);
+      const selected = route.filters.focus ? documents.find(doc => doc.id === route.filters.focus) : documents[0];
+      if (!prefill && selected) selectDoc(selected);
+      if (!selected && route.filters.focus) setFeedback({ status: 'error', text: 'Document unavailable. Choose a saved document.' });
     }).catch(() => {
       if (!cancelled) setFeedback({ status: 'error', text: 'Unable to load documents. Refresh to retry.' });
     }).finally(() => {
@@ -413,12 +437,12 @@ export function ContentSection({
   }, [prefill]);
 
   function insertSnippet(snippet: string) {
-    if (busy || loading) return;
+    if (busy || loading || !editable) return;
     setBodyMarkdown((prev) => `${prev}${prev.endsWith('\n') || !prev ? '' : '\n'}${snippet}\n`);
   }
 
-  async function handleGenerateGroundedBrief() {
-    if (!canLeave()) return;
+  async function handleGenerateGroundedBrief(readOnly = false) {
+    if (!readOnly && !canLeave()) return;
     setBusy(true);
     setFeedback(null);
     try {
@@ -427,6 +451,11 @@ export function ContentSection({
         targetQuery: targetQuery.trim() || undefined,
         targetUrl: targetUrl.trim() || undefined,
       });
+      setNotes({ url: readOnly ? targetUrl : res.draft.targetUrl, query: readOnly ? targetQuery : res.draft.targetQuery,
+        text: res.draft.sourceEvidenceText });
+      setShowNotes(true);
+      if (readOnly) return;
+      filter({ focus: '' });
       setSelectedId('');
       setConflict(false);
       setConnectorId('');
@@ -436,10 +465,10 @@ export function ContentSection({
       setTargetUrl(res.draft.targetUrl);
       setTargetQuery(res.draft.targetQuery);
       setBodyMarkdown(res.draft.bodyMarkdown);
-      setSourceEvidence(res.draft.sourceEvidenceText);
+      setSourceEvidence('');
       setFeedback({
         status: 'info',
-        text: `Generated evidence-grounded draft from project audits, keywords, and citations (Factual Gate ${res.draft.factualGate.score}/100).`,
+        text: 'Generated evidence-grounded draft outline. Check the research notes and supply independent sources before approval.',
       });
     } catch (err) {
       setFeedback({ status: 'error', text: err instanceof Error ? err.message : 'Unable to generate grounded brief.' });
@@ -463,6 +492,8 @@ export function ContentSection({
       const created = { ...document, diff: [] };
       setDocs(previous => [created, ...previous]);
       selectDoc(created);
+      filter({ focus: created.id });
+      setNotes(notes);
       setSourceEvidence(sourceEvidence);
       setFeedback({ status: 'info', text: 'Created v1. Title and body changes will autosave.' });
     } catch (err) {
@@ -532,95 +563,73 @@ export function ContentSection({
 
       {conflict && <Button label="Reload latest revision" isDisabled={locked} onClick={() => void reloadLatest()} />}
 
-      <Grid columns={{ minWidth: 260, max: 3 }} gap={4}>
-        <Card padding={4}>
-          <Stack direction="vertical" gap={3}>
-            <Stack direction="horizontal" justify="between" align="center">
-              <Text type="large" size="base" weight="medium">Documents ({docs.length})</Text>
-              <Button
-                label="New draft"
-                variant="secondary"
-                size="sm"
-                isDisabled={locked}
-                onClick={() => {
-                  if (!canLeave()) return;
-                  setConflict(false);
-                  setFeedback(null);
-                  setTargetUrl('https://' + data.project.primaryDomain + '/guides/');
-                  setEditorMode('write');
-                  setConnectorId('');
-                  setPreviewVersion('');
-                  setSelectedId('');
-                  setTitle('');
-                  setTargetQuery('');
-                  setBodyMarkdown('');
-                  setSourceEvidence('');
-                }}
-              />
-            </Stack>
-            <Divider />
-            {docs.length === 0 ? (
-              <Text type="supporting" size="sm" color="secondary">No content documents saved yet. Draft a new brief on the right.</Text>
-            ) : (
-              <Stack direction="vertical" gap={1.5}>
-                {docs.map((d) => (
-                  <Card key={d.id} padding={2}>
-                    <Stack direction="vertical" gap={1}>
-                      <Button
-                        label={d.title}
-                        variant={d.id === selectedId ? 'primary' : 'ghost'}
-                        size="sm"
-                        isDisabled={locked}
-                        onClick={() => { if (canLeave()) selectDoc(d); }}
-                      />
-                      <Stack direction="horizontal" gap={1} wrap="wrap">
-                        <Token label={`v${d.version}`} size="sm" />
-                        <Token label={d.status.replace(/_/g, ' ')} size="sm" />
-                        {d.factualGateReport && (
-                          <Token label={`Fidelity ${d.factualGateReport.score}/100`} size="sm" />
-                        )}
-                      </Stack>
-                    </Stack>
-                  </Card>
-                ))}
-              </Stack>
-            )}
+      <Stack direction="horizontal" gap={2} justify="between" align="center" wrap="wrap">
+        <SegmentedControl label="Content workspace" value={calendar ? 'calendar' : 'draft'}
+          onChange={tab => filter({ tab }, true)}>
+          <SegmentedControlItem value="draft" label="Studio" />
+          <SegmentedControlItem value="calendar" label="Editorial calendar" />
+        </SegmentedControl>
+        {team.canWrite && <Button label="New draft" variant="secondary" size="sm" isDisabled={locked}
+          onClick={() => {
+            if (!canLeave()) return;
+            filter({ tab: 'draft', focus: '' });
+            setConflict(false);
+            setFeedback(null);
+            setTargetUrl('https://' + data.project.primaryDomain + '/guides/');
+            setEditorMode('write');
+            setConnectorId('');
+            setPreviewVersion('');
+            setSelectedId('');
+            setTitle('');
+            setTargetQuery('');
+            setBodyMarkdown('');
+            setSourceEvidence('');
+            setNotes(null);
+          }} />}
+      </Stack>
 
-            {activeDoc?.briefJson && (
-              <>
-                <Divider />
-                <Text type="supporting" size="sm" weight="semibold">Evidence-led brief checklist</Text>
-                {(activeDoc.briefJson.requiredSections ?? []).map((sec) => (
-                  <Text key={sec} type="supporting" size="xsm" color="secondary">• {sec}</Text>
-                ))}
-                {(activeDoc.briefJson.requiredSchemaTypes ?? []).length > 0 && (
-                  <Stack direction="horizontal" gap={1} wrap="wrap">
-                    {activeDoc.briefJson.requiredSchemaTypes!.map((s) => (
-                      <Token key={s} label={s} size="sm" />
-                    ))}
-                  </Stack>
-                )}
-              </>
-            )}
-          </Stack>
-        </Card>
-
-        <Stack direction="vertical" gap={4}>
+      {planning && <PlanDrawer doc={planning} team={team} projectId={data.project.id}
+        onClose={() => setPlanning(null)} onSave={plan => {
+          setDocs(prev => prev.map(doc => doc.id === planning.id
+            ? { ...doc, briefJson: { ...doc.briefJson, editorialPlan: plan } } : doc));
+          setFeedback({ status: 'info', text: 'Plan saved for ' + planning.title + '.' });
+          setPlanning(null);
+        }} />}
+      {loading ? <Text size="sm">Loading documents…</Text> : calendar ?
+        <EditorialCalendar docs={docs} team={team} locked={locked} plan={setPlanning} open={doc => {
+          if (selectedId !== doc.id && !canLeave()) return;
+          if (selectedId !== doc.id) selectDoc(doc);
+          filter({ tab: 'draft', focus: doc.id }, true);
+        }} /> :
+      <Grid columns={narrow ? 1 : 3} gap={4} align="start">
+        <GridSpan columns={narrow ? 1 : 2}>
           <Card padding={4}>
             <Stack direction="vertical" gap={3}>
+              <Grid columns={{ minWidth: 195, max: 2 }} gap={2} align="end">
+                <Selector label={'Documents (' + docs.length + ')'} hasSearch size="sm"
+                  value={selectedId} placeholder="New content draft" isDisabled={locked || !docs.length}
+                  options={docs.map(doc => ({ value: doc.id, label: doc.title,
+                    description: 'v' + doc.version + ' · ' + doc.status.replaceAll('_', ' ') }))}
+                  onChange={id => {
+                    const next = docs.find(doc => id === doc.id);
+                    if (next && next.id !== selectedId && canLeave()) {
+                      selectDoc(next);
+                      filter({ focus: next.id });
+                    }
+                  }} />
+                {activeDoc && <Stack direction="horizontal" gap={2} wrap="wrap" align="center" justify="end">
+                  <Text size="sm" color="secondary">{getPlan(activeDoc)?.dueOn
+                    ? 'Review by ' + getPlan(activeDoc)?.dueOn : 'No deadline'}</Text>
+                  {team.canWrite && <Button label="Plan dates" size="sm" isDisabled={locked} onClick={() => setPlanning(activeDoc)} />}
+                </Stack>}
+              </Grid>
+              <Divider />
               <Stack direction="horizontal" justify="between" align="center" wrap="wrap" gap={2}>
-                <Text type="large" size="base" weight="medium">
-                  {activeDoc ? `Visual editor (v${activeDoc.version})` : 'New content draft'}
-                </Text>
+                <Text weight="medium">{activeDoc ? 'v' + activeDoc.version + ' · ' + activeDoc.status.replaceAll('_', ' ') : 'New content draft'}</Text>
                 <Stack direction="horizontal" gap={2} align="center" wrap="wrap">
-                  <Button
-                    label="Generate grounded draft"
-                    variant="secondary"
-                    size="sm"
-                    isDisabled={locked}
-                    onClick={() => void handleGenerateGroundedBrief()}
-                  />
-                  <SegmentedControl value={editorMode} onChange={(v) => setEditorMode(v as 'write' | 'preview' | 'diff')} label="Editor view mode">
+                  {team.canWrite && <Button label="Generate grounded draft" variant="secondary" size="sm"
+                    isDisabled={locked} onClick={() => void handleGenerateGroundedBrief()} />}
+                  <SegmentedControl value={editorMode} onChange={v => setEditorMode(v as 'write' | 'preview' | 'diff')} label="Editor view mode">
                     <SegmentedControlItem value="write" label="Edit" />
                     <SegmentedControlItem value="preview" label="Preview" />
                     <SegmentedControlItem value="diff" label="Diff" />
@@ -629,30 +638,31 @@ export function ContentSection({
               </Stack>
 
               <Text type="supporting" size="sm" color="secondary">
-                {autosaving ? 'Saving draft…' : !activeDoc ? 'Create v1 to start autosaving.' :
+                {pendingWrite ? 'Check the result in Automation before editing.' : !team.canWrite ? 'Read-only access' :
+                  autosaving ? 'Saving draft…' : !activeDoc ? 'Create v1 to start autosaving.' :
                   activeDoc.status !== 'draft' ? 'Autosave paused. Save a new revision to continue editing.' :
                   changed ? feedback?.status === 'error' ? 'Unsaved changes. Retry manually.' : 'Unsaved changes' : 'Title and body saved'}
               </Text>
-              <TextInput isDisabled={busy || loading} label="Document title" value={title} onChange={setTitle} placeholder="Commercial CCTV drain survey pricing guide" />
+              <TextInput isDisabled={busy || loading || !editable} label="Document title" value={title} onChange={setTitle} placeholder="Commercial CCTV drain survey pricing guide" />
               <Grid columns={{ minWidth: 280, max: 2 }} gap={2}>
-                <TextInput isDisabled={locked || Boolean(activeDoc)} label="Target URL" value={targetUrl} onChange={setTargetUrl} />
-                <TextInput isDisabled={locked || Boolean(activeDoc)} label="Target query" value={targetQuery} onChange={setTargetQuery} />
+                <TextInput isDisabled={locked || Boolean(activeDoc) || !editable} label="Target URL" value={targetUrl} onChange={setTargetUrl} />
+                <TextInput isDisabled={locked || Boolean(activeDoc) || !editable} label="Target query" value={targetQuery} onChange={setTargetQuery} />
               </Grid>
 
-              <Stack direction="horizontal" gap={1} wrap="wrap">
+              {editorMode === 'write' && editable && <Stack direction="horizontal" gap={1} wrap="wrap">
                 <Button label="H2 heading" variant="ghost" size="sm" onClick={() => insertSnippet('## Section heading')} />
                 <Button label="H3 heading" variant="ghost" size="sm" onClick={() => insertSnippet('### Sub-heading')} />
-                <Button label="Bullet list" variant="ghost" size="sm" onClick={() => insertSnippet('- Verified point one\n- Verified point two')} />
+                <Button label="Bullet list" variant="ghost" size="sm" onClick={() => insertSnippet('- First point\n- Second point')} />
                 <Button label="Pricing table" variant="ghost" size="sm" onClick={() => insertSnippet('| Tier | Scope | Price |\n| --- | --- | --- |\n| Standard | Add scope | Add verified price |')} />
-                <Button label="Citation callout" variant="ghost" size="sm" onClick={() => insertSnippet('> Source evidence: verified operational figure from first-party records.')} />
-                <Button label="FAQ block" variant="ghost" size="sm" onClick={() => insertSnippet('### Frequently asked question\nProvide a concise 2-sentence answer backed by factual evidence.')} />
-              </Stack>
+                <Button label="Citation callout" variant="ghost" size="sm" onClick={() => insertSnippet('> Add the source, observation date and relevant finding.')} />
+                <Button label="FAQ block" variant="ghost" size="sm" onClick={() => insertSnippet('### Frequently asked question\nAnswer the question with supporting evidence.')} />
+              </Stack>}
 
               {editorMode === 'write' && (
                 <TextArea
                   label="Structured content body (Markdown)"
                   value={bodyMarkdown}
-                  isDisabled={busy || loading}
+                  isDisabled={busy || loading || !editable}
                   onChange={setBodyMarkdown}
                   rows={12}
                 />
@@ -662,38 +672,60 @@ export function ContentSection({
                   <MarkdownPreview markdown={bodyMarkdown} />
                 </Card>
               )}
-              {editorMode === 'diff' && (
-                <Stack direction="vertical" gap={2}>
-                  <Text type="supporting" size="sm">Latest saved changes{(activeDoc?.diff.length ?? 0) > 32 ? ' (first 32 lines)' : ''}</Text>
-                  <DiffViewer diff={activeDoc?.diff ?? []} />
-                  {preview && (
-                    <>
-                      <Text type="supporting" size="sm" color="secondary">
-                        Up to five previous versions are retained within 512 KiB. Restoring creates a new draft and clears source notes.
-                      </Text>
-                      <Selector label="Previous revisions" value={String(preview.version)}
-                        options={history.map(item => ({ value: String(item.version), label: 'v' + item.version + ' · ' + item.title }))}
-                        onChange={value => { if (typeof value === 'string') setPreviewVersion(value); }} />
-                      <MarkdownPreview markdown={preview.bodyMarkdown} />
-                      <Button label={'Restore v' + preview.version + ' as new draft'} variant="secondary"
-                        isDisabled={locked || conflict} onClick={() => void handleSaveRevision(false, false, preview)} />
-                    </>
-                  )}
-                </Stack>
-              )}
+              {editorMode === 'diff' && (!preview || !activeDoc
+                ? <Text size="sm" color="secondary">Save another revision to compare your changes.</Text>
+                : <Stack direction="vertical" gap={3}>
+                  <Selector label="Previous revisions" value={String(preview.version)}
+                    options={history.map(item => ({ value: String(item.version), label: 'v' + item.version + ' · ' + item.title }))}
+                    onChange={value => { if (value) setPreviewVersion(value); }} />
+                  <Text size="sm" weight="medium">Changes from v{preview.version} to {changed ? 'your draft' : 'v' + activeDoc.version}</Text>
+                  <RevisionComparison key={preview.version} before={preview} current={{ title, bodyMarkdown }} />
+                  <Divider />
+                  <Text size="sm" weight="medium" wordBreak="break-word">v{preview.version} · {preview.title}</Text>
+                  <MarkdownPreview markdown={preview.bodyMarkdown} />
+                  <Text size="sm" color="secondary">
+                    Up to five previous versions fit within 512 KiB. Restoring creates a new draft and clears source notes.
+                  </Text>
+                  {editable && <Button label={'Restore v' + preview.version + ' as new draft'} variant="secondary"
+                    isDisabled={locked || conflict} onClick={() => void handleSaveRevision(false, false, preview)} />}
+                </Stack>)}
             </Stack>
           </Card>
-        </Stack>
+        </GridSpan>
 
+        <Stack gap={4}>
         <Card padding={4}>
           <Stack direction="vertical" gap={3}>
-            <Text type="large" size="base" weight="medium">Factual validation & publishing gate</Text>
+            <Stack direction="horizontal" align="center" justify="between" gap={2} wrap="wrap">
+              <Text weight="medium">Research notes</Text>
+              {team.canWrite && <Button label="Check evidence" variant="secondary" size="sm"
+                isDisabled={locked || (!targetQuery.trim() && !targetUrl.trim())} onClick={() => void handleGenerateGroundedBrief(true)} />}
+            </Stack>
+            {research ? <>
+              <Button variant="ghost" size="sm" label={showNotes ? 'Hide evidence' : 'Show evidence'} onClick={() => setShowNotes(!showNotes)} />
+              {showNotes && research.split('\n').map((line, i) =>
+                <Text key={i} size="sm" color="secondary" wordBreak="break-word">{line}</Text>)}
+            </> : <Text size="sm" color="secondary">Check the target URL and query for audits, mapped terms and answer citations.</Text>}
+            {activeDoc?.briefJson?.requiredSections?.length && <>
+              <Divider />
+              <Text weight="medium" size="sm">Brief checklist</Text>
+              {activeDoc.briefJson.requiredSections.map(section =>
+                <Text key={section} size="sm" color="secondary" wordBreak="break-word">• {section}</Text>)}
+              {!!activeDoc.briefJson.requiredSchemaTypes?.length && <Text size="sm" color="secondary" wordBreak="break-word">
+                Review schema · {activeDoc.briefJson.requiredSchemaTypes.join(', ')}
+              </Text>}
+            </>}
+          </Stack>
+        </Card>
+        <Card padding={4}>
+          <Stack direction="vertical" gap={3}>
+            <Text type="large" size="base" weight="medium">Evidence and approval</Text>
             <Text type="supporting" size="sm" color="secondary">
               The gate checks percentages and flags risky claims. Review facts independently. Source notes are checked on save and stored only on approval requests.
             </Text>
             <TextArea
               label="Verified source evidence (first-party docs, quotes, specs)"
-              isDisabled={busy || loading}
+              isDisabled={busy || loading || !editable}
               value={sourceEvidence}
               onChange={setSourceEvidence}
               rows={6}
@@ -720,6 +752,7 @@ export function ContentSection({
               </Card>
             )}
 
+            {editable && <>
             <Divider />
             <Selector
               label="Target publishing connector"
@@ -756,9 +789,11 @@ export function ContentSection({
                 />
               )}
             </Stack>
+            </>}
           </Stack>
         </Card>
-      </Grid>
+        </Stack>
+      </Grid>}
     </Stack>
   );
 }

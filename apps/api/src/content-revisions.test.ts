@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
-  approvals, createTestDatabase, DEMO_TENANT_ID, eq, seedDemoWorkspace, upsertMembership, type DatabaseHandle,
+  approvals, createTestDatabase, createUser, DEMO_TENANT_ID, eq, seedDemoWorkspace, upsertMembership, type DatabaseHandle,
 } from '@signal/db';
 import { buildApiServer } from './app.js';
 
@@ -109,6 +109,22 @@ describe('Content revisions', () => {
     expect(result.sourceEvidenceText).toContain('META_DESCRIPTION_MISSING');
     expect(result.sourceEvidenceText).toContain('cctv drain survey cost uk');
     expect(result.brief.competitorsToBeat).toContain('rapidflow.example');
+  });
+
+  it('refuses read-only assignment and keeps editor identities out of the planning list for viewers', async () => {
+    const id = await createDraft();
+    const account = { name: 'Viewer', email: 'viewer@content.test', password: crypto.randomBytes(18).toString('hex') };
+    const viewer = await createUser(handle.db, account);
+    await upsertMembership(handle.db, DEMO_TENANT_ID, viewer.id, 'viewer');
+    const login = await app.inject({ method: 'POST', url: '/api/auth/login',
+      payload: { email: account.email, password: account.password } });
+    const viewHeaders = { ...headers(), cookie: String(login.headers['set-cookie']).split(';')[0]! };
+    const list = await app.inject({ url: base + '/editors', headers: viewHeaders });
+    expect(list.json()).toEqual({ canWrite: false, editors: [] });
+    const payload = { assigneeId: viewer.id, dueOn: '2028-02-29', publishOn: null, expectedVersion: 1, expectedPlanVersion: 0 };
+    const denied = await app.inject({ method: 'PATCH', url: base + '/' + id + '/plan', headers: viewHeaders, payload });
+    expect(denied.statusCode).toBe(403);
+    expect((await patch(id + '/plan', payload)).statusCode).toBe(400);
   });
 
   it('serializes concurrent writes and keeps restore history across reload', async () => {
