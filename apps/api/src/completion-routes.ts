@@ -245,6 +245,8 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
     return { revoked: true, provider, keyName, projectId: projectId ?? null };
   });
 
+  registerResearchGrid(app, db);
+
   // 2. Search Intelligence: ALL paid DataForSEO operations routed through atomic budget reservation + idempotency
   app.post('/api/projects/:projectId/research/keywords', async (req, reply) => {
     requirePermission(req, 'research:run');
