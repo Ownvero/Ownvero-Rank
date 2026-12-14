@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestDatabase, DEMO_TENANT_ID as tenantId, seedDemoWorkspace, upsertMembership, type DatabaseHandle } from '@signal/db';
+import { DurableJobQueue } from '@signal/jobs';
 import { buildApiServer } from './app.js';
 
 describe('Administrative controls and client access', () => {
@@ -67,6 +68,47 @@ describe('Administrative controls and client access', () => {
     expect((await erase(fresh, tenantId)).statusCode).toBe(400);
     expect((await erase(fresh)).statusCode).toBe(200);
     expect((await request('GET', '/api/projects', undefined, cookie, tenant)).statusCode).toBe(403);
+  });
+
+  it('preserves a failed provider charge until owner review before project or workspace erasure', async ({ onTestFinished }) => {
+    const tenant = (await request('POST', '/api/auth/workspaces', { name: 'Billing' })).json().tenant.id;
+    // Keep the five-per-minute approval limit independent of the other tests.
+    const server = await buildApiServer({ db: db.db, masterKey });
+    onTestFinished(async () => { await server.close(); });
+    const headers = { cookie, 'x-signal-tenant': tenant, 'x-requested-with': 'signal' };
+    const post = (url: string, payload: Record<string, unknown>) => server.inject({ method: 'POST', url, headers, payload });
+    const project = async (name: string) => (await post('/api/projects', {
+      name, primaryDomain: name + '.example', monthlyBudgetCents: 100,
+    })).json().project.id;
+    const projectId = await project('pending');
+    const sibling = await project('unaffected');
+    const approve = async (resourceId: string) => (await post('/api/admin/deletion-approvals', {
+      resourceType: resourceId === tenant ? 'tenant' : 'project', resourceId, password,
+    })).json().approvalToken;
+    const erase = (id: string, approvalToken: string) =>
+      server.inject({ method: 'DELETE', url: id === tenant ? '/api/admin/tenant' : '/api/projects/' + id,
+        headers, payload: { confirmTenantId: tenant, approvalToken } });
+
+    const queue = new DurableJobQueue(db.db);
+    const { job } = await queue.enqueue({
+      tenantId: tenant, projectId, type: 'visibility_probe', payload: {}, idempotencyKey: 'review', estimatedCostCents: 10,
+    });
+    const claim = await queue.claimById(job.id, 'test-worker');
+    expect(await queue.beginCharge(claim!)).toBe(true);
+    const projectApproval = await approve(projectId);
+    const tenantApproval = await approve(tenant);
+    expect((await erase(projectId, projectApproval)).statusCode).toBe(409);
+    await queue.fail(job.id, 'Uncertain charge', { workerId: 'test-worker' });
+    expect((await erase(sibling, await approve(sibling))).statusCode).toBe(200);
+    expect((await erase(projectId, projectApproval)).statusCode).toBe(409);
+    expect((await erase(tenant, tenantApproval)).statusCode).toBe(409);
+
+    const review = '/api/projects/' + projectId + '/billing/reviews';
+    const holds = await server.inject({ method: 'GET', url: review, headers });
+    expect(holds.json().reviews).toMatchObject([{ id: job.id, reservedCents: 10 }]);
+    expect((await post(review + '/' + job.id, { actualCostCents: 2, reference: 'invoice-01' })).statusCode).toBe(200);
+    expect((await erase(projectId, projectApproval)).statusCode).toBe(200);
+    expect((await erase(tenant, tenantApproval)).statusCode).toBe(200);
   });
 
   it('authenticates JSON exports, rejects checksum-only edits and encrypted envelopes under a different key', async () => {

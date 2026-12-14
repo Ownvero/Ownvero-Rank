@@ -71,11 +71,13 @@ export function registerDeletion(app: FastifyInstance, db: SignalDb) {
       const active = await tx.execute(sql`
         WITH a AS MATERIALIZED (SELECT status FROM approvals WHERE tenant_id=${tenantId}
             AND (${projectId}::text IS NULL OR project_id=${projectId}) FOR UPDATE),
-          j AS MATERIALIZED (SELECT status FROM jobs WHERE tenant_id=${tenantId}
+          j AS MATERIALIZED (SELECT status,
+              CASE WHEN status = 'failed' THEN result @> '{"billingPending":true}'::jsonb END AS pending_charge
+            FROM jobs WHERE tenant_id=${tenantId}
             AND (${projectId}::text IS NULL OR project_id=${projectId}) FOR UPDATE)
         SELECT 1 FROM a WHERE status IN ('publishing','rolling_back','verification_required')
-        UNION ALL SELECT 1 FROM j WHERE status='running' LIMIT 1`);
-      if (active.rows.length) throw httpError(409, 'Finish running jobs and reconcile external writes before deleting.');
+        UNION ALL SELECT 1 FROM j WHERE status='running' OR pending_charge LIMIT 1`);
+      if (active.rows.length) throw httpError(409, 'Finish running jobs and reconcile provider charges and external writes before deleting.');
       if (projectId !== null) {
         const [project] = await tx.delete(projects)
           .where(and(eq(projects.id, projectId), eq(projects.tenantId, tenantId))).returning();
