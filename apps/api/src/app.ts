@@ -1,6 +1,4 @@
 import crypto from 'node:crypto';
-import { vaultKey } from './credential-scope.js';
-import { publicationDestination } from '@signal/content-execution';
 import { checkCrawlHost } from './crawl-worker.js';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import cors from '@fastify/cors';

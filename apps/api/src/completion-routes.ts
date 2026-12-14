@@ -63,14 +63,12 @@ import {
   buildWhiteLabelPdfReport,
   EXECUTABLE_WORKFORCE,
   publishViaConnector,
-  publicationDestination,
-  connectorDestination,
   rollbackViaConnector,
   type ConnectorKind,
   type PublishConnectorConfig,
   type SpecialistAgentId,
 } from '@signal/content-execution';
-import { credentialScope, vaultKey } from './credential-scope.js';
+import { credentialScope } from './credential-scope.js';
 import { registerResearchGrid } from './research-grid.js';
 import { waitForCrawlSlot } from './crawl-slot.js';
 import { legacyCrawlDiff } from './website-investigation.js';
