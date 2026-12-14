@@ -16,6 +16,7 @@ import type { PeriodMetrics, Portfolio, WindowKey } from '@signal/contracts';
 import { wilsonConfidenceInterval } from '@signal/contracts/statistics';
 import { apiFetch, signalApi, type ProjectRecord, type OverviewResponse } from '../api.js';
 import { PageHighlights } from './Pages.js';
+import { SearchPortfolio } from '../components/SearchPortfolio.js';
 import { PerformancePulse } from '../components/PerformancePulse.js';
 import { PageReviewEvidence } from '../components/PageReviewEvidence.js';
 import { ownerOf, worklist } from '../worklist.js';
@@ -54,6 +55,7 @@ export function OverviewSection({ viewer, data, dateRange, projects, onDraftOppo
   const [notice, setNotice] = useState('');
   const source = evidenceSource(data, route.filters.source);
   const comparing = route.filters.panel === 'portfolio';
+  const organic = comparing && route.filters.layout === 'organic';
   const focus = data.opportunities.find(o => o.id === route.filters.opportunity);
   const key = dateRange + (comparing ? 'auto' : source);
   useEffect(() => {
@@ -105,23 +107,25 @@ export function OverviewSection({ viewer, data, dateRange, projects, onDraftOppo
         <Text as="h2" size={small?"xl":"2xl"} weight="semibold">{comparing ? 'Project portfolio' : data.project.name}</Text>
         <Stack direction="horizontal" gap={1.5} align="center" wrap="wrap">
           <Icon icon={Clock3} size="xsm" color="secondary" />
-          <Text size="sm" color="secondary">{comparing ? 'Live observations or labelled demo records per project'
+          <Text size="sm" color="secondary">{organic ? 'Google Search Console · imported evidence' : comparing ? 'Live observations or labelled demo records per project'
             : current?.lastEvidence ? 'Latest evidence ' + dateLabel(current.lastEvidence) : portfolio ? 'No evidence in this period' : 'Loading evidence…'}</Text>
           {!comparing && source === 'demo_seed' && <Text size="sm" color="accent" weight="medium">Fictional workspace data</Text>}
         </Stack>
       </Stack>
       <Stack direction="horizontal" gap={2} wrap="wrap">
+        {comparing && <Button label={organic ? 'Project summary' : 'Organic search'} size="sm" variant="secondary"
+          onClick={() => filter({ layout: organic ? '' : 'organic' }, true)} />}
         {!comparing && <Selector label="Evidence source" isLabelHidden size="sm" options={sources} value={source}
           onChange={v => filter({ source: v }, true)} />}
         <Button label={comparing ? 'Back to project' : 'Compare projects'} size="sm" variant="secondary"
-          onClick={() => filter({ panel: comparing ? '' : 'portfolio' }, true)} />
+          onClick={() => filter({ panel: comparing ? '' : 'portfolio', layout: '', q: '', sort: '', chart: '' }, true)} />
         <Button label="Add a website" size="sm" variant="primary" onClick={() => go('onboarding')} />
       </Stack>
     </Stack>
     {error && <Banner status="error" title="Update failed" description={error} />}
     {notice && <Banner status="success" title={notice} />}
-    {!portfolio && !error && <Skeleton height={128} />}
-    {comparing ? <Card padding={4}><Stack gap={3}>
+    {!organic && !portfolio && !error && <Skeleton height={128} />}
+    {organic ? <SearchPortfolio key={route.tenant + dateRange} projects={projects} /> : comparing ? <Card padding={4}><Stack gap={3}>
       {portfolio?.projects.map(p => {
         const project = projects.find(item => item.id === p.projectId);
         if (!project) return null;
@@ -205,7 +209,7 @@ export function OverviewSection({ viewer, data, dateRange, projects, onDraftOppo
       <Grid columns={{ minWidth: 400, max: 2 }} gap={4}>
         <Card padding={4}><Stack gap={3}>
           <Text as="h2" size="base" weight="semibold">Activity and budget</Text>
-          <Text size="sm">{money(data.kpis.monthlySpendCents, data.project.currency)} spent of {money(data.kpis.monthlyBudgetCents, data.project.currency)} this month</Text>
+          <Text size="sm">Provider meter · {money(data.kpis.monthlySpendCents, 'USD')} spent of {money(data.kpis.monthlyBudgetCents, 'USD')} USD</Text>
           <Text size="sm">Verified outcomes · {data.opportunities.filter(o => o.status === 'verified').length} verified priorities</Text>
           <Text size="sm">{data.kpis.backlinksCount ?? 0} backlinks · {data.kpis.auditCount} page audits</Text>
           {data.jobs.slice(0, 5).map(j => <Stack key={j.id} gap={2}>

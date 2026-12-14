@@ -2,6 +2,7 @@
 Creates one zero-budget QA project per run. Exercises CSV, comparisons and evidence.
 """
 import csv
+from datetime import date, timedelta
 import io
 import json
 import os
@@ -32,7 +33,10 @@ def passed(name):
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROME_PATH") or None)
     page = browser.new_page(viewport={"width": 1440, "height": 956})
-    page.set_default_timeout(9000)
+    timeout_ms = int(os.environ.get("SIGNAL_BROWSER_TIMEOUT_MS", "9000"))
+    page.set_default_timeout(timeout_ms)
+    if "SIGNAL_BROWSER_TIMEOUT_MS" in os.environ:
+        expect.set_options(timeout=timeout_ms)
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("console", lambda entry: errors.append(entry.text) if entry.type == "error" else None)
 
@@ -65,8 +69,9 @@ with sync_playwright() as pw:
             "email": "qa@signal.test", "password": "signal-qa-password-2026"
         }, headers=headers)
         assert response.ok, response.status
+        project_name = "Search QA " + uuid4().hex[:8]
         created = page.request.post(base + "/api/projects", headers=headers, data={
-            "name": "Search QA " + uuid4().hex[:8], "primaryDomain": domain, "monthlyBudgetCents": 0,
+            "name": project_name, "primaryDomain": domain, "monthlyBudgetCents": 0,
         })
         assert created.status == 201, created.text()
         project = created.json()["project"]["id"]
@@ -190,6 +195,58 @@ with sync_playwright() as pw:
         row("Issues").scroll_into_view_if_needed()
         capture("review-comparison")
         passed("imported search to page review, changed audit and original evidence after reload")
+        # Alternate weekly levels, then a sharp drop. Every date is present.
+        history = io.StringIO()
+        writer = csv.writer(history)
+        writer.writerow(columns)
+        for i in range(112):
+            day = date(2026, 1, 1) + timedelta(days=i)
+            clicks = 3 if i >= 105 else 10 + (i // 7) % 2
+            writer.writerow([day, query, landing + "/guide", clicks, 100, 4.2])
+        imported = page.request.post(endpoint + "/import", data={"csv": history.getvalue()}, headers=headers)
+        assert imported.status == 201, imported.text()
+        page.goto(url.replace("section=research", "section=overview") + "&source=imported", wait_until="networkidle")
+        button("Compare projects").click()
+        button("Organic search").click()
+        page.get_by_role("searchbox", name="Filter projects").fill(project_name)
+        visible("1 project in view")
+        page.get_by_text("Clicks", exact=True).first.click()
+        page.get_by_text("Impressions", exact=True).last.click()
+        page.reload(wait_until="networkidle")
+        visible("1 project in view")
+        visible("700")
+        capture("organic-portfolio")
+        page.get_by_role("link", name=project_name).click()
+        visible("1 matching query")
+        capture("organic-report")
+        page.go_back(wait_until="networkidle")
+        button("Back to project").click()
+        visible("21 clicks fell below")
+        button("Check weekly outlook").click()
+        visible("70 estimated clicks")
+        visible("3 of 4 test weeks")
+        visible("2026-04-23")
+        capture("search-outlook")
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.evaluate("localStorage.setItem('signal.appearance','dark')")
+        page.reload(wait_until="networkidle")
+        visible("70 estimated clicks")
+        capture("search-outlook-mobile")
+        button("Inspect weekly losses").click()
+        visible("1 matching page")
+        visible("Biggest declines")
+        page.get_by_text("Biggest declines", exact=True).first.click()
+        page.get_by_text("Sustained declines", exact=True).last.click()
+        visible("77 → 70 → 21")
+        button("Inspect").click()
+        visible("Imported Search Console rows · 21")
+        visible("−49 from CTR")
+        capture("decline-mobile")
+        page.get_by_role("link", name="Investigate this page").click()
+        visible("21 clicks on 700 impressions")
+        button("Start my review").click()
+        visible("When the review started")
+        passed("weekly alert, time-ordered evidence, mobile outlook and three-period page review")
         print(json.dumps({"checks": len(checks), "errors": errors}))
         assert not errors, errors
     except Exception:
