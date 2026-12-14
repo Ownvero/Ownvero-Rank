@@ -52,6 +52,17 @@ describe('@signal/search-infra', () => {
     expect(res.readinessScore).toBeLessThan(30);
   });
 
+  it('reports word counts without using page length as a proxy for quality', () => {
+    const audit = (text: string) => auditHtmlDocument({ url: 'https://pages.example/', statusCode: 200,
+      responseTimeMs: 4, html: `<main><h1>Opening times</h1><p>${text}</p></main>` });
+    const short = audit('Open daily.');
+    const repeated = audit('Open daily. '.repeat(200));
+    expect(short.wordCount).toBe(4);
+    expect(short.defects.map(d => d.code)).not.toContain('THIN_CONTENT');
+    expect(short.readinessScore).toBe(repeated.readinessScore);
+    expect(repeated.defects.map(d => d.code)).not.toContain('EXTRACTABILITY_LOW_STRUCTURE');
+  });
+
   it('detects duplicate titles and duplicate content hashes across site pages', () => {
     const html = `<html lang="en-GB"><head><meta name="viewport" content="width=device-width"><title>Duplicate Title Example For SWDR</title><meta name="description" content="Valid description text for testing site duplication rules cleanly."><link rel="canonical" href="https://swdr.co.uk/a"><script type="application/ld+json">{"@context":"https://schema.org","@type":"Service","name":"Drain Repair"}</script></head><body><h1>Drain Repair</h1><ul><li>Item one</li><li>Item two</li></ul><p>${'Drainage service details '.repeat(80)}</p></body></html>`;
     const p1 = auditHtmlDocument({ url: 'https://swdr.co.uk/a', statusCode: 200, html, responseTimeMs: 120 });

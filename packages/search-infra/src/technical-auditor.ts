@@ -423,36 +423,26 @@ export function auditHtmlDocument(input: AuditHtmlInput): PageAuditResult {
     });
   }
 
-  // 11. Content readiness & thin content (geoptimize-adapted)
-  const clone = cheerio.load(html);
-  clone('script, style, noscript, svg').remove();
-  const bodyText = clone('body').text().replace(/\s+/g, ' ').trim();
-  const words = bodyText ? bodyText.split(' ').filter(Boolean) : [];
-  const wordCount = words.length;
-
-  if (wordCount < 200) {
+  // 11. Body text is descriptive evidence. Concise answers and short utility
+  // pages must not lose points because of word count. Avoid merging adjacent
+  // headings, paragraphs and cells when counting source text.
+  const body = $('body').clone();
+  body.find('script, style, noscript, svg, [hidden], template').remove();
+  body.find('address, article, aside, blockquote, br, dd, div, dt, figcaption, h1, h2, h3, h4, h5, h6, li, p, section, td, th').after(' ');
+  const bodyText = body.text().trim();
+  const wordCount = bodyText ? bodyText.split(/\s+/).length : 0;
+  const paragraphs = body.find('p').filter((_, el) => Boolean($(el).text().trim())).length;
+  // Keep the legacy code for existing clients and reports. This structural
+  // observation is informational and contributes zero score penalty.
+  if (paragraphs <= 1 && !body.find('main, [role="main"], article, table, ul li, ol li, dl, form, video, audio').length) {
     defects.push({
       code: 'THIN_CONTENT',
       category: 'content_readiness',
-      severity: 'high',
+      severity: 'info',
       url,
-      message: `Thin page content (${wordCount} words)`,
-      evidence: `Extracted visible body word count is ${wordCount} (<200 threshold)`,
-      recommendation: 'Expand with original, evidence-backed answers, clear scope, and verifiable specifics.',
-    });
-  }
-
-  // Check structured extractability (lists, tables, or clear Q&A paragraphs)
-  const hasStructuredBlocks = $('table, ul li, ol li, dl').length >= 2;
-  if (wordCount >= 200 && !hasStructuredBlocks) {
-    defects.push({
-      code: 'EXTRACTABILITY_LOW_STRUCTURE',
-      category: 'content_readiness',
-      severity: 'low',
-      url,
-      message: 'Long-form content lacks scannable lists or comparison tables',
-      evidence: `${wordCount} words with fewer than 2 structured list/table elements`,
-      recommendation: 'Add concise summary bullets or comparison tables to improve reader comprehension and passage extraction.',
+      message: 'Limited semantic content structure in the source HTML',
+      evidence: `${paragraphs} text paragraphs and no main landmark, article, list, table, form or media block`,
+      recommendation: 'Check whether the source exposes the intended answer or relies on rendering. A short answer can be complete.',
     });
   }
 
