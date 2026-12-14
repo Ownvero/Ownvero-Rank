@@ -55,6 +55,16 @@ export function AutomationSection({
 
   // Approval publish state
   const [decisionNote, setDecisionNote] = useState('');
+  const [selectedApproval, setSelectedApproval] = useState('');
+  const canApprove = membershipRole === 'admin' || membershipRole === 'owner';
+  function destinationOf(id: string) {
+    const connector = data.connectors?.find(row => row.id === id);
+    if (!connector) return 'Connector unavailable';
+    const c = connector.config;
+    const destination = connector.kind === 'github_pr'
+      ? [c.owner, c.repo, c.filePath].filter(Boolean).join('/') : c.siteUrl ?? c.endpointUrl;
+    return [connector.name, destination].filter(Boolean).join(' · ');
+  }
 
   // 10-Stage Optimisation Lab state
   const [loopQuery, setLoopQuery] = useState(data.observations[0]?.query ?? 'how much does a CCTV drain survey cost in the UK');
@@ -155,7 +165,9 @@ export function AutomationSection({
     setNotice(null);
     try {
       const res = await signalApi.publishApprovalExternal(approvalId, { connectorId: connectorId ?? undefined });
-      setNotice({ status: 'info', text: `Published and verified externally: ${res.receipt.externalUrl}` });
+      const outcome = res.receipt.confirmation === 'wordpress_published' ? 'WordPress content verified' :
+        res.receipt.confirmation === 'pull_request_opened' ? 'Pull request opened' : 'Webhook acknowledged';
+      setNotice({ status: 'info', text: outcome + ' · ' + res.receipt.externalUrl });
       await onRefresh();
     } catch (err) {
       setNotice({ status: 'error', text: err instanceof Error ? err.message : 'External publish failed.' });
@@ -165,14 +177,30 @@ export function AutomationSection({
   }
 
   async function handleExternalRollback(approvalId: string) {
+    if (!window.confirm('Request rollback at the reviewed destination? This may remove live content.')) return;
     setBusy(true);
     setNotice(null);
     try {
       const res = await signalApi.rollbackApprovalExternal(approvalId);
-      setNotice({ status: 'info', text: `External rollback complete: ${res.rollback.details}` });
+      setNotice({ status: 'info', text: res.rollback.details });
       await onRefresh();
     } catch (err) {
       setNotice({ status: 'error', text: err instanceof Error ? err.message : 'External rollback failed.' });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function reconcilePublication(approvalId: string, version: number) {
+    if (!window.confirm('Confirm you checked the remote system and restored or verified the pre-publication state. This retires the approval without sending another request.')) return;
+    setBusy(true);
+    try {
+      await signalApi.reconcileApproval(approvalId, version, decisionNote.trim());
+      setDecisionNote('');
+      setNotice({ status: 'info', text: 'Owner check recorded. The draft needs a new approval.' });
+      await onRefresh();
+    } catch (err) {
+      setNotice({ status: 'error', text: err instanceof Error ? err.message : 'Unable to reconcile this operation.' });
     } finally {
       setBusy(false);
     }
@@ -460,27 +488,57 @@ export function AutomationSection({
                       <Token label={a.status.replace(/_/g, ' ')} size="sm" />
                     </Stack>
                   </Stack>
-                  <Text type="code" size="xsm" color="secondary">
-                    Requested by {a.requestedBy} · Entity {a.entityType}:{a.entityId}
-                    {a.externalVerification?.externalUrl ? ` · Published at ${a.externalVerification.externalUrl}` : ''}
+                  <Text size="xsm" color="secondary" wordBreak="break-word">
+                    Requested by {a.requestedBy} · {new Date(a.createdAt).toLocaleString('en-GB')}
+                    {a.connectorId && ' · ' + destinationOf(a.connectorId)}
                   </Text>
+                  {a.externalVerification && (
+                    <Text size="sm" wordBreak="break-word">
+                      {a.externalVerification.confirmation?.replaceAll('_', ' ') ?? 'Prior receipt'}
+                      {a.externalVerification.externalId && ' · ' + a.externalVerification.externalId}
+                      {a.externalVerification.externalUrl && ' · ' + a.externalVerification.externalUrl}
+                    </Text>
+                  )}
+                  {canApprove && a.entityType === 'content_publish' && typeof a.afterSnapshot?.bodyMarkdown === 'string' && (
+                    <>
+                      <Button label={selectedApproval === a.id ? 'Hide revision' : 'Review revision and sources'} variant="ghost" size="sm"
+                        onClick={() => setSelectedApproval(selectedApproval === a.id ? '' : a.id)} />
+                      {selectedApproval === a.id && <>
+                        <TextArea label="Proposed revision" value={a.afterSnapshot.bodyMarkdown} isReadOnly rows={6} />
+                        <TextArea label="Source evidence" value={String(a.afterSnapshot.sourceEvidenceText ?? '')} isReadOnly />
+                      </>}
+                    </>
+                  )}
+                  {a.entityType === 'content_publish' && a.contentVersion &&
+                    ['verification_required', 'publishing', 'rolling_back'].includes(a.status) && (
+                      <>
+                        <Text size="sm">Check the destination before retrying. The owner can return this revision to draft after verifying the original state. Record the check in the decision audit note above.</Text>
+                        {membershipRole === 'owner' && <Button label="Record check and return to draft" size="sm" variant="secondary"
+                          isDisabled={busy || decisionNote.trim().length < 12}
+                          onClick={() => void reconcilePublication(a.id, a.contentVersion!)} />}
+                      </>
+                  )}
                   <Stack direction="horizontal" gap={2} wrap="wrap">
-                    {a.status === 'pending_approval' && (
+                    {canApprove && a.status === 'pending_approval' && (
                       <>
                         <Button label="Approve" variant="primary" size="sm" isDisabled={busy} onClick={() => void handleDecide(a.id, 'approved')} />
                         <Button label="Reject" variant="secondary" size="sm" isDisabled={busy} onClick={() => void handleDecide(a.id, 'rejected')} />
                       </>
                     )}
-                    {a.status === 'approved' && a.connectorId && (
+                    {canApprove && a.status === 'approved' && a.connectorId && (
                       <Button
                         label="Publish via connector"
                         variant="primary"
                         size="sm"
                         isDisabled={busy}
-                        onClick={() => void handleExternalPublish(a.id, a.connectorId)}
+                        onClick={() => {
+                          if (window.confirm('Send approved v' + a.contentVersion + ' to ' + destinationOf(a.connectorId!) + '?')) {
+                            void handleExternalPublish(a.id, a.connectorId);
+                          }
+                        }}
                       />
                     )}
-                    {a.status === 'executed' && (
+                    {canApprove && a.status === 'executed' && a.connectorId && (
                       <Button
                         label="External rollback"
                         variant="secondary"
