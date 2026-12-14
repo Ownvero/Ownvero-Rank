@@ -88,6 +88,49 @@ function shift(date: string, days: number) {
   return new Date(Date.parse(date) + days * dayMs).toISOString().slice(0, 10);
 }
 type Executor = Pick<SignalDb, 'execute'>;
+function windowTotals(from: string, to: string, observedDays: number, clicks: number, impressions: number, weighted: number) {
+  return { from, to, clicks, impressions, ctr: clicks / impressions, position: weighted / impressions, observedDays,
+    days: (Date.parse(to) - Date.parse(from)) / dayMs + 1 };
+}
+
+// One aggregate query for the whole tenant. Each project retains its own
+// reporting anchor. Never join one property's rows to another's observations.
+async function importedPortfolio(db: Executor, tenant: string, range: WindowKey) {
+  const days = range === 'all' ? null : Number.parseInt(range, 10);
+  const { rows } = await db.execute(sql`
+    WITH anchors AS (
+      SELECT project_id, max(day) AS latest, min(day) AS earliest
+      FROM search_performance WHERE tenant_id=${tenant} AND source=${source} GROUP BY project_id
+    ), periods AS (
+      SELECT a.project_id, ${days ? sql`s.day > a.latest - ${days}::int` : sql`true`} AS active,
+        count(distinct s.day) AS observed, sum(clicks) AS clicks, sum(impressions) AS impressions,
+        sum(position * impressions) AS weighted
+      FROM anchors a JOIN search_performance s ON s.project_id=a.project_id
+      WHERE s.tenant_id=${tenant} AND s.source=${source}
+        ${days ? sql`AND s.day > a.latest - ${days * 2}::int` : sql``}
+      GROUP BY a.project_id, active
+    )
+    SELECT p.id, to_char(a.latest, 'YYYY-MM-DD') AS latest, to_char(a.earliest, 'YYYY-MM-DD') AS earliest,
+      t.active, t.observed, t.clicks, t.impressions, t.weighted
+    FROM projects p LEFT JOIN anchors a ON a.project_id=p.id
+      LEFT JOIN periods t ON t.project_id=p.id
+    WHERE p.tenant_id=${tenant} ORDER BY p.id, t.active DESC`);
+  type Period = ReturnType<typeof windowTotals>;
+  const results = new Map<string, { projectId: string; current: Period | null; previous: Period | null; comparable: boolean }>();
+  for (const row of rows) {
+    const projectId = String(row.id);
+    const project = results.get(projectId) ?? { projectId, current: null, previous: null, comparable: false };
+    if (row.latest) {
+      const end = shift(String(row.latest), row.active ? 0 : -days!);
+      project[row.active ? 'current' : 'previous'] = windowTotals(days ? shift(end, 1 - days) : String(row.earliest),
+        end, Number(row.observed), Number(row.clicks), Number(row.impressions), Number(row.weighted));
+      project.comparable = Boolean(days && project.current?.observedDays === days && project.previous?.observedDays === days);
+    }
+    results.set(projectId, project);
+  }
+  return { source, dataOrigin: 'imported', range, projects: [...results.values()] };
+}
+
 async function readSummary(db: Executor, scope: Scope, range: WindowKey, withOutlook = false) {
   const days = range === 'all' ? null : Number.parseInt(range, 10);
   // Full history is needed only for Overview and the weekly detail, never for
@@ -108,9 +151,7 @@ async function readSummary(db: Executor, scope: Scope, range: WindowKey, withOut
     if (!data.length) return null;
     const clicks = data.reduce((n, d) => n + d.clicks, 0);
     const impressions = data.reduce((n, d) => n + d.impressions, 0);
-    return { from, to, clicks, impressions, ctr: clicks / impressions,
-      position: data.reduce((n, d) => n + d.weighted, 0) / impressions, observedDays: data.length,
-      days: (Date.parse(to) - Date.parse(from)) / dayMs + 1 };
+    return windowTotals(from, to, data.length, clicks, impressions, data.reduce((n, d) => n + d.weighted, 0));
   }
   const current = start && latestDate ? period(start, latestDate) : null;
   const previous = start && days ? period(shift(start, -days), shift(start, -1)) : null;
@@ -231,6 +272,14 @@ export function registerSearchPerformance(app: FastifyInstance, db: SignalDb) {
       return metadata;
     });
     return reply.code(201).send(result);
+  });
+
+  app.get<{ Querystring: Filters }>('/api/portfolio/search', {
+    schema: { querystring: { type: 'object', properties: { range: rangeSchema } } },
+  }, async (req, reply) => {
+    requirePermission(req, 'workspace:read');
+    reply.header('Cache-Control', 'private, no-store');
+    return importedPortfolio(db, req.tenantCtx.tenantId, req.query.range ?? '30d');
   });
 
   app.get<{ Params: Params; Querystring: Filters }>(root + '/summary', {

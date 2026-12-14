@@ -156,4 +156,23 @@ describe('Imported Search Console evidence', () => {
       payload: { label: landing, dimension: 'page', range: '7d', periods: 3, page: 2 } });
     expect(details.json()).toMatchObject({ total: 21, rows: [{ date: '2026-04-02', clicks: 9, page_key: key }] });
   });
+
+  it('separates imported portfolio dates, incomplete projects and missing records across tenants', async () => {
+    const csv = header + '\n2025-01-01,new,https://ledgerly.example/,0,10,5';
+    const crm = await app.inject({ method: 'POST', url: root.replace('drainage', 'crm') + '/import', payload: { csv }, headers: headers() });
+    expect(crm.statusCode).toBe(201);
+    const url = '/api/portfolio/search?range=7d';
+    const totals = await app.inject({ url, headers: headers(viewer) });
+    expect(totals.statusCode).toBe(200);
+    expect(totals.headers['cache-control']).toBe('private, no-store');
+    expect(totals.json()).toMatchObject({ source: 'gsc_csv', dataOrigin: 'imported', projects: [
+      { projectId: 'proj_demo_crm', current: { clicks: 0, observedDays: 1, to: '2025-01-01' }, previous: null, comparable: false },
+      { projectId: 'proj_demo_drainage', current: { clicks: 98, impressions: 2100, observedDays: 7, to: '2026-04-22' },
+        previous: { clicks: 112, from: '2026-04-09' }, comparable: true },
+      { projectId: 'proj_demo_events', current: null, previous: null, comparable: false },
+    ] });
+    expect((await app.inject({ url, headers: headers(owner, other) })).json().projects).toEqual([]);
+    const all = await app.inject({ url: '/api/portfolio/search?range=all', headers: headers(viewer) });
+    expect(all.json().projects[0]).toMatchObject({ current: { days: 1 }, previous: null, comparable: false });
+  });
 });
