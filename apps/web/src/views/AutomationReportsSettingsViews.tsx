@@ -1,3 +1,4 @@
+import { BillingReviews } from '../components/BillingReviews.js';
 import { useMedia, useTab } from '../navigation.js';
 import React, { useEffect, useState } from 'react';
 import { Banner } from '@astryxdesign/core/Banner';
@@ -82,7 +83,7 @@ export function AutomationSection({
   const [schedules, setSchedules] = useState<ScheduleRecord[]>([]);
   const [schedJobType, setSchedJobType] = useState('site_crawl');
   const [schedQuery, setSchedQuery] = useState('');
-  const [schedEngine, setSchedEngine] = useState('perplexity');
+  const [schedEngine, setSchedEngine] = useState('chatgpt');
   const meteredSchedule = schedJobType === 'ai_visibility_probe' || schedJobType === 'rank_check';
   const [schedEvery, setSchedEvery] = useState('10080');
 
@@ -264,7 +265,7 @@ export function AutomationSection({
       if (meteredSchedule) {
         const preview = await signalApi.previewSchedule(data.project.id, input);
         if (!window.confirm('Allow recurring provider requests every ' + Number(schedEvery) / 60 + ' hours? Estimated reservation per run is ' +
-          preview.estimatedCostCents.toFixed(2) + ' budget cents. Actual provider charges may differ. The first run is due immediately.')) return;
+          preview.estimatedCostCents + ' USD cents. Actual provider charges may differ. The first run is due immediately.')) return;
       }
       await signalApi.createSchedule(data.project.id, input);
       setNotice({ status: 'info', text: `Created recurring ${schedJobType.replace(/_/g, ' ')} schedule.` });
@@ -608,6 +609,7 @@ export function AutomationSection({
 
       {tab === 'schedules' && (
         <Stack direction="vertical" gap={4}>
+          {data.canReviewBilling && <BillingReviews key={data.project.id} projectId={data.project.id} refresh={onRefresh} />}
           <Card padding={4}><Stack gap={3}>
             <Text as="h2" weight="semibold">Recent jobs</Text>
             {!data.jobs.length && <Text size="sm" color="secondary">No jobs recorded for this project.</Text>}
@@ -648,7 +650,8 @@ export function AutomationSection({
                 />
                 {meteredSchedule && <TextInput label={schedJobType === 'rank_check' ? 'Keyword for Google' : 'Prompt'} value={schedQuery} onChange={setSchedQuery} />}
                 {schedJobType === 'ai_visibility_probe' && <Selector label="Engine" value={schedEngine}
-                  options={['perplexity','chatgpt','gemini','claude','copilot','grok','google_ai_overviews','google_ai_mode'].map(value => ({ value, label: value.replaceAll('_', ' ') }))}
+                  options={data.engines.filter(e => !e.importOnlyReason && !e.engine.endsWith('_organic'))
+                    .map(e => ({ value: e.engine, label: e.displayName }))}
                   onChange={v => { if (v) setSchedEngine(v); }} />}
                 <Stack justify="end">
                   <Button label={meteredSchedule ? 'Review cost' : 'Add schedule'} variant="primary" isDisabled={busy || (meteredSchedule && !schedQuery.trim())} onClick={() => void handleAddSchedule()} />

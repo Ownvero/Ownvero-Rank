@@ -12,6 +12,7 @@ export type ProjectRecord = {
   currency: string;
   monthlyBudgetCents: number;
   monthlySpendCents: number;
+  monthlyReservedCents?: number;
   benchmarkOptIn: boolean;
   dataOrigin: 'live_observed' | 'simulated' | 'demo_seed' | 'imported';
   createdAt: string;
@@ -302,7 +303,10 @@ export interface OverviewResponse {
     maxCostCentsPerRun: number;
     status?: string;
   }>;
+  canReviewBilling?: boolean;
   engines: Array<{
+    reservationCents?: number | null;
+    importOnlyReason?: string;
     engine: string;
     displayName: string;
     pricingKey: string;
@@ -411,7 +415,7 @@ export interface SiteDiscovery {
 }
 export interface OnboardingPayload {
   url: string; name: string; market: string; language: string; objective: string;
-  mode: 'essentials' | 'professional' | 'autonomous'; monthlyBudgetCents: number;
+  mode: 'essentials' | 'professional' | 'autonomous'; monthlyBudgetCents: number; approvePaidMonitoring?: boolean;
   description: string; offerings: string[]; audiences: string[];
   competitors: Array<{ name: string; domain: string }>; keywords: string[]; prompts: string[]; pages: string[];
 }
@@ -419,7 +423,7 @@ export interface OnboardingResult {
   project: ProjectRecord;
   portfolio: { keywords: number; prompts: number };
   schedules: number;
-  monitoring: { status: 'scheduled' | 'not_in_plan' | 'needs_provider_key'; engines: string[]; prompts: number };
+  monitoring: { status: 'scheduled' | 'not_in_plan' | 'needs_provider_key' | 'needs_approval'; engines: string[]; prompts: number };
   initialAudit: { pages: number; completed: number; queued: number };
 }
 
@@ -572,7 +576,7 @@ export const signalApi = {
     ),
 
   // AI Visibility & Prompt Portfolio
-  runVisibilityProbe: (projectId: string, payload: { query: string; engine: string; replayText?: string }) =>
+  runVisibilityProbe: (projectId: string, payload: { query: string; engine: string; replayText?: string; replayFormat?: 'json' | 'text' }) =>
     apiFetch(`/api/projects/${projectId}/visibility/probe`, { method: 'POST', body: JSON.stringify(payload) }),
   addPrompt: (projectId: string, text: string) =>
     apiFetch<{ prompt: PromptRecord | null }>(`/api/projects/${projectId}/prompts`, { method: 'POST', body: JSON.stringify({ text }) }),

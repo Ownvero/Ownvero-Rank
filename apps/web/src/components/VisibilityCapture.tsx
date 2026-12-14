@@ -27,25 +27,29 @@ export function VisibilityCapture({ initial, data, integrations, close, onSettin
   const [query, setQuery] = useState(initial.query);
   const [engine, setEngine] = useState(initial.engine);
   const [manual, setManual] = useState(initial.mode === 'import');
+  const [json, setJson] = useState(false);
   const [replay, setReplay] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const options = data.engines.filter(e => !e.engine.endsWith('_organic'));
   const selected = options.find(e => e.engine === engine);
   const ready = (key: string) => integrations.some(i => i.provider === key && i.configured);
-  const available = !!selected && ready(selected.requiredSecretKey);
+  const supportsJson = ['gemini', 'perplexity', 'grok'].includes(engine);
+  const available = !!selected && !selected.importOnlyReason && ready(selected.requiredSecretKey);
   const allowed = query.trim() && selected && (manual ? replay.trim() : available);
   const title = manual ? 'Import answer' : 'Run visibility check';
 
   async function run() {
     if (!allowed || busy) return;
+    if (!manual && !window.confirm('Send this question to ' + selected.displayName +
+      ' and reserve ' + selected.reservationCents + ' USD cents? Your provider may charge for this request.')) return;
     setBusy(true);
     setMessage('');
     try {
       // The server treats an empty replayText as a live request. Never submit
       // that field unless the user supplied real non-whitespace evidence.
       const result = await signalApi.runVisibilityProbe(data.project.id, {
-        query: query.trim(), engine, ...(manual ? { replayText: replay } : {}),
+        query: query.trim(), engine, ...(manual ? { replayText: replay, replayFormat: supportsJson && json ? 'json' : 'text' } : {}),
       }) as { observation?: { id: string; dataOrigin: string } | null; deduplicated: boolean; job?: { status: string } };
       if (!result.observation) {
         setMessage('No response saved yet. Job status is ' + (result.job?.status || 'unavailable') + '. Check Automation before retrying.');
@@ -77,17 +81,22 @@ export function VisibilityCapture({ initial, data, integrations, close, onSettin
         </Stack>
         {message && <Banner title="Collection notice" status="error" description={message} />}
         <TextInput label="Buyer prompt" value={query} isDisabled={busy} onChange={setQuery} placeholder="Enter the exact question" />
-        <Selector label="AI surface" value={engine} isDisabled={busy} onChange={v => { if (v) { setEngine(v); setMessage(''); } }}
-          options={options.map(e => ({ value: e.engine, label: surface(e.engine) + (!manual && !ready(e.requiredSecretKey) ? ' · Needs key' : '') }))} />
+        <Selector label="AI surface" value={engine} isDisabled={busy} onChange={v => { if (v) { setEngine(v); setJson(false); setMessage(''); } }}
+          options={options.map(e => ({ value: e.engine, label: surface(e.engine) + (manual ? '' : e.importOnlyReason ? ' · Import only' : !ready(e.requiredSecretKey) ? ' · Needs key' : '') }))} />
         <Text color="secondary" size="sm">{data.project.market} · {data.project.language} · {manual ? 'Manual import' : selected?.displayName}</Text>
-        {manual ? <TextArea label="Observed AI answer text" rows={9} value={replay} isDisabled={busy} onChange={setReplay}
-          placeholder="Paste the answer with its full source URLs" /> : <Card padding={3} variant="muted"><Stack gap={2}>
-          <Text size="sm" weight="medium">{available ? 'Uses your provider account' : 'Provider key required'}</Text>
-          <Text size="sm" color="secondary">{available
-            ? 'Provider fees can apply. The project meter checks an estimate before sending the prompt. Matching requests within the same UTC hour may reuse a response.'
-            : 'Connect ' + (selected?.requiredSecretKey || 'the provider') + ' to run this check, or import a response for free.'}</Text>
-          <Text size="sm" hasTabularNumbers>Project meter · {data.project.monthlySpendCents.toFixed(2)} of {data.project.monthlyBudgetCents} cents</Text>
-          {!available && <Button label="Configure AI keys" size="sm" onClick={onSettings} />}
+        {manual ? <>
+          {supportsJson && <Selector label="Answer format" value={json ? 'json' : 'text'} isDisabled={busy}
+            options={[{ label: 'Answer text', value: 'text' }, { label: 'Saved API response (JSON)', value: 'json' }]}
+            onChange={v => setJson(v === 'json')} />}
+          <TextArea label={json ? 'Saved API response' : 'Observed AI answer text'} rows={9} value={replay} isDisabled={busy} onChange={setReplay}
+            placeholder={json ? 'Paste only authorised response JSON without secrets' : 'Paste the answer with its full source URLs'} />
+        </> : <Card padding={3} variant="muted"><Stack gap={2}>
+          <Text size="sm" weight="medium">{selected?.importOnlyReason ? 'Import only' : available ? 'Uses your provider account' : 'Provider key required'}</Text>
+          <Text size="sm" color="secondary">{selected?.importOnlyReason ?? (available
+            ? 'Reserve ' + selected.reservationCents + ' USD cents for this request. Matching requests within the same UTC hour may reuse a response.'
+            : 'Connect ' + (selected?.requiredSecretKey || 'the provider') + ' to run this check, or import a response for free.')}</Text>
+          <Text size="sm" hasTabularNumbers>Project meter · {data.project.monthlySpendCents.toFixed(2)} spent · {(data.project.monthlyReservedCents ?? 0).toFixed(2)} reserved · {data.project.monthlyBudgetCents} USD cents budget</Text>
+          {!available && !selected?.importOnlyReason && <Button label="Configure AI keys" size="sm" onClick={onSettings} />}
         </Stack></Card>}
         <Button label={manual ? 'Extract mentions & citations' : 'Run live grounded probe'} variant="primary"
           isLoading={busy} isDisabled={!allowed || busy} onClick={() => void run()} />

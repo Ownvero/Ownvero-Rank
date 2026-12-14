@@ -78,7 +78,7 @@ export function VisibilitySection({ data, integrations, onRefresh, onNavigate }:
   function collect(mode: Capture['mode'], query = prompt, selectedEngine = engine) {
     if (route.filters.answer) filter({ answer: '', compare: '' });
     setFeedback(null);
-    setCapture({ query, mode, engine: surfaces.some(e => e.engine === selectedEngine) ? selectedEngine : 'perplexity' });
+    setCapture({ query, mode, engine: surfaces.some(e => e.engine === selectedEngine) ? selectedEngine : mode === 'live' ? 'chatgpt' : 'perplexity' });
   }
   async function savePrompt(text: string, id?: string) {
     if (busy || !text.trim() || (id && !window.confirm('Remove this prompt from the portfolio? Saved answers will remain available.'))) return;

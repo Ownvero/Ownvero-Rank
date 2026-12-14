@@ -23,10 +23,10 @@ const MARKETS = [
   { value: 'FR', label: 'France', language: 'fr-FR' },
 ];
 const OBJECTIVES = ['More qualified leads', 'More online sales', 'More trial or demo sign-ups', 'Brand visibility in AI answers', 'Local enquiries'];
-const MODES: Array<{ value: OnboardingPayload['mode']; label: string; description: string; budgetGbp: number }> = [
-  { value: 'essentials', label: 'Essentials', description: 'Free-first. Weekly technical audit and research from your own data. No paid API calls.', budgetGbp: 0 },
-  { value: 'professional', label: 'Professional', description: 'Adds weekly AI-answer monitoring for your top 5 buyer questions on connected engines.', budgetGbp: 50 },
-  { value: 'autonomous', label: 'Autonomous', description: 'Daily audits and monitoring of your top 10 questions. Changes still require your approval.', budgetGbp: 150 },
+const MODES: Array<{ value: OnboardingPayload['mode']; label: string; description: string; budgetUsd: number }> = [
+  { value: 'essentials', label: 'Essentials', description: 'Free-first. Weekly technical audit and research from your own data. No paid API calls.', budgetUsd: 0 },
+  { value: 'professional', label: 'Professional', description: 'Adds weekly AI-answer monitoring for your top 5 buyer questions on connected engines.', budgetUsd: 50 },
+  { value: 'autonomous', label: 'Autonomous', description: 'Daily audits and monitoring of your top 10 questions. Changes still require your approval.', budgetUsd: 150 },
 ];
 
 const sourceLabel: Record<string, string> = {
@@ -66,7 +66,7 @@ export function OnboardingView({ onCreated, onCancel }: { onCreated: (projectId:
   const [keywords, setKeywords] = useState<Selection>({});
   const [prompts, setPrompts] = useState<Selection>({});
   const [mode, setMode] = useState<OnboardingPayload['mode']>('essentials');
-  const [budgetGbp, setBudgetGbp] = useState('0');
+  const [budgetUsd, setBudgetUsd] = useState('0');
 
   const language = MARKETS.find((m) => m.value === market)?.language ?? 'en-GB';
 
@@ -97,6 +97,13 @@ export function OnboardingView({ onCreated, onCancel }: { onCreated: (projectId:
 
   async function create() {
     if (!discovery || !name.trim()) return setError('Confirm the business name.');
+    if (!/^\d{1,6}(\.\d{1,2})?$/.test(budgetUsd) || Number(budgetUsd) > 100_000) {
+      return setError('Enter a budget between 0 and 100,000 USD, with up to two decimal places.');
+    }
+    const paid = mode !== 'essentials' && Number(budgetUsd) > 0 && selectedPrompts.length > 0;
+    if (paid && !window.confirm('Approve ' + (mode === 'professional' ? 'weekly' : 'daily') +
+      ' monitoring on connected providers with a project budget of USD ' + budgetUsd +
+      '? Prompts will be sent to providers. Choose Essentials to create a workspace without paid monitoring.')) return;
     setBusy(true);
     setError(null);
     try {
@@ -107,7 +114,8 @@ export function OnboardingView({ onCreated, onCancel }: { onCreated: (projectId:
         language,
         objective,
         mode,
-        monthlyBudgetCents: Math.round((Number(budgetGbp) || 0) * 100),
+        approvePaidMonitoring: paid,
+        monthlyBudgetCents: Math.round((Number(budgetUsd) || 0) * 100),
         description,
         offerings: chosen(offerings),
         audiences: chosen(audiences),
@@ -275,7 +283,7 @@ export function OnboardingView({ onCreated, onCancel }: { onCreated: (projectId:
               onChange={(v) => {
                 const m = MODES.find((x) => x.value === v)!;
                 setMode(m.value);
-                setBudgetGbp(String(m.budgetGbp));
+                setBudgetUsd(String(m.budgetUsd));
               }}
             >
               {MODES.map((m) => (
@@ -283,14 +291,14 @@ export function OnboardingView({ onCreated, onCancel }: { onCreated: (projectId:
               ))}
             </RadioList>
             <TextInput
-              label="Monthly spending limit (GBP)"
-              value={budgetGbp}
-              onChange={setBudgetGbp}
-              description="A hard cap on paid provider calls. SIGNAL reserves budget before each call and never exceeds this limit."
+              label="Provider budget (USD)"
+              value={budgetUsd}
+              onChange={setBudgetUsd}
+              description="SIGNAL checks the provider budget before each request. Provider invoices can differ from usage estimates."
             />
             {mode !== 'essentials' && (
               <Text type="supporting" color="secondary">
-                Monitoring runs on engines whose API keys you have added in Settings → Integrations. Without keys, nothing is billed and nothing is simulated.
+                Monitoring uses connected OpenAI, Anthropic and DataForSEO accounts. Enter zero to skip paid monitoring.
               </Text>
             )}
             <Stack direction="horizontal" justify="between">

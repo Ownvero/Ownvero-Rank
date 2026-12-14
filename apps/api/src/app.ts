@@ -315,7 +315,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
     requirePermission(req, 'projects:manage');
     const body = (req.body ?? {}) as {
       url?: string; name?: string; market?: string; language?: string; objective?: string; mode?: string;
-      monthlyBudgetCents?: number; description?: string; offerings?: string[]; audiences?: string[];
+      monthlyBudgetCents?: number; approvePaidMonitoring?: boolean; description?: string; offerings?: string[]; audiences?: string[];
       competitors?: Array<{ name?: string; domain?: string }>; keywords?: string[]; prompts?: string[]; pages?: string[];
     };
     const str = (v: unknown, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
@@ -403,9 +403,10 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
     const keys = await resolveProviderKeys(db, masterKey, req.tenantCtx.tenantId, id);
     const candidateEngines: EngineId[] = ['perplexity', 'chatgpt', 'gemini', 'claude', 'grok', 'google_ai_overviews', 'google_ai_mode', 'copilot'];
     const liveEngines = candidateEngines.filter((e) => probeAvailability(e, keys).available);
-    let monitoring: { status: 'scheduled' | 'not_in_plan' | 'needs_provider_key'; engines: string[]; prompts: number } = { status: 'not_in_plan', engines: [], prompts: 0 };
-    if (plan.probePrompts > 0) {
-      if (!liveEngines.length) monitoring = { status: 'needs_provider_key', engines: [], prompts: 0 };
+    let monitoring: { status: 'scheduled' | 'not_in_plan' | 'needs_provider_key' | 'needs_approval'; engines: string[]; prompts: number } = { status: 'not_in_plan', engines: [], prompts: 0 };
+    if (plan.probePrompts > 0 && pr.length) {
+      if (body.approvePaidMonitoring !== true || budget <= 0) monitoring = { status: 'needs_approval', engines: [], prompts: 0 };
+      else if (!liveEngines.length) monitoring = { status: 'needs_provider_key', engines: [], prompts: 0 };
       else {
         const chosen = pr.slice(0, plan.probePrompts);
         for (const engine of liveEngines) {
@@ -447,6 +448,8 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
       mode,
       keywords: kw.length,
       prompts: pr.length,
+      paidMonitoringApproved: body.approvePaidMonitoring === true,
+      monitoring, budgetCents: budget,
       schedules: created.length,
       initialOpportunities: initialOpportunities.length,
     });

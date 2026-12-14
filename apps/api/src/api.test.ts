@@ -323,13 +323,18 @@ describe('@signal/api integration & security', () => {
 
   it('completes onboarding with confirmed facts, metric-free portfolios and capability-aware monitoring', async () => {
     const h = owner({ 'x-signal-tenant': tenantId });
+    const draft = await app.inject({ method: 'POST', url: '/api/onboarding/complete', headers: h, payload: {
+      url: 'https://trial.example', name: 'Trial', mode: 'professional', prompts: ['Demo question'],
+    } });
+    expect(draft.json().monitoring.status).toBe('needs_approval');
+    expect(draft.json().schedules).toBe(1); // free site crawl only
     const bad = await app.inject({ method: 'POST', url: '/api/onboarding/complete', headers: h, payload: { url: 'http://192.168.1.1', name: 'X' } });
     expect(bad.statusCode).toBe(400);
     const res = await app.inject({
       method: 'POST', url: '/api/onboarding/complete', headers: h,
       payload: {
         url: 'https://scriptly.example', name: 'Scriptly', market: 'UK', language: 'en-GB', objective: 'More trial sign-ups',
-        mode: 'professional', description: 'Screenwriting software', offerings: ['Real-time collaboration'], audiences: ['Screenwriters'],
+        mode: 'professional', approvePaidMonitoring: true, description: 'Screenwriting software', offerings: ['Real-time collaboration'], audiences: ['Screenwriters'],
         competitors: [{ name: 'Final Draft', domain: 'https://finaldraft.example/x' }],
         keywords: ['scriptly pricing', 'screenwriting software', 'Scriptly Pricing'], prompts: ['What is the best screenwriting software?'],
         pages: ['https://scriptly.example/pricing', 'https://evil.example/steal'],
