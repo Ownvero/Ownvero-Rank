@@ -250,6 +250,18 @@ export function OpportunitiesSection({
             <Button label="Assign" size="sm" variant="secondary" isDisabled={busy || ownerOf(selected) === assignee}
               onClick={() => assign(selected, assignee)} />
           </Grid>
+          {selected.category === 'inventory_review' && ['in_progress','implemented'].includes(selected.status) &&
+            <Button label="Verify latest inventory" isDisabled={busy} onClick={async () => {
+              setBusy(true);
+              try {
+                await apiFetch('/api/projects/'+encodeURIComponent(data.project.id)+'/research/snapshots/reviews/'+selected.id+'/verify',
+                  {method:'POST',body:'{}'});
+                await onRefresh();
+                setNotice({status:'info',text:'Verified against a later, complete inventory.'});
+              } catch (error) {
+                setNotice({status:'error',text:error instanceof Error?error.message:'Verification unavailable.'});
+              } finally { setBusy(false); }
+            }}/>}
           {selected.status === 'open' && <Text size="sm" color="secondary">Assigning open work moves it to in progress.</Text>}
           {selected.proposedSolution && <Stack gap={1}><Text weight="semibold">Proposed solution</Text>
             <Text size="sm" wordBreak="break-word">{selected.proposedSolution}</Text></Stack>}

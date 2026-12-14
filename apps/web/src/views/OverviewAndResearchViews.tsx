@@ -1,3 +1,4 @@
+import { ResearchSnapshots } from '../components/ResearchSnapshots.js';
 import { useMediaQuery } from '@astryxdesign/core/hooks';
 import { SearchPerformance } from '../components/SearchPerformance.js';
 import { ResearchGrid } from '../components/ResearchGrid.js';
@@ -37,6 +38,7 @@ const researchTabs = [
   { value: 'serp', label: 'Rank tracker & SERP' },
   { value: 'backlinks', label: 'Backlinks & gaps' },
   { value: 'imports', label: 'First-party & CSV' },
+  { value: 'snapshots', label: 'Inventories' },
 ];
 const dollars = (cents: number) => 'US$' + Number((cents / 100).toFixed(4)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 
@@ -306,6 +308,8 @@ export function ResearchSection({
           description={statusMsg.text}
         />
       )}
+
+      {tab === 'snapshots' && <ResearchSnapshots key={data.project.id} project={data.project} filters={active} change={change} refresh={onRefresh} />}
 
       {tab === 'performance' && (
         <SearchPerformance key={data.project.id} project={data.project} filters={active} onChange={change} />

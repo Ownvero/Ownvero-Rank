@@ -223,6 +223,7 @@ export function App({ session, signOut }: SessionContextValue) {
     add('Review', 'Pending approvals', () => go('automation', { tab: 'approvals' }));
     add('Import', 'Keywords and backlinks', () => go('research', { tab: 'imports' }));
     add('Search Console', 'Search performance', () => go('research', { tab: 'performance' }));
+    add('Research', 'Backlink history, local rankings and product offers', () => go('research', { tab: 'snapshots' }));
     add('Pages', 'Pages with declining ranks', () => go('pages', { segment: 'declining' }));
     add('Pages', 'Cited landing pages', () => go('pages', { segment: 'cited' }));
     add('Compare', 'Project portfolio', () => go('overview', { panel: 'portfolio' }));

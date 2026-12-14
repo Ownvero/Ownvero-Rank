@@ -15,7 +15,7 @@ export interface Route {
   range: WindowKey;
   filters: Filters;
 }
-const keys = ['tab', 'q', 'intent', 'origin', 'movement', 'sort', 'page', 'columns', 'keywordId',
+const keys = ['tab', 'dataset', 'snapshot', 'q', 'intent', 'origin', 'movement', 'sort', 'page', 'columns', 'keywordId',
   'source', 'engine', 'answer', 'opportunity', 'category', 'panel', 'chart', 'metric', 'prompt', 'audit', 'cohort',
   'dimension', 'focus', 'term', 'period', 'offsetPage', 'crawl', 'baseline', 'issue', 'change',
   'compare', 'domain', 'pageKey', 'segment', 'layout', 'insight', 'group', 'priorityState', 'owner'];

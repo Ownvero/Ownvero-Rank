@@ -83,4 +83,20 @@ describe('Authorised research snapshots', () => {
     expect(download.headers['content-type']).toContain('spreadsheetml.sheet');
     expect(download.rawPayload.subarray(0,4)).toEqual(Buffer.from([80,75,3,4]));
   });
+  it('binds one review to its dated evidence and requires a fresh, matching repair before verification', async () => {
+    const start = await save('2026-03-01',links+a,{cohort:'Recovery'});
+    const url = base+'/'+start.json().id+'/review';
+    const begin = () => app.inject({method:'POST',url,headers:headers(),payload:{index:0,priorId:null}});
+    const [x,y] = await Promise.all([begin(),begin()]);
+    expect([x.statusCode,y.statusCode].sort()).toEqual([200,201]);
+    expect(x.json().id).toBe(y.json().id);
+    const verify = () => app.inject({method:'POST',url:base+'/reviews/'+x.json().id+'/verify',headers:headers(),payload:{}});
+    expect((await verify()).statusCode).toBe(409);
+    await save('2026-03-02',links+a.replace('404','200'),{cohort:'Another inventory'});
+    await save('2026-03-02',links+a,{cohort:'Recovery'});
+    expect((await verify()).statusCode).toBe(409);
+    const fixed = await save('2026-03-03',links+a.replace('404','200'),{cohort:'Recovery'});
+    expect((await verify()).json()).toMatchObject({status:'verified',snapshotId:fixed.json().id});
+    expect((await verify()).statusCode).toBe(409);
+  });
 });

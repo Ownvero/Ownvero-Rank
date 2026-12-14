@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
-import { and, auditLogs, desc, eq, projects, researchSnapshots as store, sql, type SignalDb } from '@signal/db';
+import { and, auditLogs, opportunities, desc, eq, projects, researchSnapshots as store, sql, type SignalDb } from '@signal/db';
 import { hasPermission } from '@signal/contracts';
 import { parseCsvRows } from '@signal/search-infra';
 import { workbook, workbookMime } from './workbook.js';
@@ -20,6 +20,8 @@ const meta = { id: store.id, source: store.source, cohort: store.cohort, day: st
   coverage: store.coverage, createdAt: store.createdAt, digest: store.digest,
   count: sql<number>`jsonb_array_length(${store.records})` };
 const scope = (tenant: string, project: string) => and(eq(store.tenantId, tenant), eq(store.projectId, project));
+
+const series = (s: Snapshot) => and(scope(s.tenantId,s.projectId),eq(store.kind,s.kind),eq(store.source,s.source),eq(store.cohort,s.cohort));
 
 function isUrl(value: string) {
   if (!URL.canParse(value)) return false;
@@ -156,6 +158,89 @@ export function registerSnapshots(app: FastifyInstance, db: SignalDb) {
     return reply.header('Cache-Control','private, no-store').send({items,columns:columns[req.query.kind],canEdit:hasPermission(role,'research:run')});
   });
 
+  app.post<{Params:Params; Body:{index:number;priorId:string|null}}>(prefix+'/:id/review',{
+    schema:{body:{type:'object',required:['index','priorId'],properties:{
+      index:{type:'integer',minimum:0,maximum:9999},priorId:{type:['string','null'],maxLength:64},
+    }}},
+  },async(req,reply)=>{
+    requirePermission(req,'research:run');
+    const {tenantId,userId} = req.tenantCtx;
+    const {projectId,id} = req.params;
+    const result = await db.transaction(async tx=>{
+      const [project] = await tx.select({id:projects.id}).from(projects).where(and(eq(projects.tenantId,tenantId),
+        eq(projects.id,projectId))).for('update');
+      if (!project) throw httpError(404,'Project not found.');
+      const [snapshot] = await tx.select().from(store).where(and(scope(tenantId,projectId),eq(store.id,id)));
+      if (!snapshot) throw httpError(404,'Snapshot not found.');
+      const [prior] = await tx.select().from(store).where(and(series(snapshot),sql`${store.day} < ${snapshot.day}`))
+        .orderBy(desc(store.day)).limit(1);
+      if ((prior?.id ?? null)!==req.body.priorId) throw httpError(409,'The comparison changed. Re-open the inventory.');
+      const row = analyse(snapshot,prior).rows[req.body.index];
+      if (!row) throw httpError(404,'Observation not found.');
+      const record = (row.current ?? row.previous)!;
+      const ref = createHash('sha256').update(JSON.stringify([snapshot.id,prior?.id,key(snapshot.kind,record)])).digest('hex');
+      const taskId = 'inv_'+ref;
+      const [existing] = await tx.select({id:opportunities.id}).from(opportunities)
+        .where(and(eq(opportunities.id,taskId),eq(opportunities.tenantId,tenantId),eq(opportunities.projectId,projectId)));
+      if (existing) return {id:existing.id,created:false};
+      const [action,criteria] = snapshot.kind==='links'
+        ? ['Check the referring page, link and target response. Restore the correct landing URL where needed.',
+           'A later complete export must show the same link returning HTTP 2xx.']
+        : snapshot.kind==='local'
+        ? ['Compare local listings and competing businesses at the selected grid point.',
+           'The same business and point must show an improved rank or a first documented rank.']
+        : ['Reconcile the product feed and landing offer for this exact SKU and variant.',
+           'A later complete inventory must show matching price, currency and availability.'];
+      const target = record.target_url || record.url || null;
+      const subject = record.sku ? [record.sku,record.variant].join(' ') : record.business
+        ? [record.location,record.business,record.query].join(' · ') : record.source_url!;
+      await tx.insert(opportunities).values({
+        id:taskId,tenantId,projectId,category:'inventory_review',title:row.state+' · '+subject.slice(0,120),
+        summary:[snapshot.source,snapshot.cohort,snapshot.day,'Imported',snapshot.coverage].join(' · '),
+        status:'in_progress',targetUrl:target,targetQuery:record.query||null,affectedPages:target?[target]:[],
+        priorityScore:0,confidence:0,evidenceStrength:0,effortLevel:'unassessed',riskLevel:'unassessed',
+        dataOrigin:'derived',proposedSolution:action,successCriteria:criteria,
+        evidenceRefs:[{type:'inventory',ref:snapshot.id,detail:JSON.stringify({priorId:prior?.id??null,record,state:row.state})},
+          {type:'assignment',ref:userId,detail:'Started an inventory review on '+new Date().toISOString()}],
+      });
+      await tx.insert(auditLogs).values({id:randomUUID(),tenantId,actorId:userId,resourceType:'opportunity',resourceId:taskId,
+        action:'research.review_started',metadata:{projectId,snapshotId:id,priorId:prior?.id,index:req.body.index}});
+      return {id:taskId,created:true};
+    });
+    return reply.code(result.created?201:200).send(result);
+  });
+
+  app.post<{Params:Params}>(prefix+'/reviews/:id/verify',async req=>{
+    requirePermission(req,'research:run');
+    const {tenantId,userId} = req.tenantCtx;
+    const {projectId,id} = req.params;
+    return db.transaction(async tx=>{
+      const [task] = await tx.select().from(opportunities).where(and(eq(opportunities.tenantId,tenantId),
+        eq(opportunities.projectId,projectId),eq(opportunities.id,id),eq(opportunities.category,'inventory_review'))).for('update');
+      const evidence = task?.evidenceRefs.find(e=>e.type==='inventory');
+      if (!task || !evidence) throw httpError(404,'Review not found.');
+      if (!['implemented','in_progress'].includes(task.status) || task.evidenceRefs.some(e=>e.type==='inventory_verified'))
+        throw httpError(409,'This review is not awaiting verification.');
+      const [baseline] = await tx.select().from(store).where(and(scope(tenantId,projectId),eq(store.id,evidence.ref)));
+      if (!baseline) throw httpError(409,'Baseline unavailable.');
+      const [latest] = await tx.select().from(store).where(and(series(baseline),sql`${store.day} > ${baseline.day}`,
+        sql`${store.createdAt} > ${task.createdAt}`)).orderBy(desc(store.day)).limit(1);
+      if (!latest || latest.coverage !== 'complete') throw httpError(409,'Import a later, complete inventory for the same source and scope.');
+      const {record} = JSON.parse(evidence.detail) as {record:Row};
+      const row = analyse(latest,baseline).rows.find(r=>r.current && key(latest.kind,r.current)===key(latest.kind,record));
+      const passed = row?.current && (latest.kind==='links' ? /^2\d\d$/.test(row.current.http_status!) :
+        latest.kind==='products' ? row.state==='Matched' :
+          !!row.current.rank && (!record.rank || Number(row.current.rank)<Number(record.rank)));
+      if (!passed) throw httpError(409,'The latest comparable evidence does not meet the review criteria.');
+      await tx.update(opportunities).set({status:'verified',evidenceRefs:[...task.evidenceRefs,
+        {type:'inventory_verified',ref:latest.id,detail:JSON.stringify({day:latest.day,record:row.current})}]})
+        .where(and(eq(opportunities.id,id),eq(opportunities.tenantId,tenantId),eq(opportunities.projectId,projectId)));
+      await tx.insert(auditLogs).values({id:randomUUID(),tenantId,actorId:userId,resourceType:'opportunity',resourceId:id,
+        action:'research.review_verified',metadata:{projectId,baseline:baseline.id,snapshotId:latest.id}});
+      return {status:'verified',snapshotId:latest.id};
+    });
+  });
+
   app.get<{Params:Params}>(prefix+'/:id/export.xlsx',{config:{rateLimit:{max:10,timeWindow:'1 minute'}}},async (req,reply) => {
     requirePermission(req,'workspace:read');
     const {tenantId,userId} = req.tenantCtx;
@@ -178,8 +263,7 @@ export function registerSnapshots(app: FastifyInstance, db: SignalDb) {
     const where = scope(req.tenantCtx.tenantId,projectId);
     const [snapshot] = await db.select().from(store).where(and(where,eq(store.id,id)));
     if (!snapshot) throw httpError(404,'Snapshot not found.');
-    const [prior] = await db.select().from(store).where(and(where,eq(store.kind,snapshot.kind),
-      eq(store.source,snapshot.source),eq(store.cohort,snapshot.cohort),sql`${store.day} < ${snapshot.day}`))
+    const [prior] = await db.select().from(store).where(and(series(snapshot),sql`${store.day} < ${snapshot.day}`))
       .orderBy(desc(store.day)).limit(1);
     const summary = (s:Snapshot) => ({id:s.id,kind:s.kind,day:s.day,cohort:s.cohort,source:s.source,
       coverage:s.coverage,createdAt:s.createdAt,digest:s.digest,count:s.records.length});
