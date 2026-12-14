@@ -39,6 +39,7 @@ const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 /** Routes reachable without a session or API token. Webhooks authenticate by signature instead. */
 const PUBLIC_ROUTES = new Set([
   'GET /api/health',
+  'GET /api/client/report', // authenticated by a project-specific grant inside the handler
   'GET /api/auth/status',
   'POST /api/auth/bootstrap',
   'POST /api/auth/login',

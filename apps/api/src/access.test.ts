@@ -112,4 +112,40 @@ describe('Administrative controls and client access', () => {
       await db.execRaw("DELETE FROM generated_reports WHERE id LIKE 'report-size-%'");
     }
   });
+
+  it('limits each client code to a single aggregate report and honours revocation and expiry', async () => {
+    const url = '/api/projects/proj_demo_drainage/client-grants';
+    const client = '/api/client/report';
+    const issue = async (path: string) => {
+      const response = await request('POST', path, { label: 'Account team', days: 7 });
+      expect(response.statusCode).toBe(201);
+      expect(response.headers['cache-control']).toContain('no-store');
+      return response.json() as { id: string; code: string };
+    };
+    const first = await issue(url);
+    const second = await issue('/api/projects/proj_demo_crm/client-grants');
+    const read = (code: string, path = client, method: 'GET' | 'POST' = 'GET') =>
+      app.inject({ method, url: path, headers: { authorization: 'Bearer ' + code } });
+    const report = await read(first.code);
+    expect(report.statusCode).toBe(200);
+    expect(report.headers['cache-control']).toContain('no-store');
+    expect(report.json()).toMatchObject({
+      domain: 'harbourline.example', source: 'demo_seed',
+      current: { observations: 5, mentions: 3, citations: 3, conversions: 2, pages: 2 },
+    });
+    expect(report.body).not.toMatch(/ledgerly|approval|monthlySpend|rawResponseText|conversionValue|projectId|revenueEvents|externalRef/i);
+    expect((await read(second.code)).body).not.toContain('harbourline.example');
+    for (const path of ['/api/projects', '/api/portfolio', '/api/admin/backup', '/api/projects/proj_demo_crm/overview',
+      '/api/projects/proj_demo_drainage/jobs', '/api/reports/report/download', '/api/auth/me', url]) {
+      expect((await read(first.code, path)).statusCode).toBe(401);
+    }
+    expect((await read(first.code, '/api/projects', 'POST')).statusCode).toBe(401);
+    expect((await request('GET', url)).body).not.toContain(first.code);
+    expect((await request('DELETE', url + '/' + second.id)).statusCode).toBe(404);
+    expect((await request('DELETE', url + '/' + first.id)).statusCode).toBe(200);
+    expect((await read(first.code)).statusCode).toBe(401);
+    expect((await read(second.code)).statusCode).toBe(200);
+    await db.execRaw("UPDATE client_grants SET expires_at = now() - interval '1 minute'");
+    expect((await read(second.code)).statusCode).toBe(401);
+  });
 });

@@ -51,6 +51,7 @@ import {
   resolveProviderKeys,
   runClaimedJob,
 } from './job-runtime.js';
+import { registerClientPortal } from './client-portal.js';
 import { registerBackups } from './backup-routes.js';
 import { registerDeletion } from './deletion.js';
 import { readPortfolio } from './portfolio.js';
@@ -1799,6 +1800,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
   registerDeletion(app, db);
 
   registerBackups(app, db, masterKey);
+  registerClientPortal(app, db);
 
   // 13. Audit Trail
   app.get('/api/audit-logs', async (req) => {

@@ -3,7 +3,7 @@ import type { EvidenceSource, PeriodMetrics, Portfolio, WindowKey } from '@signa
 
 // Aggregate once per tenant. No per-project HTTP requests or transfer of raw
 // responses to the portfolio. Adjacent windows share exactly one boundary.
-export async function readPortfolio(db: SignalDb, tenant: string, range: WindowKey, source?: EvidenceSource, now = new Date()): Promise<Portfolio> {
+export async function readPortfolio(db: SignalDb, tenant: string, range: WindowKey, source?: EvidenceSource, now = new Date(), projectId?: string): Promise<Portfolio> {
   const days = range === 'all' ? null : parseInt(range, 10);
   const end = now.toISOString();
   const start = days ? new Date(+now - days * 86_400_000).toISOString() : '-infinity';
@@ -12,7 +12,7 @@ export async function readPortfolio(db: SignalDb, tenant: string, range: WindowK
     WITH scope AS (
       SELECT id, coalesce(${source ?? null}::text,
         CASE data_origin WHEN 'demo_seed' THEN 'demo_seed' ELSE 'live_observed' END) AS origin
-      FROM projects WHERE tenant_id = ${tenant}
+      FROM projects WHERE tenant_id = ${tenant} ${projectId === undefined ? sql`` : sql`AND id = ${projectId}`}
     ), answers AS (
       SELECT project_id, observed_at >= ${start} AS active, count(*)::int AS observations,
         count(*) FILTER (WHERE mentioned)::int AS mentions, count(*) FILTER (WHERE cited)::int AS citations,
