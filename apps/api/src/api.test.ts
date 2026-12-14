@@ -208,6 +208,37 @@ describe('@signal/api integration & security', () => {
     }
   });
 
+  it('holds uncertain supplier charges, prevents duplicate dispatch and allows one owner reconciliation', async () => {
+    const headers = owner({ 'x-signal-tenant': tenantId });
+    const url = `/api/projects/${projectId}/visibility/probe`;
+    const payload = { query: 'Timeout demonstration', engine: 'claude', idempotencyKey: 'hold-probe' };
+    await app.inject({ method: 'POST', url: '/api/secrets', headers, payload: { provider: 'anthropic', keyName: 'api_key', value: 'fixture' } });
+    const request = vi.fn(async () => { throw new Error('Network failure containing sensitive details'); });
+    vi.stubGlobal('fetch', request);
+    try {
+      const probe = () => app.inject({ method: 'POST', url, headers, payload });
+      const failed = await probe();
+      expect(failed.statusCode).toBe(502);
+      expect(failed.body).not.toContain('sensitive details');
+      expect(failed.json().job).toMatchObject({ errorMessage: expect.stringMatching(/BILLING_REVIEW/), status: 'failed' });
+      await probe();
+      expect(request).toHaveBeenCalledTimes(1);
+      const reviewUrl = `/api/projects/${projectId}/billing/reviews`;
+      const review = await app.inject({ method: 'GET', url: reviewUrl, headers });
+      expect(review.json().reviews[0].id).toBe(failed.json().job.id);
+      const settle = (actualCostCents: number) => app.inject({
+        method: 'POST', url: `${reviewUrl}/${failed.json().job.id}`, headers,
+        payload: { actualCostCents, reference: 'invoice-17' },
+      });
+      expect((await settle(-1)).statusCode).toBe(400);
+      expect((await settle(2.35)).json().job).toMatchObject({ actualCostCents: 2.35, reservedCents: 0, status: 'failed' });
+      expect((await settle(0)).statusCode).toBe(409);
+      expect((await app.inject({ method: 'GET', url: reviewUrl, headers })).json().reviews).toEqual([]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('refuses caller-supplied lift and learns only from measured experiments', async () => {
     const h = owner({ 'x-signal-tenant': tenantId });
     const overview = (await app.inject({ method: 'GET', url: `/api/projects/${projectId}/overview`, headers: h })).json();

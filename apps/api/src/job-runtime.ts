@@ -20,7 +20,7 @@ import {
 } from '@signal/db';
 import { estimateOperationCostCents, type EngineId, type PageAuditResult, type VisibilityObservation } from '@signal/contracts';
 import { DurableJobQueue, type JobRow } from '@signal/jobs';
-import { ENGINE_CAPABILITIES, executeVisibilityProbe, ProviderUnavailableError } from '@signal/ai-visibility';
+import { ENGINE_CAPABILITIES, executeVisibilityProbe, probeAvailability, ProviderUnavailableError } from '@signal/ai-visibility';
 import { type CrawlCheckpoint, CrawlPolicyError, RedirectLoopError, crawlLiveUrl, DataForSeoClient, runMultiPageSiteCrawl, SearchProviderUnavailableError } from '@signal/search-infra';
 import { buildWhiteLabelHtmlReport, executiveSummary } from '@signal/content-execution';
 import { synthesizeAndPersistOpportunities } from './workforce-runtime.js';
@@ -155,6 +155,11 @@ export const JOB_HANDLERS: Record<string, Handler> = {
     const project = await loadProject(db, job);
     const { query, engine } = job.payload as { query?: string; engine?: EngineId };
     if (!query || !engine || !ENGINE_CAPABILITIES[engine]) throw new PermanentJobError('Invalid probe payload');
+    const apiKeys = await resolveProviderKeys(db, masterKey, job.tenantId, project.id);
+    const availability = probeAvailability(engine, apiKeys);
+    if (!availability.available) throw new PermanentJobError(availability.reason);
+    if (job.reservedCents < estimateProbeCostCents(engine)) throw new PermanentJobError('Pricing changed. Review and recreate the schedule.');
+    if (!await new DurableJobQueue(db).beginCharge(job)) throw new PermanentJobError('Probe reservation unavailable.');
     const obs = await executeVisibilityProbe({
       projectId: project.id,
       query,
@@ -165,10 +170,15 @@ export const JOB_HANDLERS: Record<string, Handler> = {
       brandAliases: project.brandAliases,
       brandDomains: [project.primaryDomain, ...project.additionalDomains],
       competitors: project.competitors,
-      apiKeys: await resolveProviderKeys(db, masterKey, job.tenantId, project.id),
+      apiKeys,
     });
-    const saved = await persistObservation(db, job.tenantId, project.id, obs);
-    return { result: { observationId: saved.id }, actualCostCents: obs.costCents };
+    return {
+      result: {}, actualCostCents: obs.costCents,
+      async persist(tx) {
+        const saved = await persistObservation(tx, job.tenantId, project.id, obs);
+        return { observationId: saved.id };
+      },
+    };
   },
 
   async site_audit({ db, job }) {
@@ -264,6 +274,9 @@ export const JOB_HANDLERS: Record<string, Handler> = {
     if (!term?.trim()) throw new PermanentJobError('Invalid rank_check payload: term required');
     const keys = await resolveProviderKeys(db, masterKey, job.tenantId, project.id);
     const client = new DataForSeoClient(keys.dataforseo);
+    if (job.reservedCents < 15 || !await new DurableJobQueue(db).beginCharge(job)) {
+      throw new PermanentJobError('Rank check reservation unavailable.');
+    }
     const serp = await client.analyzeSerp({
       term: term.trim(),
       market: project.market,
@@ -272,21 +285,26 @@ export const JOB_HANDLERS: Record<string, Handler> = {
       engine: engine ?? 'google',
     });
     const snapId = `rs_${crypto.randomUUID().replace(/-/g, '').slice(0, 10)}`;
-    await db.insert(rankSnapshots).values({
-      id: snapId,
-      tenantId: job.tenantId,
-      projectId: project.id,
-      term: serp.term,
-      engine: engine === 'bing' ? 'bing_organic' : 'google_organic',
-      market: serp.market,
-      rank: serp.brandRank,
-      rankedUrl: serp.brandUrl,
-      aiOverviewPresent: serp.aiOverviewPresent,
-      serpFeatures: serp.serpFeatures,
-      topResults: serp.organicResults as unknown as Array<Record<string, unknown>>,
-      dataOrigin: 'live_observed',
-    });
-    return { result: { snapshotId: snapId, rank: serp.brandRank }, actualCostCents: serp.costCents ?? 15 };
+    return {
+      result: { snapshotId: snapId, rank: serp.brandRank }, actualCostCents: serp.costCents,
+      async persist(tx) {
+        await tx.insert(rankSnapshots).values({
+          id: snapId,
+          tenantId: job.tenantId,
+          projectId: project.id,
+          term: serp.term,
+          engine: engine === 'bing' ? 'bing_organic' : 'google_organic',
+          market: serp.market,
+          rank: serp.brandRank,
+          rankedUrl: serp.brandUrl,
+          aiOverviewPresent: serp.aiOverviewPresent,
+          serpFeatures: serp.serpFeatures,
+          topResults: serp.organicResults as unknown as Array<Record<string, unknown>>,
+          dataOrigin: 'live_observed',
+        });
+        return {};
+      },
+    };
   },
 
   async report_generate({ db, job }) {

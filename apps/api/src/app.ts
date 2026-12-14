@@ -39,6 +39,7 @@ import {
   type EngineId,
   type TenantContext,
 } from '@signal/contracts';
+import { registerBillingReviews } from './billing.js';
 import { BudgetExceededError, DurableJobQueue } from '@signal/jobs';
 import {
   drainQueue,
@@ -619,6 +620,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
       jobs: jobRows.map(publicJob),
       knowledgeGraph,
       workforce: EXECUTABLE_WORKFORCE,
+      canReviewBilling: req.authKind === 'session' && req.tenantCtx.role === 'owner',
       engines: Object.values(ENGINE_CAPABILITIES),
     };
   });
@@ -846,6 +848,8 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
     if (!deduplicated) await recordAudit(req.tenantCtx, 'crawl.queued', 'job', job.id, { projectId, maxPages: payload.maxPages });
     return reply.code(deduplicated ? 200 : 202).send({ job: publicJob(job), deduplicated });
   });
+
+  registerBillingReviews(app, db);
 
   // Jobs: visibility into background work, with cancellation.
   app.get('/api/projects/:projectId/jobs', async (req, reply) => {
