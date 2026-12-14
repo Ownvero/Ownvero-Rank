@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { PlanUpdate } from './editorial.js';
 import {
+  CitationRecordSchema,
+  ProjectSchema,
+  TenantContextSchema,
   assertSafeOutboundUrl,
   checkProjectBudget,
   estimateOperationCostCents,
@@ -66,5 +70,44 @@ describe('@signal/contracts', () => {
     expect(
       checkProjectBudget({ monthlyBudgetCents: 1000, currentSpendCents: 500, estimatedOperationCents: 20 }).allowed,
     ).toBe(true);
+  });
+});
+
+describe('Public schema compatibility', () => {
+  it('keeps scoped string IDs, isolated defaults and the explicit zero-budget case', () => {
+    const project = { id: 'proj_demo', tenantId: 'tenant_1', name: 'Example', slug: 'example',
+      primaryDomain: 'example.test', createdAt: '2026-01-01T00:00:00Z' };
+    const first = ProjectSchema.parse(project);
+    first.additionalDomains.push('other.test');
+    first.brandAliases.push('Other');
+    expect(ProjectSchema.parse({ ...project, ignored: 'unused' })).toEqual({
+      ...project, additionalDomains: [], brandAliases: [], market: 'UK', language: 'en-GB', currency: 'GBP',
+      monthlyBudgetCents: 50000, monthlySpendCents: 0, benchmarkOptIn: false, dataOrigin: 'live_observed',
+    });
+    expect(ProjectSchema.parse({ ...project, monthlyBudgetCents: 0 }).monthlyBudgetCents).toBe(0);
+    expect(TenantContextSchema.parse({ tenantId: 'tenant_1', userId: 'user_1', role: 'viewer' }))
+      .toMatchObject({ licenseTier: 'perpetual_agency' });
+    for (const n of [-1, 0.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1, '12', null]) {
+      expect(ProjectSchema.safeParse({ ...project, monthlyBudgetCents: n }).success).toBe(false);
+    }
+  });
+
+  it('preserves absent optional citation text and rejects missing required nullable fields', () => {
+    const record = { url: 'https://example.test/', normalizedDomain: 'example.test', position: 0,
+      belongsToBrand: true, domainCategory: 'brand_owned' };
+    expect(CitationRecordSchema.parse({ ...record, belongsToCompetitor: null })).toEqual({ ...record, belongsToCompetitor: null });
+    expect(CitationRecordSchema.safeParse(record).success).toBe(false);
+  });
+
+  it('checks editorial dates, versions, assignees and unexpected properties without coercion', () => {
+    const plan = { expectedVersion: 1, expectedPlanVersion: 0, assigneeId: 'user-example_1',
+      dueOn: '2028-02-29', publishOn: '2028-03-01' };
+    expect(PlanUpdate.parse(plan)).toEqual(plan);
+    const clear = { ...plan, assigneeId: null, dueOn: null, publishOn: null };
+    expect(PlanUpdate.parse(clear)).toEqual(clear);
+    for (const change of [{ expectedVersion: '1' }, { expectedPlanVersion: -1 }, { expectedVersion: Number.MAX_SAFE_INTEGER + 1 },
+      { dueOn: '2027-02-29' }, { dueOn: '2028-03-02' }, { publishOn: undefined }, { assigneeId: {} }, { approved: true }]) {
+      expect(PlanUpdate.safeParse({ ...plan, ...change }).success).toBe(false);
+    }
   });
 });

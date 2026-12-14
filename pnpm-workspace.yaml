@@ -6,3 +6,8 @@ allowBuilds:
   esbuild: true
   "@astryxdesign/cli": true
   "@astryxdesign/core": true
+
+overrides:
+  cross-spawn: "7.1.2"
+  minimatch: "11.0.13"
+  css-what: "8.1.0"
