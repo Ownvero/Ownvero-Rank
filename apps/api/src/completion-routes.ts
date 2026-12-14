@@ -824,42 +824,34 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
     if (!project) return reply.code(404).send({ error: 'Project not found' });
 
     const body = req.body as { rawLogs?: string };
-    if (!body?.rawLogs?.trim()) return reply.code(400).send({ error: 'rawLogs is required' });
+    if (typeof body?.rawLogs !== 'string' || !body.rawLogs.trim()) return reply.code(400).send({ error: 'rawLogs is required' });
     if (body.rawLogs.length > 512_000) {
       return reply.code(413).send({ error: 'Log payload exceeds maximum 512 KB per ingest request' });
     }
-    const summary = analyzeServerLogs(body.rawLogs);
-
-    // Persist aggregated bot & referral events for historical monitoring
-    for (const [botName, info] of Object.entries(summary.byBot)) {
-      await db.insert(crawlerLogEvents).values({
-        id: `clog_${crypto.randomUUID().replace(/-/g, '').slice(0, 10)}`,
+    // Store exact response codes. Aggregate across paths to avoid retaining IPs,
+    // session URLs, query strings, referrers or raw user agent strings.
+    const events = new Map<string, typeof crawlerLogEvents.$inferInsert>();
+    const summary = analyzeServerLogs(body.rawLogs, (hit, statusCode) => {
+      const key = JSON.stringify([hit.botName, hit.aiReferrer, statusCode]);
+      const existing = events.get(key);
+      if (existing) {
+        existing.hits = (existing.hits ?? 0) + 1;
+        return;
+      }
+      events.set(key, {
+        ...hit, statusCode, hits: 1, path: '*',
+        id: `clog_${crypto.randomUUID()}`,
         tenantId: req.tenantCtx.tenantId,
         projectId,
-        botName,
-        vendor: info.vendor,
-        botClass: info.botClass,
-        path: '*',
-        statusCode: info.errors > 0 ? 403 : 200,
-        hits: info.hits,
-        dataOrigin: 'live_observed',
+        dataOrigin: project.dataOrigin === 'demo_seed' ? 'demo_seed' : 'imported',
       });
-    }
-    for (const [ref, hits] of Object.entries(summary.aiReferrals)) {
-      await db.insert(crawlerLogEvents).values({
-        id: `clog_${crypto.randomUUID().replace(/-/g, '').slice(0, 10)}`,
-        tenantId: req.tenantCtx.tenantId,
-        projectId,
-        botName: null,
-        vendor: ref,
-        botClass: 'human_ai_referral',
-        aiReferrer: ref,
-        path: '*',
-        statusCode: 200,
-        hits,
-        dataOrigin: 'live_observed',
-      });
-    }
+    });
+    const rows = Array.from(events.values());
+    if (rows.length) await db.transaction(async tx => {
+      for (let i = 0; i < rows.length; i += 500) {
+        await tx.insert(crawlerLogEvents).values(rows.slice(i, i + 500));
+      }
+    });
 
     return reply.code(201).send({ summary });
   });
@@ -1500,9 +1492,13 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
     const project = await getScopedProject(req.tenantCtx.tenantId, projectId);
     if (!project) return reply.code(404).send({ error: 'Project not found' });
 
-    const body = req.body as { format?: 'html' | 'csv' | 'pdf' | 'xlsx'; dataset?: 'executive' | 'keywords' | 'audits' | 'visibility' | 'opportunities' | 'revenue' };
+    const body = req.body as { source?: 'live_observed' | 'imported' | 'demo_seed'; format?: 'html' | 'csv' | 'pdf' | 'xlsx'; dataset?: 'executive' | 'keywords' | 'audits' | 'visibility' | 'opportunities' | 'revenue' };
     const format = body?.format === 'xlsx' ? 'xlsx' : body?.format === 'csv' ? 'csv' : body?.format === 'pdf' ? 'pdf' : 'html';
     const dataset = body?.dataset ?? 'executive';
+    if (body?.source !== undefined && (body.source !== 'live_observed' && body.source !== 'imported'
+      && !(body.source === 'demo_seed' && project.dataOrigin === 'demo_seed'))) {
+      throw httpError(400, 'Select an available evidence source.');
+    }
     const hideReferences = dataset === 'revenue' && !hasPermission(req.tenantCtx.role, 'members:manage');
 
     const currency = /^[A-Z]{3}$/.test(project.currency) ? project.currency : 'project currency';
@@ -1511,6 +1507,7 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
     const executive = format === 'html' || format === 'pdf';
     if (format === 'xlsx' && !['keywords','audits','visibility','opportunities','revenue'].includes(dataset))
       throw httpError(400,'Select a supported export dataset.');
+    if (!executive && body?.source !== undefined) throw httpError(400,'Tabular exports include all origins.');
     const cap = format === 'xlsx' ? workbookLimit+1 : 2147483647;
     const [kwRows, auditRows, crawlRows, obsRows, oppRows, revRows] = await Promise.all([
       !executive && dataset === 'keywords' ? db.select().from(keywords).where(and(eq(keywords.tenantId, req.tenantCtx.tenantId), eq(keywords.projectId, projectId))).limit(cap) : [],
@@ -1534,31 +1531,33 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
         : (await workbook([tenantRow?.whiteLabelBrand?.brandName || 'SIGNAL',title].join(' · '),headers,rows)).toString('base64');
       if (dataset === 'keywords') {
         payloadText = await tabular(
-          ['Term', 'Cluster', 'Intent', 'Volume', 'Difficulty', 'Rank', 'CPC (minor units)', 'AI Overview', 'Origin', 'CPC Currency', 'Source'],
+          ['Term', 'Cluster', 'Intent', 'Volume', 'Difficulty', 'Rank', 'CPC (minor units)', 'AI Overview', 'Origin', 'CPC Currency', 'Source', 'Record ID', 'Updated At', 'Market', 'Target URL'],
           kwRows.map((k) => [k.term, k.cluster, k.intent, k.monthlyVolume, k.difficulty, k.currentRank, k.cpcPence, k.aiOverviewPresent || null,
             k.source === 'dataforseo' ? 'provider_estimate' : k.dataOrigin,
             k.source === 'dataforseo' || k.source === 'csv_usd' ? 'USD' : k.source === 'csv_gbp' || k.dataOrigin === 'demo_seed' ? 'GBP'
-              : k.source === 'csv_eur' ? 'EUR' : null, k.source]),
+              : k.source === 'csv_eur' ? 'EUR' : null, k.source, k.id, k.updatedAt.toISOString(), k.market, k.targetUrl]),
         );
       } else if (dataset === 'audits') {
         payloadText = await tabular(
-          ['URL', 'HTTP Status', 'Readiness', 'Word Count', 'Defects', 'Schema Types', 'Origin'],
-          auditRows.map((a) => [a.url, a.statusCode, a.readinessScore, a.wordCount, a.defects.length, a.structuredDataTypes.join('; '), a.dataOrigin]),
+          ['URL', 'HTTP Status', 'Readiness', 'Word Count', 'Defects', 'Schema Types', 'Origin', 'Record ID', 'Recorded At', 'Crawl ID', 'Final URL'],
+          auditRows.map((a) => [a.url, a.dataOrigin === 'imported' ? null : a.statusCode, a.readinessScore, a.wordCount, a.defects.length, a.structuredDataTypes.join('; '), a.dataOrigin,
+            a.id, a.fetchedAt.toISOString(), a.crawlRunId, a.finalUrl]),
         );
       } else if (dataset === 'visibility') {
         payloadText = await tabular(
-          ['Prompt', 'Engine', 'Mentioned', 'Recommended', 'Cited', 'Sentiment', 'Cost (cents)', 'Origin', 'Observed At'],
-          obsRows.map((o) => [o.query, o.engine, o.mentioned, o.recommended, o.cited, o.sentiment, o.costCents, o.dataOrigin, o.observedAt.toISOString()]),
+          ['Prompt', 'Engine', 'Mentioned', 'Recommended', 'Cited', 'Sentiment', 'Cost (cents)', 'Origin', 'Observed At', 'Record ID', 'Collection Method', 'Provider Version', 'Market', 'Language'],
+          obsRows.map((o) => [o.query, o.engine, o.mentioned, o.recommended, o.cited, o.sentiment, o.costCents, o.dataOrigin, o.observedAt.toISOString(),
+            o.id, o.collectionMethod, o.providerVersion, o.market, o.language]),
         );
       } else if (dataset === 'revenue') {
         payloadText = await tabular(
-          ['External Ref', 'Channel', 'Event', 'Landing URL', `Value (${currency})`, 'Origin', 'Occurred At'],
-          revRows.map((r) => [hideReferences ? null : r.externalRef, r.sourceChannel, r.eventType, r.landingUrl, r.valueCents / 100, r.dataOrigin, r.occurredAt.toISOString()]),
+          ['External Ref', 'Channel', 'Event', 'Landing URL', `Value (${currency})`, 'Origin', 'Occurred At', 'Record ID', 'Adapter'],
+          revRows.map((r) => [hideReferences ? null : r.externalRef, r.sourceChannel, r.eventType, r.landingUrl, r.valueCents / 100, r.dataOrigin, r.occurredAt.toISOString(), r.id, r.crmAdapter]),
         );
       } else {
         payloadText = await tabular(
-          ['Priority', 'Title', 'Category', `Est Value (${currency}/mo)`, 'Effort', 'Status', 'Proposed Solution', 'Success Criteria', 'Origin'],
-          oppRows.map((o) => [o.priorityScore, o.title, o.category, o.estimatedMonthlyValueCents / 100, o.effortLevel, o.status, o.proposedSolution, o.successCriteria, o.dataOrigin]),
+          ['Priority', 'Title', 'Category', `Est Value (${currency}/mo)`, 'Effort', 'Status', 'Proposed Solution', 'Success Criteria', 'Origin', 'Record ID', 'Created At'],
+          oppRows.map((o) => [o.priorityScore, o.title, o.category, o.estimatedMonthlyValueCents / 100, o.effortLevel, o.status, o.proposedSolution, o.successCriteria, o.dataOrigin, o.id, o.createdAt.toISOString()]),
         );
       }
     } else {
@@ -1567,7 +1566,7 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
         projectName: project.name,
         primaryDomain: project.primaryDomain,
         market: project.market,
-        ...executiveSummary(project, obsRows, auditRows, revRows, oppRows),
+        ...executiveSummary(project, obsRows, auditRows, revRows, oppRows, body?.source),
         crawlOrigin: crawlRows[0]?.dataOrigin,
         topOpportunities: oppRows.filter(o => o.status === 'open').slice(0, 10),
         groupedIssues: ((crawlRows[0]?.groupedIssues as Array<{ code: string; severity: string; affectedCount: number; recommendation: string }>) ?? []).slice(0, 12),
@@ -1617,7 +1616,12 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
 
     const auditOrigin = body.html ? 'imported' : 'live_observed';
     const audit = body.html
-      ? auditHtmlDocument({ url: safeUrl, statusCode: 200, html: body.html, responseTimeMs: 110, dataOrigin: 'imported' })
+      ? {
+          // The offline HTML analyser has numeric transport inputs. Skip both checks
+          // and expose missing observations explicitly in the prospect response.
+          ...auditHtmlDocument({ url: safeUrl, statusCode: 0, html: body.html, responseTimeMs: 0, dataOrigin: 'imported' }),
+          statusCode: null, responseTimeMs: null,
+        }
       : await crawlLiveUrl(safeUrl);
 
     const html = buildWhiteLabelHtmlReport({

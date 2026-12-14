@@ -1631,13 +1631,13 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
   const OVELIO_EVENT_TYPES = new Set(['referral', 'enquiry', 'qualified_lead', 'conversion']);
 
   /** Validates, normalises and idempotently stores one OVELIO revenue event (dedup on externalRef). */
-  async function ingestOvelioEvent(tenantId: string, projectId: string, raw: unknown) {
+  async function ingestOvelioEvent(tenantId: string, projectId: string, raw: unknown, dataOrigin: 'imported' | 'live_observed') {
     const body = (raw ?? {}) as Partial<OvelioEventBody>;
     if (
       typeof body.externalRef !== 'string' || !body.externalRef ||
       !OVELIO_EVENT_TYPES.has(String(body.eventType)) ||
       typeof body.landingUrl !== 'string' ||
-      !Number.isFinite(body.valuePence) || (body.valuePence as number) < 0
+      !Number.isSafeInteger(body.valuePence) || (body.valuePence as number) < 0
     ) {
       throw httpError(400, 'externalRef, eventType, landingUrl and a non-negative valuePence are required');
     }
@@ -1659,7 +1659,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
         landingUrl: norm.landingUrl,
         eventType: norm.eventType,
         valueCents: norm.valueCents,
-        dataOrigin: 'live_observed',
+        dataOrigin,
         occurredAt: norm.occurredAt,
       })
       .returning();
@@ -1674,7 +1674,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
     const { projectId } = req.params as { projectId: string };
     const project = await getScopedProject(req.tenantCtx.tenantId, projectId);
     if (!project) return reply.code(404).send({ error: 'Project not found' });
-    const result = await ingestOvelioEvent(req.tenantCtx.tenantId, projectId, req.body);
+    const result = await ingestOvelioEvent(req.tenantCtx.tenantId, projectId, req.body, 'imported');
     return reply.code(result.duplicate ? 200 : 201).send(result);
   });
 
@@ -1727,7 +1727,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
     const expected = crypto.createHmac('sha256', secret).update(`${ts}.${req.rawBody ?? ''}`).digest();
     const provided = Buffer.from(sig.slice(7), 'hex');
     if (provided.length !== expected.length || !crypto.timingSafeEqual(provided, expected)) return reject();
-    const result = await ingestOvelioEvent(project.tenantId, projectId, req.body);
+    const result = await ingestOvelioEvent(project.tenantId, projectId, req.body, 'live_observed');
     return reply.code(result.duplicate ? 200 : 201).send({ accepted: true, duplicate: result.duplicate, id: result.revenueEvent?.id });
   });
 

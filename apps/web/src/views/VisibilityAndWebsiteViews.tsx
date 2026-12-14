@@ -596,9 +596,9 @@ export function WebsiteSection({
             <Stack direction="vertical" gap={3}>
               <Text type="large" size="base" weight="medium">Ingest web server access logs</Text>
               <Text type="supporting" size="sm" color="secondary">
-                Classifies AI search crawlers (OAI-SearchBot, PerplexityBot, Claude-SearchBot), training bots, and human AI referrals (chatgpt.com, perplexity.ai).
+                Paste redacted combined access logs. Signatures and referrers are unverified. Counts group all paths by HTTP status. Repeated imports add new rows.
               </Text>
-              <TextArea label="Combined/CLF access log lines" value={rawLogs} onChange={setRawLogs} rows={8} />
+              <TextArea label="Combined access log lines" value={rawLogs} onChange={setRawLogs} rows={8} />
               <Button label={busy ? 'Ingesting…' : 'Ingest and persist logs'} variant="primary" isDisabled={busy} onClick={() => void handleIngestLogs()} />
             </Stack>
           </Card>
@@ -614,7 +614,9 @@ export function WebsiteSection({
                   <Stack key={e.id} direction="horizontal" justify="between" align="center" gap={2}>
                     <Stack direction="vertical" gap={0}>
                       <Text type="body" size="sm" weight="semibold">{e.botName ?? e.aiReferrer ?? e.vendor}</Text>
-                      <Text type="supporting" size="xsm" color="secondary">{e.botClass.replace(/_/g, ' ')} · HTTP {e.statusCode}</Text>
+                      <Text type="supporting" size="xsm" color="secondary">{e.botClass.replace(/_/g, ' ')} · {e.dataOrigin === 'live_observed'
+                        ? 'Legacy aggregate · status unknown'
+                        : (e.dataOrigin === 'demo_seed' ? 'Demo' : 'Import') + ' · HTTP ' + e.statusCode} · Added {e.ingestedAt.slice(0,10)}</Text>
                     </Stack>
                     <Token label={`${e.hits} hit${e.hits === 1 ? '' : 's'}`} size="sm" />
                   </Stack>

@@ -571,7 +571,7 @@ export const signalApi = {
       };
     }>(`/api/projects/${projectId}/crawler-logs/ingest`, { method: 'POST', body: JSON.stringify({ rawLogs }) }),
   listCrawlerLogs: (projectId: string) =>
-    apiFetch<{ events: Array<{ id: string; botName: string | null; vendor: string; botClass: string; aiReferrer: string | null; path: string; statusCode: number; hits: number; ingestedAt: string }> }>(
+    apiFetch<{ events: Array<{ id: string; botName: string | null; vendor: string; botClass: string; aiReferrer: string | null; path: string; statusCode: number; hits: number; dataOrigin: string; ingestedAt: string }> }>(
       `/api/projects/${projectId}/crawler-logs`,
     ),
 
@@ -724,7 +724,7 @@ export const signalApi = {
   // Reports & Revenue
   listReports: (projectId: string) =>
     apiFetch<{ reports: Array<{ id: string; reportType: string; format: string; title: string; targetUrl: string | null; createdAt: string }> }>(`/api/projects/${projectId}/reports`),
-  generateReport: (projectId: string, payload: { format: 'html' | 'csv' | 'pdf' | 'xlsx'; dataset: 'executive' | 'keywords' | 'audits' | 'visibility' | 'opportunities' | 'revenue' }) =>
+  generateReport: (projectId: string, payload: { source?: 'live_observed' | 'imported' | 'demo_seed'; format: 'html' | 'csv' | 'pdf' | 'xlsx'; dataset: 'executive' | 'keywords' | 'audits' | 'visibility' | 'opportunities' | 'revenue' }) =>
     apiFetch<{ report: { id: string; title: string; format: string; reportType: string; createdAt: string }; payloadText?: string; downloadUrl: string }>(
       `/api/projects/${projectId}/reports/generate`,
       { method: 'POST', body: JSON.stringify(payload) },

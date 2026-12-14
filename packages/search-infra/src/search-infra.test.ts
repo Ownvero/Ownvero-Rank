@@ -86,6 +86,8 @@ describe('@signal/search-infra', () => {
     expect(summary.byBot['GPTBot']?.botClass).toBe('ai_training');
     expect(summary.byBot['PerplexityBot']?.errors).toBe(1);
     expect(summary.aiReferrals['ChatGPT']).toBe(1);
+    expect(analyzeServerLogs(logs.replace('chatgpt.com/', 'example.org/?from=chatgpt.com')).aiReferrals).toEqual({});
+    expect(analyzeServerLogs(logs.replace('chatgpt.com/', 'chatgpt.com.example.org/')).aiReferrals).toEqual({});
     expect(summary.blockedOrErrorPaths[0]?.path).toBe('/guides/cctv-cost');
   });
 

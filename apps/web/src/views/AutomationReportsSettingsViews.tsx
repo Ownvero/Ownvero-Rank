@@ -807,6 +807,9 @@ export function ReportsSection({
   onRefresh: () => Promise<void>;
 }) {
   const [reports, setReports] = useState<Awaited<ReturnType<typeof signalApi.listReports>>['reports']>([]);
+  const defaultSource = data.project.dataOrigin === 'demo_seed' ? 'demo_seed' : 'live_observed';
+  const [selection, setSelection] = useState<{project: string; source: 'live_observed' | 'imported' | 'demo_seed'}>();
+  const reportSource = selection?.project === data.project.id ? selection.source : defaultSource;
   const [csvDataset, setCsvDataset] = useState<'keywords' | 'audits' | 'visibility' | 'opportunities' | 'revenue'>('keywords');
   const [prospectUrl, setProspectUrl] = useState('');
   const [prospectName, setProspectName] = useState('');
@@ -853,7 +856,7 @@ export function ReportsSection({
     setBusy(true);
     setNotice(null);
     try {
-      const res = await signalApi.generateReport(data.project.id, { format: 'pdf', dataset: 'executive' });
+      const res = await signalApi.generateReport(data.project.id, { format: 'pdf', dataset: 'executive', source: reportSource });
       setNotice({ status: 'info', text: `Generated binary PDF report "${res.report.title}".` });
       await signalApi.downloadReport(res.report.id, `${res.report.id}.pdf`);
       await loadReports();
@@ -868,7 +871,7 @@ export function ReportsSection({
     setBusy(true);
     setNotice(null);
     try {
-      const res = await signalApi.generateReport(data.project.id, { format: 'html', dataset: 'executive' });
+      const res = await signalApi.generateReport(data.project.id, { format: 'html', dataset: 'executive', source: reportSource });
       setNotice({ status: 'info', text: `Generated white-label HTML report "${res.report.title}".` });
       if (res.payloadText) openHtmlPrintPreview(res.payloadText);
       await loadReports();
@@ -964,7 +967,7 @@ export function ReportsSection({
 
   const currency = /^[A-Z]{3}$/.test(data.project.currency) ? data.project.currency : 'project currency';
   const eventValue = (minor: number) => currency + ' ' + (minor / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const reportEvents = data.revenueEvents.filter(event => event.dataOrigin === data.project.dataOrigin);
+  const reportEvents = data.revenueEvents.filter(event => event.dataOrigin === reportSource);
   const conversions = reportEvents.filter(event => event.eventType === 'conversion');
   const conversionValue = conversions.reduce((sum, event) => sum + event.valueCents, 0);
   const revColumns: TableColumn<RevenueRow>[] = [
@@ -991,8 +994,16 @@ export function ReportsSection({
           <Stack direction="vertical" gap={3}>
             <Text type="large" size="base" weight="medium">White-label executive report</Text>
             <Text type="supporting" size="sm" color="secondary">
-              Includes all-time citation rates, latest audits per URL and conversion value for the project’s evidence source. Weekly HTML reports appear in the archive.
+              Choose a source for all-time citations, latest audits and conversion value. Weekly reports use {defaultSource === 'demo_seed' ? 'demo' : 'live'} evidence. The action list covers all sources.
             </Text>
+            <Selector label="Report evidence" value={reportSource} isDisabled={busy}
+              options={[
+                ...(defaultSource === 'demo_seed' ? [{ value: 'demo_seed', label: 'Fictional demo' }] : []),
+                { value: 'live_observed', label: 'Live observations' },
+                { value: 'imported', label: 'Imported records' },
+              ]} onChange={v => {
+                if (v === 'demo_seed' || v === 'live_observed' || v === 'imported') setSelection({project: data.project.id, source:v});
+              }}/>
             <Stack direction="vertical" gap={2}>
               <Button label={busy ? 'Building…' : 'Download PDF report'} variant="primary" isDisabled={busy} onClick={() => void handleGeneratePdfReport()} />
               <Stack direction="horizontal" gap={2} wrap="wrap">
@@ -1045,11 +1056,11 @@ export function ReportsSection({
             <Stack direction="vertical" gap={0.5}>
               <Text type="large" size="base" weight="medium">OVELIO revenue attribution</Text>
               <Text type="supporting" size="xsm" color="secondary">
-                All-time totals use conversion events from the project's evidence source. The table includes every event and source.
+                All-time totals use conversion events from the selected evidence source. The table includes every event and source.
               </Text>
             </Stack>
             <Stack direction="horizontal" gap={1.5}>
-              <OriginToken origin={data.project.dataOrigin} />
+              <OriginToken origin={reportSource} />
               <Token label={reportEvents.length ? `${conversions.length} conversions` : 'No event data'} size="sm" />
               <Token label={reportEvents.length ? eventValue(conversionValue) : 'Value unavailable'} size="sm" />
             </Stack>

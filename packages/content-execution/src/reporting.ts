@@ -78,8 +78,11 @@ export function executiveSummary(
   audits: readonly { id: string; url: string; fetchedAt: Date; readinessScore: number; dataOrigin: string }[],
   events: readonly { eventType: string; valueCents: number; dataOrigin: string }[],
   opportunities: readonly { status: string }[],
+  selected?: 'live_observed' | 'imported' | 'demo_seed',
 ) {
-  const origin = project.dataOrigin;
+  // Onboarding can use a pasted profile. That describes the profile, not the
+  // evidence cohort for later reports. Match the portfolio's default scope.
+  const origin = selected ?? (project.dataOrigin === 'demo_seed' ? 'demo_seed' : 'live_observed');
   const answers = observations.filter(o => o.dataOrigin === origin && o.engine !== 'google_organic' && o.engine !== 'bing_organic');
   const latest = new Map<string, typeof audits[number]>();
   for (const audit of audits) {

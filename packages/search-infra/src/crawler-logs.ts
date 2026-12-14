@@ -38,12 +38,12 @@ export const CRAWLER_SIGNATURES: readonly BotSignature[] = [
 ];
 
 const AI_REFERRER_PATTERNS: ReadonlyArray<{ source: string; pattern: RegExp }> = [
-  { source: 'ChatGPT', pattern: /chatgpt\.com|chat\.openai\.com/i },
-  { source: 'Perplexity', pattern: /perplexity\.ai/i },
-  { source: 'Claude', pattern: /claude\.ai/i },
-  { source: 'Gemini', pattern: /gemini\.google\.com/i },
-  { source: 'Copilot', pattern: /copilot\.microsoft\.com/i },
-  { source: 'Grok', pattern: /grok\.com|x\.ai/i },
+  { source: 'ChatGPT', pattern: /(?:^|\.)(?:chatgpt\.com|chat\.openai\.com)$/i },
+  { source: 'Perplexity', pattern: /(?:^|\.)(?:perplexity\.ai)$/i },
+  { source: 'Claude', pattern: /(?:^|\.)(?:claude\.ai)$/i },
+  { source: 'Gemini', pattern: /(?:^|\.)(?:gemini\.google\.com)$/i },
+  { source: 'Copilot', pattern: /(?:^|\.)(?:copilot\.microsoft\.com)$/i },
+  { source: 'Grok', pattern: /(?:^|\.)(?:grok\.com|x\.ai)$/i },
 ];
 
 export interface ParsedLogEntry {
@@ -84,18 +84,26 @@ export function classifyUserAgentAndReferrer(userAgent: string, referrer: string
       return { botName: sig.name, vendor: sig.vendor, botClass: sig.botClass, aiReferrer: null };
     }
   }
+  let host = '';
+  try {
+    const url = new URL(referrer);
+    if (url.protocol === 'http:' || url.protocol === 'https:') host = url.hostname.replace(/\.$/, '');
+  } catch { /* Absent or malformed referrers carry no evidence of the referring host. */ }
   for (const ref of AI_REFERRER_PATTERNS) {
-    if (ref.pattern.test(referrer)) {
+    if (ref.pattern.test(host)) {
       return { botName: null, vendor: ref.source, botClass: 'human_ai_referral', aiReferrer: ref.source };
     }
   }
-  if (/google\.|bing\.com|duckduckgo\.com|search\.yahoo\./i.test(referrer)) {
+  if (/(?:^|\.)(?:google\.[a-z]{2,3}(?:\.[a-z]{2})?|bing\.com|duckduckgo\.com|search\.yahoo\.[a-z]{2,3})$/i.test(host)) {
     return { botName: null, vendor: 'Organic', botClass: 'human_organic', aiReferrer: null };
   }
   return { botName: null, vendor: 'Unknown', botClass: 'other', aiReferrer: null };
 }
 
-export function analyzeServerLogs(rawLogs: string): CrawlerLogSummary {
+export function analyzeServerLogs(
+  rawLogs: string,
+  onHit?: (hit: ReturnType<typeof classifyUserAgentAndReferrer>, statusCode: number) => void,
+): CrawlerLogSummary {
   const lines = rawLogs.split(/\r?\n/).filter((l) => l.trim().length > 0);
   const byBot: CrawlerLogSummary['byBot'] = {};
   const byClass: Record<BotClass, number> = {
@@ -123,6 +131,7 @@ export function analyzeServerLogs(rawLogs: string): CrawlerLogSummary {
 
     const cls = classifyUserAgentAndReferrer(userAgent, referrer);
     byClass[cls.botClass] += 1;
+    if (cls.botName || cls.aiReferrer) onHit?.(cls, statusCode);
 
     if (cls.botName) {
       const existing = byBot[cls.botName] ?? {

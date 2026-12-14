@@ -141,6 +141,7 @@ describe('@signal/api completion endpoints', () => {
   it('ingests AI crawler logs, manages prompts, and auto-generates evidence-backed opportunities', async () => {
     const rawLogs = [
       '203.0.113.10 - - [27/Nov/2026:10:00:00 +0000] "GET /services/cctv-drain-survey HTTP/1.1" 200 1520 "-" "Mozilla/5.0 (compatible; OAI-SearchBot/1.0)"',
+      '203.0.113.12 - - [27/Nov/2026:10:01:00 +0000] "GET /private?token=ignored HTTP/1.1" 503 60 "-" "OAI-SearchBot"',
       '203.0.113.11 - - [27/Nov/2026:10:01:00 +0000] "GET /pricing HTTP/1.1" 200 1840 "https://chatgpt.com/" "Mozilla/5.0"',
     ].join('\n');
 
@@ -151,11 +152,16 @@ describe('@signal/api completion endpoints', () => {
       payload: { rawLogs },
     });
     expect(ingest.statusCode).toBe(201);
-    expect(ingest.json().summary.parsedLines).toBe(2);
+    expect(ingest.json().summary.parsedLines).toBe(3);
 
     const hist = await app.inject({ method: 'GET', url: `/api/projects/${projectId}/crawler-logs`, headers: owner() });
     expect(hist.statusCode).toBe(200);
-    expect(hist.json().events.length).toBeGreaterThanOrEqual(2);
+    expect(hist.json().events).toEqual(expect.arrayContaining([
+      expect.objectContaining({ dataOrigin: 'demo_seed', statusCode: 503, hits: 1, botName: 'OAI-SearchBot' }),
+      expect.objectContaining({ dataOrigin: 'demo_seed', statusCode: 200, hits: 1, botName: 'OAI-SearchBot' }),
+      expect.objectContaining({ dataOrigin: 'demo_seed', statusCode: 200, hits: 1, aiReferrer: 'ChatGPT' }),
+    ]));
+    expect(hist.body).not.toContain('token=ignored');
 
     // Prompts CRUD
     const createdPrompt = await app.inject({
@@ -291,6 +297,18 @@ describe('@signal/api completion endpoints', () => {
     expect(csvRep.statusCode).toBe(201);
     expect(csvRep.json().payloadText).toContain('Term,Cluster,Intent');
 
+    expect(csvRep.json().payloadText).toContain('Source,Record ID,Updated At,Market,Target URL');
+    for (const [dataset, fields] of [['visibility','Record ID,Collection Method,Provider Version,Market,Language'],
+                                      ['audits','Record ID,Recorded At,Crawl ID,Final URL']]) {
+      const exported = await app.inject({ method:'POST',url:`/api/projects/${projectId}/reports/generate`,
+        headers:owner(),payload:{format:'csv',dataset} });
+      expect(exported.json().payloadText).toContain(fields);
+    }
+    const reportFor = (source: string) => app.inject({ method:'POST', url:`/api/projects/${projectId}/reports/generate`,
+      headers:owner(),payload:{format:'html',dataset:'executive',source} });
+    expect((await reportFor('imported')).json().payloadText).toContain('conversions | imported');
+    expect((await reportFor('mixed')).statusCode).toBe(400);
+
     const prospect = await app.inject({
       method: 'POST',
       url: '/api/reports/prospect-audit',
@@ -303,6 +321,7 @@ describe('@signal/api completion endpoints', () => {
     });
     expect(prospect.statusCode).toBe(201);
     expect(prospect.json().html).toContain('Prospect Plumbing');
+    expect(prospect.json().audit).toMatchObject({ dataOrigin: 'imported', statusCode: null, responseTimeMs: null });
 
     // Saved views CRUD
     const sv = await app.inject({

@@ -3,6 +3,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import {
   createTestDatabase,
+  eq,
+  revenueEvents,
   createTenant,
   createUser,
   DEMO_TENANT_ID,
@@ -152,6 +154,8 @@ describe('@signal/api integration & security', () => {
     expect((await send({ 'x-signal-timestamp': String(now), 'x-signal-signature': sign(now, payload) }, tampered)).statusCode).toBe(401);
     const ok = await send({ 'x-signal-timestamp': String(now), 'x-signal-signature': sign(now, payload) });
     expect(ok.statusCode).toBe(201);
+    const [received] = await dbHandle.db.select().from(revenueEvents).where(eq(revenueEvents.id, ok.json().id));
+    expect(received?.dataOrigin).toBe('live_observed');
     const again = await send({ 'x-signal-timestamp': String(now), 'x-signal-signature': sign(now, payload) });
     expect(again.statusCode).toBe(200);
     expect(again.json().duplicate).toBe(true);
@@ -436,6 +440,7 @@ describe('@signal/api integration & security', () => {
       },
     });
     expect(revRes.statusCode).toBe(201);
+    expect(revRes.json().revenueEvent.dataOrigin).toBe('imported');
     expect(revRes.json().revenueEvent.sourceChannel).toBe('ai_perplexity');
   });
 });

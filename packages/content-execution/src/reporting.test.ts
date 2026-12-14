@@ -20,6 +20,17 @@ describe('Legacy report safeguards', () => {
       .toBe('Value,Delta,Empty\n"\'=A,""b""",-0.25,\n"\'\n@x",-12,\n');
   });
 
+  it('defaults an imported project to live evidence and supports a separate imported cohort', () => {
+    const onboarded = { ...project, dataOrigin: 'imported' };
+    const rows = [event, { ...event, valueCents: 678, dataOrigin: 'imported' }];
+    expect(executiveSummary(onboarded, [], [], rows, [])).toMatchObject({
+      evidenceOrigin: 'live_observed', kpis: { attributedRevenueCents: 12345 },
+    });
+    expect(executiveSummary(onboarded, [], [], rows, [], 'imported')).toMatchObject({
+      evidenceOrigin: 'imported', kpis: { attributedRevenueCents: 678 },
+    });
+  });
+
   it('uses a single project origin, AI answer denominator and most recent audit per URL', () => {
     const answer = { engine: 'chatgpt', cited: true, dataOrigin: 'live_observed' };
     const audit = { id: 'old', fetchedAt: new Date(0), url: 'https://test.example', readinessScore: 10, dataOrigin: 'live_observed' };
