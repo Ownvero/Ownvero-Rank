@@ -289,7 +289,7 @@ async function main() {
   }
   const peakRssMiB = round(process.resourceUsage().maxRSS / 1024);
   const report = { recordedAt: new Date().toISOString(), synthetic: true, host, initialRssMiB, peakRssMiB, ...measurements };
-  await writeFile('docs/v2/evidence/inventory.json', JSON.stringify(report, null, 2) + '\n');
+  await writeFile(process.env.SIGNAL_BENCHMARK_FILE || 'docs/v2/evidence/inventory.json', JSON.stringify(report, null, 2) + '\n');
 }
 
 await main();
