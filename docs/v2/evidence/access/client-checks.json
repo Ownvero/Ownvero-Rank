@@ -1,0 +1,25 @@
+{
+  "checks": [
+    {
+      "state": "client-manager",
+      "overflow": 0,
+      "violations": []
+    },
+    {
+      "state": "client-light-1440",
+      "overflow": 0,
+      "violations": []
+    },
+    {
+      "state": "client-dark-390",
+      "overflow": 0,
+      "violations": []
+    },
+    {
+      "state": "client-revoked",
+      "overflow": 0,
+      "violations": []
+    }
+  ],
+  "errors": []
+}

@@ -26,6 +26,7 @@ import {
   type SavedViewRecord,
   type ScheduleRecord,
 } from '../api.js';
+import { ClientAccess } from '../components/ClientAccess.js';
 import { OriginToken, StatMetric } from '../components/SignalPrimitives.js';
 
 // ============================================================================
@@ -1174,6 +1175,7 @@ export function SettingsSection({
   const [projectConnectors, setProjectConnectors] = useState<Array<{ id: string; kind: string; name: string; enabled: boolean }>>([]);
 
   // Members state
+  const activeProject = projects.find(project => project.id === activeProjectId);
   const [members, setMembers] = useState<Awaited<ReturnType<typeof authApi.listMembers>>['members']>([]);
   const [memberEmail, setMemberEmail] = useState('');
   const [memberName, setMemberName] = useState('');
@@ -1573,11 +1575,15 @@ export function SettingsSection({
         </Stack>
       )}
 
-      {tab === 'members' && (
+      {tab === 'members' && !canManage && <Text color="secondary">Ask a workspace admin to manage members or client access.</Text>}
+      {tab === 'members' && canManage && (
+        <Stack gap={4}>
+        {activeProject && <ClientAccess key={activeProject.id} project={activeProject} />}
         <Grid columns={{ minWidth: 280, max: 2 }} gap={4}>
           <Card padding={4}>
             <Stack direction="vertical" gap={3}>
-              <Text type="large" size="base" weight="medium">Invite or add workspace member</Text>
+              <Text type="large" size="base" weight="medium">Add a workspace member</Text>
+              <Text color="secondary">All workspace roles can see every project. Use a client code to share one report.</Text>
               <TextInput label="Email address" value={memberEmail} onChange={setMemberEmail} placeholder="analyst@agency.co.uk" />
               <TextInput label="Full name" value={memberName} onChange={setMemberName} placeholder="Alex Morgan" />
               <Selector
@@ -1586,7 +1592,7 @@ export function SettingsSection({
                 onChange={(v) => { if (typeof v === 'string') setMemberRole(v); }}
                 options={[
                   { value: 'admin', label: 'Admin (manage projects, secrets, members)' },
-                  { value: 'editor', label: 'Editor (write & approve content)' },
+                  { value: 'editor', label: 'Editor (write content and request approval)' },
                   { value: 'analyst', label: 'Analyst (run research, crawls & reports)' },
                   { value: 'viewer', label: 'Viewer (read-only dashboards & reports)' },
                 ]}
@@ -1657,6 +1663,7 @@ export function SettingsSection({
             </Stack>
           </Card>
         </Grid>
+        </Stack>
       )}
 
       {tab === 'tokens' && (
