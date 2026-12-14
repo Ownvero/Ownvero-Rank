@@ -5,3 +5,4 @@ export * from './opportunity-generator.js';
 export * from './simulation-engine.js';
 export * from './adaptive-engine.js';
 export * from './adaptive-benchmark.js';
+export * from './search-signals.js';
