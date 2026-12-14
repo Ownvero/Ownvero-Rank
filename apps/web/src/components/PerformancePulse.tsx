@@ -34,12 +34,14 @@ export function PerformancePulse({data,answers,source,total}:{data:OverviewRespo
   useEffect(()=>{
     const abort=new AbortController();
     setReport(undefined);setFailed(false);
-    if(source!=='demo_seed') void apiFetch<SearchPerformanceSummary>('/api/projects/'+encodeURIComponent(project)+'/search-performance/summary?range='+range,{signal:abort.signal})
+    if(source==='imported') void apiFetch<SearchPerformanceSummary>('/api/projects/'+encodeURIComponent(project)+'/search-performance/summary?range='+range,{signal:abort.signal})
       .then(r=>{if(!abort.signal.aborted)setReport(r);})
       .catch(()=>{if(!abort.signal.aborted)setFailed(true);});
     return ()=>abort.abort();
   },[project,source,range,data]);
-  const imported=source!=='demo_seed'&&report?.current;
+  const imported=source==='imported'&&report?.current;
+  const outlook=imported&&report?.outlook;
+  const week=outlook&&outlook.weeks.at(-1);
   const options=[
     {label:'Citations',value:'citations'},{label:'Mentions',value:'mentions'},{label:'Breakdown',value:'engine'},
     ...imported?[{label:'Search clicks',value:'clicks'},{label:'Impressions',value:'impressions'}]:[],
@@ -104,6 +106,12 @@ export function PerformancePulse({data,answers,source,total}:{data:OverviewRespo
               </ComposedChart>
             </ResponsiveContainer>
           </Stack>
+          {organic&&outlook&&outlook.anomaly&&week&&week.prediction&&
+            <Stack direction="horizontal" wrap="wrap" align="center" justify="between" gap={1}>
+              <Text size="sm" hasTabularNumbers>Week ending {dateLabel(week.to)} · {week.clicks.toLocaleString('en-GB')} clicks {outlook.anomaly==='below'?'fell below':'rose above'} the estimated range of {week.prediction.low.toLocaleString('en-GB')}–{week.prediction.high.toLocaleString('en-GB')}</Text>
+              <Button size="sm" label="Check weekly outlook" variant="secondary"
+                onClick={()=>go('research',{tab:'performance',period:'7d',panel:'weekly'})}/>
+            </Stack>}
           <Stack direction="horizontal" wrap="wrap" align="center" justify="between" gap={1}>
             <Text size="sm" color="secondary">{organic&&imported?'CSV · '+fmt(metric==='clicks'?imported.clicks:imported.impressions)+' '+(metric==='clicks'?'clicks':'impressions')+' in period':(total && total>answers.length?answers.length+' of '+total:answers.length)+(answers.length===1?' answer':' answers')+' · UTC'} · {covered.length} {covered.length===1?'date':'dates'}{points.length===90?' in latest 90 days':''}</Text>
             <Button label={organic?'Explore queries':'Inspect answers'} size="sm" variant="ghost" icon={<Icon icon={ArrowUpRight} size="sm"/>} onClick={investigate}/>
