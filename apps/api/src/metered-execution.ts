@@ -2,14 +2,12 @@ import crypto from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import type { DurableJobQueue } from '@signal/jobs';
 
-/**
- * Shared atomic budget reservation, idempotency, execution, and settlement wrapper.
- * Ensures EVERY paid external operation (DataForSEO keywords/SERP/domain/backlinks,
- * Lighthouse/PSI, AI visibility probes, scheduled rank checks, paid agent tools)
- * flows through DurableJobQueue's atomic Postgres budget guard so concurrent bursts
- * never overspend, duplicate rapid clicks deduplicate cleanly, and provider failures
- * release reserved budget back to zero.
- */
+/** A paid request may have succeeded outside this process despite a timeout. */
+export class BillingReviewRequired extends Error {
+  constructor(readonly jobId: string) {
+    super('Check the provider invoice in Automation before retrying this operation.');
+  }
+}
 
 export interface MeteredRunInput<T> {
   queue: DurableJobQueue;
@@ -22,7 +20,7 @@ export interface MeteredRunInput<T> {
   /** Upper-bound cost in cents reserved atomically before any external HTTP call */
   estimatedCostCents: number;
   /** Execute the external operation and return result + actual measured costCents */
-  execute: () => Promise<{ data: T; actualCostCents: number }>;
+  execute: (beforeDispatch: () => Promise<void>) => Promise<{ data: T; actualCostCents: number }>;
 }
 
 export interface MeteredRunResult<T> {
@@ -73,6 +71,7 @@ export async function runMeteredOperation<T>(input: MeteredRunInput<T>): Promise
         actualCostCents: job.actualCostCents,
       };
     }
+    if (job.result?.billingPending && job.status === 'failed') throw new BillingReviewRequired(job.id);
     if (job.status === 'failed' || job.status === 'cancelled') {
       throw new Error(job.errorMessage || `Previous metered operation (${job.id}) failed`);
     }
@@ -84,25 +83,34 @@ export async function runMeteredOperation<T>(input: MeteredRunInput<T>): Promise
     throw new Error(`DUPLICATE_IN_FLIGHT: Operation ${job.id} was claimed by another worker`);
   }
 
+  // A domain investigation issues parallel HTTP calls covered by one reservation.
+  let dispatch: Promise<boolean> | undefined;
+  async function beforeDispatch() {
+    dispatch ??= input.queue.beginCharge(claimed!);
+    if (!await dispatch) throw new Error('The payment reservation expired.');
+  }
   try {
-    const { data, actualCostCents } = await input.execute();
-    const safeCost = Math.max(0, Number.isFinite(actualCostCents) ? actualCostCents : 0);
-    await input.queue.complete(
+    const { data, actualCostCents } = await input.execute(beforeDispatch);
+    if (!Number.isFinite(actualCostCents) || actualCostCents < 0 || actualCostCents > claimed.reservedCents) {
+      throw new Error('The charge is outside the reserved range.');
+    }
+    const settled = await input.queue.complete(
       job.id,
       typeof data === 'object' && data !== null ? (data as Record<string, unknown>) : { value: data },
-      safeCost,
+      actualCostCents,
       workerId,
     );
+    if (settled?.status !== 'completed') throw new Error('Could not settle the charge.');
     return {
       jobId: job.id,
       deduplicated: false,
       data,
-      actualCostCents: safeCost,
+      actualCostCents,
     };
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Metered operation failed';
-    // Always settle failure and release reserved budget immediately
-    await input.queue.fail(job.id, message, { retryable: false, workerId }).catch(() => undefined);
+    const failed = await input.queue.fail(job.id, message, { retryable: false, workerId }).catch(() => undefined);
+    if (failed?.result?.billingPending) throw new BillingReviewRequired(job.id);
     throw err;
   }
 }

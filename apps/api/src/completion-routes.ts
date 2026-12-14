@@ -79,7 +79,7 @@ import { waitForCrawlSlot } from './crawl-slot.js';
 import { legacyCrawlDiff } from './website-investigation.js';
 import { httpError, requirePermission } from './auth.js';
 import { persistAudit, resolveProviderKeys } from './job-runtime.js';
-import { runMeteredOperation } from './metered-execution.js';
+import { BillingReviewRequired, runMeteredOperation } from './metered-execution.js';
 import { testProviderConnection } from './integration-tester.js';
 import {
   executeWorkforceOrchestration,
@@ -127,6 +127,10 @@ const METERED_COSTS = {
 } as const;
 
 function mapMeteredError(err: unknown): { code: number; body: Record<string, unknown> } | null {
+  if (err instanceof BillingReviewRequired) {
+    return { code: 502, body: { code: 'BILLING_REVIEW', jobId: err.jobId, error: err.message } };
+  }
+  if (err instanceof RangeError) return { code: 400, body: { error: 'Check the market and remove paid search operators from your query.' } };
   if (err instanceof BudgetExceededError) {
     return { code: 402, body: { code: 'BUDGET_EXCEEDED', error: err.message } };
   }
@@ -284,8 +288,8 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
         idempotencyKey: body.idempotencyKey,
         payload: { seed, limit, market: project.market },
         estimatedCostCents: METERED_COSTS.research_keywords,
-        execute: async () => {
-          const client = new DataForSeoClient(keys.dataforseo, { fetchImpl });
+        execute: async (beforeDispatch) => {
+          const client = new DataForSeoClient(keys.dataforseo, { fetchImpl, beforeDispatch });
           const res = await client.exploreKeywords({
             seeds: [seed],
             market: project.market,
@@ -355,8 +359,8 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
         idempotencyKey: body.idempotencyKey,
         payload: { term, engine, market: project.market },
         estimatedCostCents: METERED_COSTS.research_serp,
-        execute: async () => {
-          const client = new DataForSeoClient(keys.dataforseo, { fetchImpl });
+        execute: async (beforeDispatch) => {
+          const client = new DataForSeoClient(keys.dataforseo, { fetchImpl, beforeDispatch });
           const serp = await client.analyzeSerp({
             term,
             market: project.market,
@@ -408,8 +412,8 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
         idempotencyKey: body?.idempotencyKey,
         payload: { domain: targetDomain, market: project.market },
         estimatedCostCents: METERED_COSTS.research_domain,
-        execute: async () => {
-          const client = new DataForSeoClient(keys.dataforseo, { fetchImpl });
+        execute: async (beforeDispatch) => {
+          const client = new DataForSeoClient(keys.dataforseo, { fetchImpl, beforeDispatch });
           const result = await client.exploreDomain({
             domain: targetDomain,
             market: project.market,
@@ -457,8 +461,8 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
         idempotencyKey: body?.idempotencyKey,
         payload: { domain: targetDomain, limit },
         estimatedCostCents: METERED_COSTS.research_backlinks,
-        execute: async () => {
-          const client = new DataForSeoClient(keys.dataforseo, { fetchImpl });
+        execute: async (beforeDispatch) => {
+          const client = new DataForSeoClient(keys.dataforseo, { fetchImpl, beforeDispatch });
           const res = await client.fetchBacklinks({ domain: targetDomain, limit });
           for (const b of res.backlinks) {
             await db.insert(backlinks).values({

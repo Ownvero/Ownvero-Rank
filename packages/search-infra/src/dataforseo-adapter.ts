@@ -1,4 +1,4 @@
-import { normalizeHostname } from '@signal/contracts';
+import { assertStandardSerpQuery, dataForSeoLocation, normalizeHostname, reportedUsdCents } from '@signal/contracts';
 import { classifyKeywordIntent, type SearchIntent } from './seo-adapters.js';
 
 /**
@@ -106,22 +106,6 @@ export interface ContentGapItem {
   competitorRanks: Array<{ domain: string; rank: number }>;
 }
 
-const LOCATION_CODES: Record<string, number> = {
-  UK: 2826,
-  GB: 2826,
-  US: 2840,
-  CA: 2124,
-  AU: 2036,
-  DE: 2276,
-  FR: 2250,
-  IE: 2372,
-  NL: 2528,
-};
-
-function locationCodeFor(market: string): number {
-  return LOCATION_CODES[market.trim().toUpperCase()] ?? 2826;
-}
-
 function languageCodeFor(language: string): string {
   return (language.split('-')[0] || 'en').toLowerCase();
 }
@@ -146,10 +130,11 @@ export class DataForSeoClient {
   private readonly authHeader: string;
   private readonly baseUrl: string;
   private readonly fetchFn: FetchLike;
+  private readonly beforeDispatch?: () => Promise<void>;
 
   constructor(
     rawKey: string | undefined,
-    opts?: { baseUrl?: string; fetchImpl?: FetchLike },
+    opts?: { baseUrl?: string; fetchImpl?: FetchLike; beforeDispatch?: () => Promise<void> },
   ) {
     if (!rawKey?.trim()) {
       throw new SearchProviderUnavailableError(
@@ -159,12 +144,15 @@ export class DataForSeoClient {
     }
     this.authHeader = buildAuthHeader(rawKey);
     this.baseUrl = opts?.baseUrl ?? 'https://api.dataforseo.com';
+    if (this.baseUrl !== 'https://api.dataforseo.com') throw new Error('Unsupported DataForSEO credential destination.');
     this.fetchFn = opts?.fetchImpl ?? fetch;
+    this.beforeDispatch = opts?.beforeDispatch;
   }
 
-  private async post<T>(path: string, body: unknown[]): Promise<{ tasks: T[]; costUsd: number }> {
+  private async post<T>(path: string, body: unknown[]): Promise<{ tasks: T[]; costCents: number }> {
+    await this.beforeDispatch?.();
     const resp = await this.fetchFn(`${this.baseUrl}${path}`, {
-      method: 'POST',
+      method: 'POST', redirect: 'error',
       signal: AbortSignal.timeout(30_000),
       headers: {
         Authorization: this.authHeader,
@@ -181,10 +169,12 @@ export class DataForSeoClient {
       cost?: number;
       tasks?: T[];
     };
-    if (json.status_code && json.status_code >= 40000) {
-      throw new Error(`DataForSEO error ${json.status_code}: ${json.status_message ?? 'Unknown error'}`);
-    }
-    return { tasks: json.tasks ?? [], costUsd: Number(json.cost ?? 0) };
+    if (json.status_code !== 20000 || !Array.isArray(json.tasks) || json.tasks.length !== body.length
+      || json.tasks.some(task => {
+        const entry = task as { status_code?: number; result?: unknown[] };
+        return (entry.status_code != null && entry.status_code !== 20000) || !Array.isArray(entry.result);
+      })) throw new Error('DataForSEO task incomplete or unsuccessful.');
+    return { tasks: json.tasks, costCents: reportedUsdCents(json.cost) };
   }
 
   async exploreKeywords(params: {
@@ -194,12 +184,12 @@ export class DataForSeoClient {
     brandAliases?: string[];
     limit?: number;
   }): Promise<{ keywords: KeywordMetricRecord[]; costCents: number }> {
-    const loc = locationCodeFor(params.market);
+    const loc = dataForSeoLocation(params.market);
     const lang = languageCodeFor(params.language);
     const uniqueSeeds = Array.from(new Set(params.seeds.map((s) => s.trim()).filter(Boolean))).slice(0, 5);
     if (uniqueSeeds.length === 0) return { keywords: [], costCents: 0 };
     const perSeedLimit = Math.min(100, Math.max(5, Math.ceil((params.limit ?? 30) / uniqueSeeds.length)));
-    const { tasks, costUsd } = await this.post<{
+    const { tasks, costCents } = await this.post<{
       result?: Array<{
         items?: Array<{
           keyword?: string;
@@ -265,7 +255,7 @@ export class DataForSeoClient {
         };
       });
 
-    return { keywords, costCents: Math.round(costUsd * 10000) / 100 };
+    return { keywords, costCents };
   }
 
   async analyzeSerp(params: {
@@ -275,14 +265,15 @@ export class DataForSeoClient {
     brandDomains?: readonly string[];
     engine?: 'google' | 'bing';
   }): Promise<SerpAnalysisResult> {
-    const loc = locationCodeFor(params.market);
+    assertStandardSerpQuery(params.term);
+    const loc = dataForSeoLocation(params.market);
     const lang = languageCodeFor(params.language);
     const endpoint =
       params.engine === 'bing'
         ? '/v3/serp/bing/organic/live/advanced'
         : '/v3/serp/google/organic/live/advanced';
 
-    const { tasks, costUsd } = await this.post<{
+    const { tasks, costCents } = await this.post<{
       result?: Array<{
         item_types?: string[];
         items?: Array<{
@@ -363,7 +354,7 @@ export class DataForSeoClient {
       organicResults,
       brandRank: matchedBrand?.rank ?? null,
       brandUrl: matchedBrand?.url ?? null,
-      costCents: Math.round(costUsd * 10000) / 100,
+      costCents,
       dataOrigin: 'live_observed',
     };
   }
@@ -374,7 +365,7 @@ export class DataForSeoClient {
     language: string;
   }): Promise<DomainExplorerResult> {
     const cleanDomain = normalizeHostname(params.domain);
-    const loc = locationCodeFor(params.market);
+    const loc = dataForSeoLocation(params.market);
     const lang = languageCodeFor(params.language);
 
     const [rankedRes, compRes] = await Promise.all([
@@ -437,7 +428,7 @@ export class DataForSeoClient {
             : null,
       }));
 
-    const totalCostUsd = rankedRes.costUsd + compRes.costUsd;
+    const costCents = Math.round((rankedRes.costCents + compRes.costCents) * 1e6) / 1e6;
 
     return {
       domain: cleanDomain,
@@ -450,7 +441,7 @@ export class DataForSeoClient {
       domainRank: null,
       topKeywords,
       competitors,
-      costCents: Math.round(totalCostUsd * 10000) / 100,
+      costCents,
       dataOrigin: 'live_observed',
     };
   }
@@ -460,7 +451,7 @@ export class DataForSeoClient {
     costCents: number;
   }> {
     const cleanDomain = normalizeHostname(params.domain);
-    const { tasks, costUsd } = await this.post<{
+    const { tasks, costCents } = await this.post<{
       result?: Array<{
         items?: Array<{
           domain_from?: string;
@@ -490,7 +481,7 @@ export class DataForSeoClient {
         dataOrigin: 'live_observed',
       }));
 
-    return { backlinks, costCents: Math.round(costUsd * 10000) / 100 };
+    return { backlinks, costCents };
   }
 }
 

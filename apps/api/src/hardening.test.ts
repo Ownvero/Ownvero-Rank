@@ -136,7 +136,7 @@ describe('@signal/api spending, security hardening, real workforce & commercial 
     await dbHandle.close();
   });
 
-  it('enforces atomic budget reservation, idempotency deduplication, and failure reservation release on paid DataForSEO routes', async () => {
+  it('enforces atomic budget reservation, idempotency deduplication, and failure reconciliation on paid DataForSEO routes', async () => {
     // Create a tightly budgeted project: 25 cents total -> allows at most 2 keyword calls (10c reserved each)
     const projRes = await app.inject({
       method: 'POST',
@@ -147,7 +147,7 @@ describe('@signal/api spending, security hardening, real workforce & commercial 
     expect(projRes.statusCode).toBe(201);
     const budgetProjId = projRes.json().project.id;
 
-    // 1. Provider failure releases reserved budget cleanly back to 0
+    // 1. An ambiguous HTTP failure must be checked against the supplier invoice.
     mockFetchMode = 'provider_error';
     const failed = await app.inject({
       method: 'POST',
@@ -155,10 +155,17 @@ describe('@signal/api spending, security hardening, real workforce & commercial 
       headers: owner(),
       payload: { seed: 'failing seed', idempotencyKey: 'fail-key-1' },
     });
-    expect(failed.statusCode).toBe(500);
+    expect(failed.statusCode).toBe(502);
+    expect(failed.json().code).toBe('BILLING_REVIEW');
     const [afterFail] = await dbHandle.db.select().from(projects).where(eq(projects.id, budgetProjId));
-    expect(afterFail!.monthlyReservedCents).toBe(0);
+    expect(afterFail!.monthlyReservedCents).toBe(10);
     expect(afterFail!.monthlySpendCents).toBe(0);
+    const reconcile = (cookie: string) => app.inject({
+      method: 'POST', url: `/api/projects/${budgetProjId}/billing/reviews/${failed.json().jobId}`,
+      headers: owner({ cookie }), payload: { actualCostCents: 0, reference: 'fixture-invoice-confirmed-zero' },
+    });
+    expect((await reconcile(analystCookie)).statusCode).toBe(403);
+    expect((await reconcile(ownerCookie)).statusCode).toBe(200);
 
     // 2. Deduplication via identical idempotencyKey executes upstream once
     mockFetchMode = 'ok';
