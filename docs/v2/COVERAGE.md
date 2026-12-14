@@ -1,5 +1,7 @@
 # SIGNAL V2 requirement coverage
 
+Read the [14 December register](COMPLETION.md) first for changed capabilities and remaining requirements. The rows below preserve the earlier baseline.
+
 Use this alongside the [integration ledger](LEDGER.md) for run results, screenshots, commits and release gates. The [architecture notes](ARCHITECTURE.md) describe deployment and migration decisions. The [competitor matrix](COMPETITORS.md) records external evidence and proposed acceptance tests. The [provider review](PROVIDERS.md) and [performance report](PERFORMANCE.md) bound the claims below.
 
 Status applies to the **specific scope** in each row. LIVE VERIFIED means an actual local runtime or database check in the cited evidence. CONTRACT VERIFIED means a local test of behaviour, including HTTP fixtures. SIMULATED means a synthetic input or proxy outcome. PARTIAL means narrower functionality or incomplete verification. MISSING means no implemented workflow identified. BLOCKED means the named prerequisite is unavailable. No row certifies a paid account, production traffic, commercial clearance or release readiness.

@@ -1,5 +1,7 @@
 # SIGNAL V2 local performance evidence
 
+See the [14 December scale and concurrency results](PERFORMANCE-COMPLETION.md) for the updated branch and shared-host limitations.
+
 12 December 2026 · [Raw samples and database settings](evidence/inventory.json) · [Reproduction script](../../scripts/benchmark-inventories.ts)
 
 **The p95 for a single keyword's history fell from 223.80 ms to 2.55 ms** across two fresh local databases containing a million snapshots each. Migration 0007 added an index aligned with the detail query. There is a write and storage trade-off. History loading took 26.54 seconds in the second run, compared with 14.57 seconds on 0006. Both runs shared the machine with other development work, so this comparison cannot isolate the index's contribution to load time.

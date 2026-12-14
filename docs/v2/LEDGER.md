@@ -1,5 +1,7 @@
 # SIGNAL V2 • integration ledger
 
+The [completion register](COMPLETION.md) records the next run against the pinned workbench, including the current branch, checks and release decision.
+
 This is a draft for review. The dated V1 release reports describe a different build. Commercial sign-off remains outstanding in the upstream [licensing review](https://github.com/Ownvero/Seo-Signal/blob/c8752c8/COMMERCIAL-LICENCE-AUDIT.md).
 
 ## Baseline • 12 December 2026

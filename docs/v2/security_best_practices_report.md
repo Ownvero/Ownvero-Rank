@@ -1,5 +1,7 @@
 # SIGNAL V2 security review
 
+Read the [14 December security follow-up](SECURITY-COMPLETION.md) for remediations, evidence and unresolved controls.
+
 12 December 2026 · Source review through `7e4b2e0` with follow-up on `5bf5a92` · [Verification ledger](LEDGER.md)
 
 ## Executive summary

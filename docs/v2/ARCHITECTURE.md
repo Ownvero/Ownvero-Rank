@@ -1,5 +1,7 @@
 # SIGNAL V2 architecture and operator guide
 
+For the 14 December build through migration 0014, start with [installation and recovery](INTERNAL-TESTING.md). Use PostgreSQL 16. The instructions below describe the earlier 0009 checkout.
+
 12 December 2026 · Integration branch · [Feature and verification ledger](LEDGER.md) · [Measured performance](PERFORMANCE.md) · [Provider contracts](PROVIDERS.md)
 
 Use this guide for a fresh installation or an upgrade from PostgreSQL schema 0005. The four additive migrations through 0009 add indexes, a daily search table and an exact URL key function. **Plan a write pause for existing installations.** A Vercel build with database credentials can apply migrations before the new application is ready. Run the rehearsal and backup steps before allowing that build.
