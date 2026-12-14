@@ -1,4 +1,7 @@
 import crypto from 'node:crypto';
+import { vaultKey } from './credential-scope.js';
+import { publicationDestination } from '@signal/content-execution';
+import { checkCrawlHost } from './crawl-worker.js';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
@@ -809,8 +812,8 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
 
   function crawlRequest(body: Record<string, unknown>) {
     const { maxPages = 12, requestDelayMs = 250 } = body;
-    if (typeof maxPages !== 'number' || !Number.isInteger(maxPages) || maxPages < 1 || maxPages > 25) {
-      throw httpError(400, 'Page limit must be a whole number from 1 to 25.');
+    if (typeof maxPages !== 'number' || !Number.isInteger(maxPages) || maxPages < 1 || maxPages > 100_000) {
+      throw httpError(400, 'Page limit must be a whole number from 1 to 100,000.');
     }
     if (typeof requestDelayMs !== 'number' || !Number.isInteger(requestDelayMs) || requestDelayMs < 100 || requestDelayMs > 2000) {
       throw httpError(400, 'Request spacing must be 100 to 2,000 milliseconds.');
@@ -839,6 +842,11 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
     if (!project) return reply.code(404).send({ error: 'Project not found' });
     const body = (req.body ?? {}) as Record<string, unknown>;
     const payload = crawlRequest({ ...body, seedUrl: body.seedUrl ?? `https://${project.primaryDomain}/` });
+    try {
+      checkCrawlHost(payload.seedUrl, payload.maxPages, project);
+    } catch (err) {
+      throw httpError(400, err instanceof Error ? err.message : 'Invalid crawl host.');
+    }
     const key = body.idempotencyKey ?? new Date().toISOString().slice(0, 16);
     if (typeof key !== 'string' || !key.trim() || key.length > 128) throw httpError(400, 'Invalid idempotency key.');
     const digest = crypto.createHash('sha256').update(JSON.stringify([projectId, payload, key])).digest('hex');
@@ -908,13 +916,15 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
   app.post('/api/projects/:projectId/schedules', async (req, reply) => {
     requirePermission(req, 'research:run');
     const { projectId } = req.params as { projectId: string };
-    if (!(await getScopedProject(req.tenantCtx.tenantId, projectId))) return reply.code(404).send({ error: 'Project not found' });
+    const project = await getScopedProject(req.tenantCtx.tenantId, projectId);
+    if (!project) return reply.code(404).send({ error: 'Project not found' });
     const body = (req.body ?? {}) as { type?: string; payload?: Record<string, unknown>; intervalMinutes?: number; preview?: boolean };
     const build = Object.hasOwn(SCHEDULE_TYPES, String(body.type)) ? SCHEDULE_TYPES[String(body.type)] : undefined;
     if (!build) return reply.code(400).send({ error: `type must be one of ${Object.keys(SCHEDULE_TYPES).join(', ')}` });
     let spec;
     try {
       spec = build(body.payload ?? {});
+      if (body.type === 'site_crawl') checkCrawlHost(String(spec.payload.seedUrl), Number(spec.payload.maxPages), project);
     } catch (err) {
       return reply.code(400).send({ error: err instanceof Error ? err.message : 'Invalid payload' });
     }

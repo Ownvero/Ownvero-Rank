@@ -387,20 +387,24 @@ export class CrawlPolicyError extends Error {
   readonly statusCode = 422;
 }
 
-class CrawlRateLimitError extends CrawlPolicyError {}
+export class CrawlRateLimitError extends CrawlPolicyError {}
 
-export async function runMultiPageSiteCrawl(params: {
+export interface CrawlOptions {
   seedUrl: string;
   maxPages?: number;
   previousHashes?: ReadonlyMap<string, string>;
   fetchOptions?: SafeFetchOptions;
   requestDelayMs?: number;
+  /** Shared host clock, invoked for every request including redirects. */
+  pace?: (hostname: string, delayMs: number, signal: AbortSignal) => Promise<void>;
   resume?: CrawlCheckpoint;
   onCheckpoint?: (checkpoint: CrawlCheckpoint) => Promise<void>;
   /** Test seam to supply fixture responses without real network I/O. */
   fetchPage?: (url: string) => Promise<SafeFetchResult>;
-}): Promise<MultiPageCrawlResult> {
-  const maxPages = Number.isInteger(params.maxPages) ? Math.max(1, Math.min(50, params.maxPages!)) : 15;
+}
+
+/** Shared policy boundary for the in-process inspection and durable worker. */
+export async function openCrawlSession(params: CrawlOptions) {
   const seed = new URL(assertSafeOutboundUrl(params.seedUrl));
   seed.hash = '';
   const { origin } = seed;
@@ -421,6 +425,7 @@ export async function runMultiPageSiteCrawl(params: {
     const wait = nextRequestAt - Date.now();
     if (wait > 0) await sleep(wait, undefined, { signal });
     signal.throwIfAborted();
+    if (delay) await params.pace?.(url.hostname, delay, signal);
     await options?.beforeRequest?.(url);
     nextRequestAt = Date.now() + delay;
   }
@@ -457,6 +462,32 @@ export async function runMultiPageSiteCrawl(params: {
   const robots = rules.summary;
   assertInScope(seed);
 
+  function auditResponse(nextUrl: string, res: SafeFetchResult): MultiPageCrawlPage {
+    const html = res.status >= 200 && res.status < 300;
+    const baseAudit = auditHtmlDocument({
+      url: nextUrl,
+      finalUrl: res.finalUrl,
+      statusCode: res.status,
+      html: res.body,
+      responseTimeMs: res.elapsedMs,
+      redirectHops: res.redirectHops,
+      dataOrigin: 'live_observed',
+    });
+    const extraDefects = html ? auditExtendedHtmlRules(nextUrl, res.body) : [];
+    const internalLinks = html ? extractSameHostLinks(res.finalUrl, res.body) : [];
+    const skippedUnchanged = params.previousHashes?.get(nextUrl) === baseAudit.contentHash;
+    const defects = [...baseAudit.defects, ...extraDefects];
+    const penalty = { critical: 22, high: 12, medium: 6, low: 3, info: 0 };
+    const readinessScore = Math.max(0, 100 - defects.reduce((s, d) => s + penalty[d.severity], 0));
+    return { ...baseAudit, defects, readinessScore, internalLinks, skippedUnchanged };
+  }
+
+  return { seed, origin, robots, signal, fetchResource, auditResponse };
+}
+
+export async function runMultiPageSiteCrawl(params: CrawlOptions): Promise<MultiPageCrawlResult> {
+  const maxPages = Number.isInteger(params.maxPages) ? Math.max(1, Math.min(50, params.maxPages!)) : 15;
+  const { seed, origin, robots, signal, fetchResource, auditResponse } = await openCrawlSession(params);
   const state: CrawlCheckpoint = params.resume ?? {
     version: 1, seedUrl: seed.href, maxPages, sitemapUrls: [], queue: [seed.href], cursor: 0,
     pages: [], blockedByPolicy: 0, skippedFetches: 0, redirectLoops: [],
@@ -533,23 +564,9 @@ export async function runMultiPageSiteCrawl(params: {
       state.cursor++;
       continue;
     }
-    const baseAudit = auditHtmlDocument({
-      url: nextUrl,
-      finalUrl: res.finalUrl,
-      statusCode: res.status,
-      html: res.body,
-      responseTimeMs: res.elapsedMs,
-      redirectHops: res.redirectHops,
-      dataOrigin: 'live_observed',
-    });
-    const extraDefects = html ? auditExtendedHtmlRules(nextUrl, res.body) : [];
-    const internalLinks = html ? extractSameHostLinks(res.finalUrl, res.body) : [];
-    const skippedUnchanged = params.previousHashes?.get(nextUrl) === baseAudit.contentHash;
-    for (const target of internalLinks) enqueue(target);
-    const defects = [...baseAudit.defects, ...extraDefects];
-    const penalty = { critical: 22, high: 12, medium: 6, low: 3, info: 0 };
-    const readinessScore = Math.max(0, 100 - defects.reduce((s, d) => s + penalty[d.severity], 0));
-    pages.push({ ...baseAudit, defects, readinessScore, internalLinks, skippedUnchanged });
+    const page = auditResponse(nextUrl, res);
+    for (const target of page.internalLinks) enqueue(target);
+    pages.push(page);
     state.cursor++;
     await params.onCheckpoint?.(state);
   }

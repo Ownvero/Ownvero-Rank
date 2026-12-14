@@ -1,4 +1,6 @@
 import crypto from 'node:crypto';
+import { checkCrawlHost, collectCrawl, continueCrawl, CrawlYield } from './crawl-worker.js';
+import { waitForCrawlSlot } from './crawl-slot.js';
 import { credentialScope } from './credential-scope.js';
 import {
   and,
@@ -194,8 +196,15 @@ export const JOB_HANDLERS: Record<string, Handler> = {
     const project = await loadProject(db, job);
     const { seedUrl, maxPages = 12, requestDelayMs = 250 } =
       job.payload as { seedUrl?: string; maxPages?: number; requestDelayMs?: number };
-    if (!Number.isInteger(maxPages) || maxPages < 1 || maxPages > 25) throw new PermanentJobError('Invalid crawl size');
+    if (!Number.isInteger(maxPages) || maxPages < 1 || maxPages > 100_000) throw new PermanentJobError('Invalid crawl size');
+    if (!Number.isInteger(requestDelayMs) || requestDelayMs < 100 || requestDelayMs > 2000) throw new PermanentJobError('Invalid crawl spacing');
     const target = seedUrl || `https://${project.primaryDomain}/`;
+    checkCrawlHost(target, maxPages, project);
+    // Drain pre-upgrade v1 checkpoints with their original representation.
+    // All newly claimed jobs use the indexed frontier, including small runs.
+    if ((job.result?.crawlCheckpoint as CrawlCheckpoint | undefined)?.version !== 1) {
+      return collectCrawl(db, job, target, maxPages, requestDelayMs, deadlineMs);
+    }
     const queue = new DurableJobQueue(db);
     const controller = new AbortController();
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(Math.max(1, Math.min(45_000, deadlineMs ?? 45_000)))]);
@@ -219,7 +228,15 @@ export const JOB_HANDLERS: Record<string, Handler> = {
     const crawl = await runMultiPageSiteCrawl({
       seedUrl: target,
       maxPages,
-      requestDelayMs: Math.max(100, requestDelayMs),
+      requestDelayMs,
+      pace: async (host, delay) => {
+        try {
+          await waitForCrawlSlot(db, host, delay, signal);
+        } catch (err) {
+          controller.abort(err);
+          throw err;
+        }
+      },
       fetchOptions: { beforeRequest: () => save(), signal },
       resume: job.result?.crawlCheckpoint as CrawlCheckpoint | undefined,
       onCheckpoint: save,
@@ -367,6 +384,7 @@ export async function runClaimedJob(db: SignalDb, queue: DurableJobQueue, master
     }
     return await queue.complete(job.id, result, actualCostCents, workerId);
   } catch (err) {
+    if (err instanceof CrawlYield && job.type === 'site_crawl') return continueCrawl(db, job);
     // Database driver errors may contain SQL parameters, including crawl state.
     // Only expose known, non-sensitive crawl errors in the tenant-visible queue.
     let message = err instanceof Error ? err.message : String(err);

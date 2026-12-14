@@ -63,13 +63,16 @@ import {
   buildWhiteLabelPdfReport,
   EXECUTABLE_WORKFORCE,
   publishViaConnector,
+  publicationDestination,
+  connectorDestination,
   rollbackViaConnector,
   type ConnectorKind,
   type PublishConnectorConfig,
   type SpecialistAgentId,
 } from '@signal/content-execution';
-import { credentialScope } from './credential-scope.js';
+import { credentialScope, vaultKey } from './credential-scope.js';
 import { registerResearchGrid } from './research-grid.js';
+import { waitForCrawlSlot } from './crawl-slot.js';
 import { legacyCrawlDiff } from './website-investigation.js';
 import { httpError, requirePermission } from './auth.js';
 import { persistAudit, resolveProviderKeys } from './job-runtime.js';
@@ -720,7 +723,10 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
     // Record the actual fetch window. The database insertion time can be
     // later than finishedAt, which would invalidate a historical comparison.
     const startedAt = new Date();
-    const crawl = await runMultiPageSiteCrawl({ seedUrl, maxPages, previousHashes });
+    const crawl = await runMultiPageSiteCrawl({
+      seedUrl, maxPages, previousHashes,
+      pace: (host, delay, signal) => waitForCrawlSlot(db, host, delay, signal),
+    });
 
     const [savedRun] = await db
       .insert(crawlRuns)

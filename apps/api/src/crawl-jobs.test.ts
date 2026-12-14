@@ -6,11 +6,13 @@ import {
   upsertMembership, type DatabaseHandle,
 } from '@signal/db';
 import { DurableJobQueue, type JobRow } from '@signal/jobs';
+import { waitForCrawlSlot } from './crawl-slot.js';
 import { buildApiServer } from './app.js';
 import { runClaimedJob } from './job-runtime.js';
 
 const site = vi.hoisted(() => ({
   paths: [] as string[],
+  links: 24,
   beforeReply: async (_path: string) => {},
 }));
 
@@ -18,23 +20,24 @@ const site = vi.hoisted(() => ({
 // request spacing are replaced to make the crash/retry boundary repeatable.
 vi.mock('@signal/search-infra', async (importOriginal) => {
   const real = await importOriginal<typeof import('@signal/search-infra')>();
+  const fixture = (params: Parameters<typeof real.runMultiPageSiteCrawl>[0]) => ({
+    ...params,
+    requestDelayMs: 0,
+    fetchPage: async (url: string) => {
+      const path = new URL(url).pathname;
+      site.paths.push(path);
+      await site.beforeReply(path);
+      const links = path === '/' ? Array.from({ length: site.links }, (_, i) => `<a href="/p${i + 1}">Guide ${i + 1}</a>`).join('') : '';
+      const body = path === '/robots.txt' ? 'User-agent: *\nDisallow: /private'
+        : path === '/sitemap.xml' ? '<urlset/>'
+        : `<html><head><title>Signal guide ${path}</title></head><body><main>${links}</main></body></html>`;
+      return { finalUrl: url, status: 200, headers: {}, body, truncated: false, redirectHops: 0, elapsedMs: 1 };
+    },
+  });
   return {
     ...real,
-    runMultiPageSiteCrawl: (params: Parameters<typeof real.runMultiPageSiteCrawl>[0]) =>
-      real.runMultiPageSiteCrawl({
-        ...params,
-        requestDelayMs: 0,
-        fetchPage: async (url) => {
-          const path = new URL(url).pathname;
-          site.paths.push(path);
-          await site.beforeReply(path);
-          const links = path === '/' ? Array.from({ length: 24 }, (_, i) => `<a href="/p${i + 1}">Guide ${i + 1}</a>`).join('') : '';
-          const body = path === '/robots.txt' ? 'User-agent: *\nDisallow: /private'
-            : path === '/sitemap.xml' ? '<urlset/>'
-            : `<html><head><title>Signal guide ${path}</title></head><body><main>${links}</main></body></html>`;
-          return { finalUrl: url, status: 200, headers: {}, body, truncated: false, redirectHops: 0, elapsedMs: 1 };
-        },
-      }),
+    runMultiPageSiteCrawl: (params: Parameters<typeof fixture>[0]) => real.runMultiPageSiteCrawl(fixture(params)),
+    openCrawlSession: (params: Parameters<typeof fixture>[0]) => real.openCrawlSession(fixture(params)),
   };
 });
 
@@ -81,14 +84,25 @@ describe('durable site crawl', () => {
   });
   beforeEach(() => {
     site.paths = [];
+    site.links = 24;
     site.beforeReply = async () => {};
+  });
+
+  it('serialises host slots across workers, shares aliases and honours cancellation while waiting', async () => {
+    const signal = AbortSignal.timeout(5000);
+    const first = performance.now();
+    const request = (host: string) => waitForCrawlSlot(handle.db, host, 125, signal);
+    await Promise.all([request('news.example'), request('NEWS.example.'), request('news.example')]);
+    expect(performance.now() - first).toBeGreaterThanOrEqual(240);
+    await expect(waitForCrawlSlot(handle.db, 'news.example', 125, AbortSignal.timeout(10))).rejects.toThrow();
+    await expect(request('docs.example')).resolves.toBeUndefined();
   });
 
   it('authorises jobs and schedules, validates scope and budgets, strips untrusted fields and deduplicates', async () => {
     expect((await enqueue({}, projectId, { ...headers(), cookie: viewerCookie })).statusCode).toBe(403);
     expect((await enqueue({}, projectId, { ...headers(), 'x-signal-tenant': 'other' })).statusCode).toBe(403);
     expect((await enqueue({}, 'unknown')).statusCode).toBe(404);
-    for (const bad of [{ seedUrl: 'http://localhost' }, { maxPages: 26 }, { requestDelayMs: 0 }, { maxPages: 1.1 }]) {
+    for (const bad of [{ seedUrl: 'http://localhost' }, { maxPages: 100001 }, { maxPages: 100, seedUrl: 'https://unrelated.example/' }, { requestDelayMs: 0 }, { maxPages: 1.1 }]) {
       expect((await enqueue(bad)).statusCode).toBe(400);
     }
     const payload = { idempotencyKey: 'dedup', seedUrl: 'https://harbourline.example/#top', headers: { cookie: 'ignore' }, result: { crawlCheckpoint: {} } };
@@ -103,6 +117,35 @@ describe('durable site crawl', () => {
     });
     expect(schedule.statusCode).toBe(201);
     expect(schedule.json().schedule.payload).toEqual(first.json().job.payload);
+  });
+
+  it('accepts each inventory budget and resumes a large crawl across normal worker turns without using retries', async () => {
+    for (const maxPages of [1000, 10000, 100000]) {
+      const request = await enqueue({ maxPages });
+      expect(request.statusCode).toBe(202);
+      expect((await cancel(request.json().job.id)).json().job.status).toBe('cancelled');
+    }
+    const before = (await results()).length;
+    site.links = 110;
+    const { job } = (await enqueue({ maxPages: 100 })).json();
+    const claim = (worker: string) => queue.claimById(job.id, worker);
+    const first = (await claim('start'))!;
+    const turn = await runClaimedJob(handle.db, queue, masterKey, first, 'start');
+    expect(turn?.status, turn?.errorMessage ?? undefined).toBe('queued');
+    expect(turn!.maxAttempts - turn!.attempts).toBe(first.maxAttempts);
+    expect(turn?.result?.progress).toMatchObject({ pagesCrawled: 64, maxPages: 100 });
+    expect(await results()).toHaveLength(before);
+    const next = (await claim('finish'))!;
+    const done = await runClaimedJob(handle.db, queue, masterKey, next, 'finish');
+    expect(done?.status, done?.errorMessage ?? undefined).toBe('completed');
+    expect(done?.result).toMatchObject({ pagesCrawled: 100 });
+    expect(await results()).toHaveLength(before + 1);
+    const run = (await results()).find(r => r.id === done!.result!.crawlRunId)!;
+    expect(run.groupedIssues.find(issue => issue.code === 'H1_MISSING')).toMatchObject({ affectedCount: 100 });
+    const pages = await handle.db.select({ url: pageAudits.url }).from(pageAudits).where(eq(pageAudits.crawlRunId, run.id));
+    expect(new Set(pages.map(p => p.url)).size).toBe(100);
+    expect(site.paths.filter(p => p === '/robots.txt')).toHaveLength(2);
+    expect(site.paths).toHaveLength(103);
   });
 
   it('stops after cancellation during a fetch, clears checkpoints and publishes no partial results', async () => {
