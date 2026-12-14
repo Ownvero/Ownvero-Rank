@@ -6,6 +6,7 @@ export type Audit = OverviewResponse['audits'][number] & {
 export type Run = Pick<CrawlRunRecord, 'id' | 'seedUrl' | 'maxPages' | 'pagesCrawled' | 'startedAt' | 'finishedAt' | 'dataOrigin'>;
 type Group = CrawlRunRecord['groupedIssues'][number] & { sampleEvidence?: string };
 export type Investigation = {
+  window?: { page: number; size: number; hasNext: boolean };
   history: Run[];
   candidates: Run[];
   current: (Run & Pick<CrawlRunRecord, 'avgReadinessScore' | 'robotsSummary' | 'pagesDiscovered' | 'orphanUrls'>

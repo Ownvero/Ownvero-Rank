@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import {
-  createTestDatabase, createUser, crawlRuns, eq, jobs, pageAudits, seedDemoWorkspace,
+  createTestDatabase, createUser, crawlRuns, eq, jobs, pageAudits, seedDemoWorkspace, sql,
   upsertMembership, type DatabaseHandle,
 } from '@signal/db';
 import { DurableJobQueue, type JobRow } from '@signal/jobs';
@@ -226,4 +226,60 @@ describe('durable site crawl', () => {
     expect(site.paths).toEqual(['/robots.txt', '/sitemap.xml', '/', '/p1', '/robots.txt']);
     expect(await results()).toHaveLength(count + 1);
   });
+
+  // This optional gate measures the final worker turn and evidence retrieval.
+  // Seed completed records in SQL to avoid simulating 100,000 real network requests.
+  if (process.env.SIGNAL_CRAWL_SCALE === '1' && process.env.SIGNAL_TEST_PG_ADMIN_URL) {
+    it.each([100, 1000, 10000, 100000])('publishes %i staged URL records and retrieves the last evidence window', async maxPages => {
+      const { job } = (await enqueue({ idempotencyKey: 'scale-' + maxPages, maxPages })).json();
+      const origin = 'https://harbourline.example/';
+      const start = performance.now();
+      await handle.db.execute(sql`
+        INSERT INTO crawl_frontier(job_id, kind, url, in_sitemap, state, audit)
+        SELECT ${job.id}, 'page', url, true, 'checked', jsonb_build_object(
+          'url', url, 'finalUrl', url, 'statusCode', CASE WHEN i=1 THEN 404 ELSE 200 END,
+          'contentHash', md5(url), 'responseTimeMs', 15, 'title', 'Synthetic fixture ' || i,
+          'wordCount', 20, 'readinessScore', 50, 'structuredDataTypes', '[]'::jsonb,
+          'defects', jsonb_build_array(jsonb_build_object('code', 'H1_MISSING', 'url', url,
+            'category', 'headings', 'severity', 'high', 'evidence', 'Missing H1', 'message', 'Missing heading',
+            'recommendation', 'Check the heading')),
+          'fetchedAt', now(), 'internalLinks', jsonb_build_array(${origin} || (i-1)::text),
+          'h1s', '[]'::jsonb, 'imagesWithoutAlt', 0
+        )
+        FROM (SELECT i, ${origin} || i::text AS url FROM generate_series(1, ${maxPages - 1}::integer) i) fixture
+      `);
+      await handle.db.execute(sql`
+        INSERT INTO crawl_frontier(job_id, kind, url) VALUES (${job.id}, 'page', ${origin + 'last'})
+      `);
+      await handle.db.update(jobs).set({ result: {
+        crawlCheckpoint: { version: 2, discovered: maxPages, maps: 1, pages: maxPages - 1, visited: maxPages },
+        progress: { pagesCrawled: maxPages - 1, maxPages },
+      } }).where(eq(jobs.id, job.id));
+      const staged = performance.now();
+      const claim = (await queue.claimById(job.id, 'scale'))!;
+      const done = await runClaimedJob(handle.db, queue, masterKey, claim, 'scale');
+      const saved = performance.now();
+      expect(done?.status, done?.errorMessage ?? undefined).toBe('completed');
+      expect(site.paths).toEqual(['/robots.txt', '/last']);
+      const runId = String(done!.result!.crawlRunId);
+      const details = await app.inject({
+        method: 'GET', headers: headers(),
+        url: `/api/projects/${projectId}/website/investigation?crawl=${runId}&page=${maxPages / 50}`,
+      });
+      const fetched = performance.now();
+      expect(details.statusCode).toBe(200);
+      const { current, window, audits } = details.json();
+      expect(current.pagesCrawled).toBe(maxPages);
+      expect(current.groupedIssues).toEqual(expect.arrayContaining([
+        expect.objectContaining({ code: 'H1_MISSING', affectedCount: maxPages }),
+        expect.objectContaining({ code: 'BROKEN_INTERNAL_TARGET', affectedCount: 1 }),
+      ]));
+      expect(window).toMatchObject({ hasNext: false, size: 50 });
+      expect(audits).toHaveLength(50);
+      expect((await handle.db.execute(sql`SELECT 1 FROM crawl_frontier WHERE job_id = ${job.id} LIMIT 1`)).rows).toHaveLength(0);
+      console.log(JSON.stringify({ workload: 'simulated staged audits and final worker turn', maxPages,
+        seedMs: Math.round(staged - start), commitMs: Math.round(saved - staged), lastWindowMs: Math.round(fetched - saved),
+        bytes: details.rawPayload.length, rssMiB: Math.round(process.memoryUsage().rss / 1048576) }));
+    }, 300_000);
+  }
 });

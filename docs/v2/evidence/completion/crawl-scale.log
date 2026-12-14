@@ -1,0 +1,26 @@
+
+ RUN  v3.2.7 /workspace/Seo-Signal
+
+stdout | apps/api/src/crawl-jobs.test.ts > durable site crawl > publishes 100 staged URL records and retrieves the last evidence window
+{"workload":"simulated staged audits and final worker turn","maxPages":100,"seedMs":132,"commitMs":1184,"lastWindowMs":254,"bytes":40117,"rssMiB":243}
+
+stdout | apps/api/src/crawl-jobs.test.ts > durable site crawl > publishes 1000 staged URL records and retrieves the last evidence window
+{"workload":"simulated staged audits and final worker turn","maxPages":1000,"seedMs":679,"commitMs":2100,"lastWindowMs":142,"bytes":40636,"rssMiB":244}
+
+stdout | apps/api/src/crawl-jobs.test.ts > durable site crawl > publishes 10000 staged URL records and retrieves the last evidence window
+{"workload":"simulated staged audits and final worker turn","maxPages":10000,"seedMs":3850,"commitMs":5818,"lastWindowMs":212,"bytes":41108,"rssMiB":244}
+
+stdout | apps/api/src/crawl-jobs.test.ts > durable site crawl > publishes 100000 staged URL records and retrieves the last evidence window
+{"workload":"simulated staged audits and final worker turn","maxPages":100000,"seedMs":29534,"commitMs":79612,"lastWindowMs":2724,"bytes":41582,"rssMiB":111}
+
+ ✓ apps/api/src/crawl-jobs.test.ts (10 tests | 6 skipped) 140915ms
+   ✓ durable site crawl > publishes 100 staged URL records and retrieves the last evidence window  2146ms
+   ✓ durable site crawl > publishes 1000 staged URL records and retrieves the last evidence window  3092ms
+   ✓ durable site crawl > publishes 10000 staged URL records and retrieves the last evidence window  10033ms
+   ✓ durable site crawl > publishes 100000 staged URL records and retrieves the last evidence window  112921ms
+
+ Test Files  1 passed (1)
+      Tests  4 passed | 6 skipped (10)
+   Start at  22:47:12
+   Duration  164.00s (transform 7.95s, setup 0ms, collect 21.12s, tests 140.92s, environment 1ms, prepare 459ms)
+

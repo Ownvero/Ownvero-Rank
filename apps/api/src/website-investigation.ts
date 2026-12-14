@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import {
-  and, crawlRuns, desc, eq, inArray, isNull, lte, pageAudits, projects, sql, type SignalDb,
+  and, asc, crawlRuns, desc, eq, inArray, isNull, lte, pageAudits, projects, sql, type SignalDb,
 } from '@signal/db';
 import { httpError, requirePermission } from './auth.js';
 
@@ -67,11 +67,13 @@ export function registerWebsiteInvestigation(app: FastifyInstance, db: SignalDb)
 
   // Fetch the exact run members. The overview's list is only a recent sample
   // and can contain unrelated manual audits, imports and other crawls.
-  app.get<{ Params: { projectId: string }; Querystring: { crawl?: string; baseline?: string } }>(
+  app.get<{ Params: { projectId: string }; Querystring: { crawl?: string; baseline?: string; page?: number; url?: string } }>(
     prefix + '/website/investigation', {
       schema: { querystring: { type: 'object', properties: {
         crawl: { type: 'string', minLength: 1, maxLength: 128 },
         baseline: { type: 'string', minLength: 1, maxLength: 128 },
+        page: { type: 'integer', minimum: 1, maximum: 4000 },
+        url: { type: 'string', maxLength: 256 },
       } } },
     }, async (req, reply) => {
       requirePermission(req, 'workspace:read');
@@ -108,11 +110,31 @@ export function registerWebsiteInvestigation(app: FastifyInstance, db: SignalDb)
       const [past] = prior ? await db.select(summary).from(crawlRuns)
         .where(earlierThan(prior.startedAt)).orderBy(...order).limit(1) : [];
       const ids = [current.id, ...(prior ? [prior.id] : []), ...(past ? [past.id] : [])];
+      const common = and(pages, eq(pageAudits.dataOrigin, current.dataOrigin));
+      const page = req.query.page ?? 1;
+      const filter = req.query.url?.trim();
+      let window;
+      let member;
+      if (current.maxPages > 50) {
+        // Page the union of current and baseline URLs *before* loading the three
+        // observations. A missing page in either run must remain visible and a
+        // page boundary must never turn a matching audit into a false absence.
+        const urls = await db.selectDistinct({ url: pageAudits.url }).from(pageAudits)
+          .where(and(common, inArray(pageAudits.crawlRunId, ids.slice(0, 2)),
+            filter ? sql`strpos(lower(${pageAudits.url}), lower(${filter})) > 0` : undefined))
+          .orderBy(asc(pageAudits.url)).offset(50 * (page - 1)).limit(51);
+        const selected = urls.slice(0, 50).map(item => item.url);
+        window = { page, size: selected.length, hasNext: urls.length > 50 };
+        member = selected.length ? and(
+          inArray(sql`signal_page_key(${pageAudits.url})`, selected.map(url => sql`signal_page_key(${url})`)),
+          inArray(pageAudits.url, selected),
+        ) : sql`false`;
+      }
       const audits = await db.select(auditFields).from(pageAudits).where(and(
-        pages, eq(pageAudits.dataOrigin, current.dataOrigin), inArray(pageAudits.crawlRunId, ids),
+        common, inArray(pageAudits.crawlRunId, ids), member,
       )).orderBy(desc(pageAudits.fetchedAt), desc(pageAudits.id)).limit(151);
-      if (audits.length > 150) throw httpError(422, 'The selected crawls exceed the comparison limit.');
-      return { history, current, candidates, prior: prior ? { ...prior, ...priorGroups } : null, past: past ?? null, audits };
+      if (audits.length > 150) throw httpError(422, 'The selected crawl has duplicate URL records.');
+      return { history, current, candidates, prior: prior ? { ...prior, ...priorGroups } : null, past: past ?? null, audits, window };
     },
   );
 

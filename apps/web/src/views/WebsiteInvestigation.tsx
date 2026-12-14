@@ -112,12 +112,16 @@ export function WebsiteInvestigation({ data, onAudit }: Props) {
   const f = route.filters;
   const compact = useMedia('(max-width: 55rem)');
   const params = new URLSearchParams();
-  for (const key of ['crawl', 'baseline']) if (typeof f[key] === 'string' && f[key]) params.set(key, f[key]);
+  const focus = typeof f.focus === 'string' ? f.focus.slice(0, 256) : '';
+  const [url, setUrl] = useState(focus);
+  useEffect(() => setUrl(focus), [focus]);
+  if (focus) params.set('url', focus);
+  for (const key of ['crawl', 'baseline', 'page']) if (typeof f[key] === 'string' && f[key]) params.set(key, f[key]);
   const { value, error, retry } = useEvidence<Investigation>(
     '/api/projects/' + encodeURIComponent(data.project.id) + '/website/investigation?' + params, data.audits);
   if (error) return <Banner status="error" title="Could not load crawl history" description={error}
     endContent={<Button size="sm" label={params.size ? 'Return to latest' : 'Retry'}
-      onClick={() => params.size ? filter({ crawl: '', baseline: '', issue: '', change: '' }, true) : retry()} />} />;
+      onClick={() => params.size ? filter({ crawl: '', baseline: '', issue: '', change: '', page: '', focus: '' }, true) : retry()} />} />;
   if (!value) return <Text size="sm" color="secondary">Loading technical findings…</Text>;
   const { current, prior, past, history, candidates } = value;
   const recent = (data.audits as Audit[]).filter(a => !a.crawlRunId);
@@ -125,7 +129,15 @@ export function WebsiteInvestigation({ data, onAudit }: Props) {
   const members = (run?: Run | null) => run ? value.audits.filter(a => a.crawlRunId === run.id) : [];
   const pages = current ? members(current) : [...uniquePages(recent.filter(a => a.dataOrigin === origin)).values()];
   const previous = members(prior);
-  const comparison = compareFindings(pages, previous, members(past), current?.groupedIssues, prior?.groupedIssues);
+  const view = value.window;
+  const urls = new Set([...pages, ...previous].map(a => a.url));
+  const groups = (items: NonNullable<Investigation['current']>['groupedIssues'] = []) => !view ? items :
+    items.map(item => ({ ...item, affectedUrls: item.affectedUrls.filter(target =>
+      urls.has(target) || (view.page === 1 && !focus && ['REDIRECT_LOOP', 'ROBOTS_BLOCKS_AI_SEARCH_BOTS'].includes(item.code))) }));
+  const comparison = compareFindings(pages, previous, members(past), groups(current?.groupedIssues), groups(prior?.groupedIssues));
+  const totals = view && current ? current.groupedIssues : undefined;
+  const move = (page: number) => filter({ page: String(page), issue: '', crawl: current?.id }, true);
+  const search = (term: string) => filter({ focus: term.trim(), page: '', issue: '', crawl: current?.id }, true);
   const rows = comparison.rows;
   const active = rows.filter(row => !['resolved', 'unverified'].includes(row.change));
   const q = typeof f.q === 'string' ? f.q : '';
@@ -177,21 +189,35 @@ export function WebsiteInvestigation({ data, onAudit }: Props) {
     {current && <Stack gap={2}>
       <Grid gap={3} columns={{ minWidth: 230, max: 2 }}>
         <Selector label="Crawl" size="sm" value={current.id} options={history.map(runOption)}
-          onChange={crawl => { if (crawl) filter({ ...clear, crawl, baseline: '' }, true); }} />
+          onChange={crawl => { if (crawl) filter({ ...clear, crawl, baseline: '', page: '', focus: '' }, true); }} />
         {prior && <Selector label="Compare with" size="sm" value={prior.id} options={candidates.map(runOption)}
-          onChange={baseline => { if (baseline) filter({ ...clear, crawl: current.id, baseline }, true); }} />}
+          onChange={baseline => { if (baseline) filter({ ...clear, crawl: current.id, baseline, page: '' }, true); }} />}
       </Grid>
       <Text size="sm" color="secondary" wordBreak="break-all">{current.seedUrl} · {current.maxPages} page limit</Text>
       {!prior && <Text size="sm" color="secondary">Repeat with the same seed, source and page limit to compare completed crawls.</Text>}
     </Stack>}
     {!current && <Text size="sm" color="secondary">No completed site crawl yet. Showing the latest check per URL from recent single-page audits with the same source.</Text>}
     <Grid gap={3} columns={{ minWidth: 134, max: 4 }}>
-      <Metric title="Pages checked" value={pages.length} note={current ? current.pagesDiscovered + ' discovered' : 'Recent sample'} />
+      <Metric title="Pages checked" value={current?.pagesCrawled ?? pages.length} note={current ? current.pagesDiscovered + ' discovered' : 'Recent sample'} />
       <Metric title="Readiness" value={score == null ? '—' : Math.round(score) + '/100'} note="Mean across pages" />
-      <Metric title="Open findings" value={active.length} note={groupFindings(active).length + ' distinct rules'} />
-      <Metric title="High priority" value={active.filter(row => ['critical', 'high'].includes(row.finding.severity)).length}
-        note="Critical or high severity" />
+      <Metric title="Open findings" value={totals?.reduce((sum, group) => sum + group.affectedCount, 0) ?? active.length}
+        note={(totals?.length ?? groupFindings(active).length) + ' distinct rules'} />
+      <Metric title="High priority" value={totals
+        ? totals.filter(group => ['critical', 'high'].includes(group.severity)).reduce((sum, group) => sum + group.affectedCount, 0)
+        : active.filter(row => ['critical', 'high'].includes(row.finding.severity)).length} note="Critical or high severity" />
     </Grid>
+    {view && selected !== 'policy' && <Stack gap={2}>
+      <Stack direction="horizontal" align="center" wrap="wrap" gap={2}>
+        <TextInput size="sm" type="search" label="Find a crawl URL" isLabelHidden placeholder="URL contains…" value={url}
+          onChange={term => setUrl(term.slice(0, 256))} onEnter={() => search(url)} />
+        <Button size="sm" label="Find URL" onClick={() => search(url)} />
+        {focus && <Button size="sm" label="Clear URL" variant="ghost" onClick={() => search('')} />}
+        <Button size="sm" label="Previous URLs" isDisabled={view.page <= 1} onClick={() => move(view.page - 1)} />
+        <Text size="sm" hasTabularNumbers>Page {view.page}</Text>
+        <Button size="sm" label="Next URLs" isDisabled={!view.hasNext} onClick={() => move(view.page + 1)} />
+      </Stack>
+      <Text size="sm" color="secondary">Totals cover the whole crawl. Findings and changes below cover {view.size} URLs on this page. Site checks show sample evidence.</Text>
+    </Stack>}
     {prior && <Text color="secondary" size="sm">{comparison.matched} URLs returned successful responses at the same destination in both runs. Missing URLs and earlier site checks stay unverified.</Text>}
     <Divider />
     {selected === 'findings' && <Stack gap={3}>
@@ -228,7 +254,8 @@ export function WebsiteInvestigation({ data, onAudit }: Props) {
           <Stack key={name} direction="horizontal" gap={2} justify="between"><Text size="sm">{name}</Text><Text size="sm" color="secondary">{access}</Text></Stack>)
         : <Text size="sm">No crawler rules recorded.</Text>}
       <Divider />
-      <Text weight="medium">Orphans in this sample · {current.orphanUrls.length}</Text>
+      <Text weight="medium">Orphan pages · {current.groupedIssues.find(group => group.code === 'ORPHAN_PAGE')?.affectedCount ?? current.orphanUrls.length}
+        {current.orphanUrls.length === 20 && ' · Showing up to 20 URLs'}</Text>
       {current.orphanUrls.map(url => <Text key={url} size="sm" type="code" wordBreak="break-all">{url}</Text>)}
     </Stack>}
     <Drawer label="Issue evidence" isOpen={Boolean(f.issue)} onOpenChange={open => { if (!open) filter({ issue: '' }); }} padding={5} width={470}>
@@ -271,7 +298,7 @@ export function AuditEvidence({ data, id, onAudit }: Props & { id: string }) {
           <Stack direction="horizontal" gap={2} wrap="wrap">
             <Button label="Check URL again" size="sm" onClick={() => onAudit(page.url)} />
             {page.crawlRunId && <Button label="View crawl" size="sm"
-              onClick={() => filter({ tab: 'crawl', crawl: page.crawlRunId, audit: '', baseline: '', issue: '', q: '', change: '', panel: '' }, true)} />}
+              onClick={() => filter({ tab: 'crawl', crawl: page.crawlRunId, audit: '', baseline: '', issue: '', q: '', change: '', panel: '', page: '', focus: '' }, true)} />}
           </Stack>
           <Divider />
           <Stack gap={1.5}>

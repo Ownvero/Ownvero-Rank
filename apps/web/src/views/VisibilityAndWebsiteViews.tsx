@@ -267,6 +267,9 @@ export function WebsiteSection({
 
   type CrawlJob = OverviewResponse['jobs'][number];
   const [delay, setDelay] = useState('250');
+  const budget = Number(maxPages);
+  const validBudget = Number.isInteger(budget) && budget > 0 && budget <= 100_000;
+  const minimumMinutes = Math.floor((budget - 1) * Number(delay) / 60_000);
   const [confirmCancel, setConfirmCancel] = useState('');
   const narrow = useMedia('(max-width: 55rem)');
   const { route, filter } = useNavigation();
@@ -373,7 +376,7 @@ export function WebsiteSection({
         status: 'info',
         text: `Crawl finished with ${res.crawl.pagesCrawled} pages and ${res.crawl.totalDefects} recorded findings.`,
       });
-      filter({ crawl: res.crawl.id, baseline: '', issue: '', panel: '', change: '', q: '' }, true);
+      filter({ crawl: res.crawl.id, baseline: '', issue: '', panel: '', change: '', q: '', page: '', focus: '' }, true);
       await onRefresh();
     } catch (err) {
       setFeedback({ status: 'error', text: err instanceof Error ? err.message : 'Site crawl failed.' });
@@ -475,14 +478,18 @@ export function WebsiteSection({
               </Stack>
               <Grid columns={{ minWidth: 178, max: 3 }} gap={3}>
                 <TextInput label="Seed URL" value={seedUrl} onChange={setSeedUrl} />
-                <TextInput label="Max pages (1–25)" value={maxPages} onChange={setMaxPages} />
+                <TextInput label="Max pages (1–100,000)" value={maxPages} onChange={setMaxPages}
+                  status={validBudget ? undefined : { type: 'error', message: 'Enter a whole number from 1 to 100,000.' }} />
                 <Selector label="Queue request spacing" value={delay} onChange={(v) => { if (v) setDelay(v); }}
                   options={['100', '250', '500', '1000', '2000'].map((n) => ({ value: n, label: `${n} ms` }))} />
               </Grid>
               <Stack direction="horizontal" gap={2} align="center" wrap="wrap">
-                <Button label="Queue crawl" variant="primary" isDisabled={busy} onClick={() => void handleQueueAction()} />
-                <Button label="Run now" variant="secondary" isDisabled={busy} onClick={() => void handleRunCrawl()} />
-                <Text size="xsm" color="secondary">Queued crawls need a worker. Both modes follow robots.txt and stay on one origin.</Text>
+                <Button label="Queue crawl" variant="primary" isDisabled={busy || !validBudget} onClick={() => void handleQueueAction()} />
+                <Button label="Run now" variant="secondary" isDisabled={busy || !validBudget || budget > 25} onClick={() => void handleRunCrawl()} />
+                <Text size="xsm" color="secondary">{validBudget && budget > 25
+                  ? 'Use the queue for more than 25 pages. Choose a project domain. The worker resumes from the last saved page.'
+                  : 'Run now checks up to 25 pages. Both modes respect robots.txt and stay on the seed origin.'}
+                  {validBudget && minimumMinutes >= 1 && ' At this spacing, a full queue run takes at least ' + minimumMinutes.toLocaleString('en-GB') + ' min.'}</Text>
               </Stack>
               {inProgress.length > 0 && (
                 <>
@@ -493,7 +500,7 @@ export function WebsiteSection({
                       <Text type="code" size="xsm" maxLines={1}>{job.payload?.seedUrl || job.id}</Text>
                       <Stack direction="horizontal" align="center" justify="between" wrap="wrap" gap={2}>
                         <Text size="sm" color="secondary" hasTabularNumbers>
-                          {job.status === 'queued' ? 'Waiting for worker or cron' : `Running · attempt ${job.attempts}`}
+                          {job.status === 'queued' ? 'Waiting for worker or cron' : `Running · worker turn ${job.attempts}`}
                           {job.result?.progress && ` · ${job.result.progress.pagesCrawled} of ${job.result.progress.maxPages} pages`}
                         </Text>
                         {confirmCancel === job.id ? (

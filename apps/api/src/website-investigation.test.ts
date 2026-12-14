@@ -84,6 +84,30 @@ describe('Website investigation', () => {
     expect((await get(investigate + '?crawl=partial')).statusCode).toBe(404);
   });
 
+  it('paginates on the union of requested URLs so missing pages and paired history stay together', async () => {
+    for (const [id, second] of [['big-now', 12], ['big-before', 8], ['big-past', 4]] as const) {
+      await handle.db.insert(crawlRuns).values({
+        ...scope, id, seedUrl, maxPages: 1000, status: 'completed', pagesCrawled: 100,
+        dataOrigin: 'live_observed', startedAt: at(second), finishedAt: at(second + 1),
+      });
+      await handle.db.insert(pageAudits).values(Array.from({ length: 100 }, (_, i) => {
+        const url = seedUrl + String(i + (id === 'big-now' ? 1 : 0)).padStart(3, '0');
+        return { ...scope, id: id + i, url, finalUrl: url, statusCode: 200, crawlRunId: id, fetchedAt: at(second),
+          contentHash: 'fixture', responseTimeMs: 4, readinessScore: 80 };
+      }));
+    }
+    const first = await get(investigate + '?crawl=big-now');
+    expect(first.statusCode).toBe(200);
+    expect(first.json().window).toMatchObject({ page: 1, hasNext: true, size: 50 });
+    expect(first.json().audits).toHaveLength(149);
+    const second = await get(investigate + '?crawl=big-now&page=2');
+    expect(second.json().audits).toHaveLength(150);
+    const last = await get(investigate + '?crawl=big-now&page=3');
+    expect(last.json().window).toMatchObject({ page: 3, hasNext: false, size: 1 });
+    expect(last.json().audits).toEqual([expect.objectContaining({ id: 'big-now99', url: seedUrl + '100' })]);
+    expect((await get(investigate + '?crawl=big-now&page=-1')).statusCode).toBe(400);
+  });
+
   it('compares pasted HTML only with previous independent snapshots of the same URL', async () => {
     const snapshot = async (html: string) => {
       const res = await app.inject({ method: 'POST', url: base + '/audits', headers: headers(), payload: { url: seedUrl, html } });
