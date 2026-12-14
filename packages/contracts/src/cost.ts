@@ -78,12 +78,19 @@ export function estimateOperationCostCents(params: {
   tokensOut: number;
   searchCalls?: number;
 }): number {
-  const pricing = MODEL_PRICING_REGISTRY[params.pricingKey];
-  if (!pricing) return 0;
-  const inputCost = (params.tokensIn / 1_000_000) * pricing.inputPer1MTokensCents;
-  const outputCost = (params.tokensOut / 1_000_000) * pricing.outputPer1MTokensCents;
-  const searchCost = (params.searchCalls ?? 0) * pricing.webSearchCallCents;
-  return Math.round((inputCost + outputCost + searchCost) * 1000) / 1000;
+  if (!Object.hasOwn(MODEL_PRICING_REGISTRY, params.pricingKey)) {
+    throw new Error('Unknown model tariff. Paid execution is unavailable.');
+  }
+  const pricing = MODEL_PRICING_REGISTRY[params.pricingKey]!;
+  const calls = params.searchCalls === undefined ? 0 : params.searchCalls;
+  if ([params.tokensIn, params.tokensOut, calls].some(n => !Number.isSafeInteger(n) || n < 0)) {
+    throw new RangeError('Token and tool usage must be non-negative whole numbers.');
+  }
+  const microCents = params.tokensIn * pricing.inputPer1MTokensCents
+    + params.tokensOut * pricing.outputPer1MTokensCents
+    + calls * Math.round(pricing.webSearchCallCents * 1_000_000);
+  if (!Number.isSafeInteger(microCents)) throw new RangeError('Usage exceeds the supported tariff range.');
+  return microCents / 1_000_000;
 }
 
 export interface BudgetCheckResult {
@@ -99,6 +106,10 @@ export function checkProjectBudget(params: {
   estimatedOperationCents: number;
 }): BudgetCheckResult {
   const projected = params.currentSpendCents + params.estimatedOperationCents;
+  if ([params.monthlyBudgetCents, params.currentSpendCents, params.estimatedOperationCents, projected]
+    .some(cents => !Number.isFinite(cents) || cents < 0)) {
+    return { allowed: false, remainingCents: 0, projectedSpendCents: 0, reason: 'Invalid budget or charge' };
+  }
   const remaining = Math.max(0, params.monthlyBudgetCents - params.currentSpendCents);
   if (projected > params.monthlyBudgetCents) {
     return {
