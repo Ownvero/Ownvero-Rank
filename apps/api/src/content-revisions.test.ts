@@ -41,6 +41,51 @@ describe('Content revisions', () => {
     return app.inject({ method: 'PATCH', url: base + '/' + id, headers: headers(), payload });
   }
 
+  it('keeps assignment and dates across autosave without submitting or publishing', async () => {
+    const id = await createDraft();
+    const team = await app.inject({ url: base + '/editors', headers: headers() });
+    expect(team.statusCode).toBe(200);
+    const [editor] = team.json().editors;
+    expect(editor.name).toBe('Owner');
+    expect(editor).not.toHaveProperty('email');
+    const plan = {
+      assigneeId: editor.userId, dueOn: '2028-02-29', publishOn: '2028-03-15',
+    };
+    const updated = await patch(id + '/plan', { ...plan, expectedVersion: 1, expectedPlanVersion: 0 });
+    expect(updated.statusCode).toBe(200);
+    expect(updated.json().plan).toMatchObject({ ...plan, version: 1, contentVersion: 1 });
+    const saved = await patch(id, { expectedVersion: 1, autosave: true, bodyMarkdown: 'Check the joints.' });
+    expect(saved.json().document).toMatchObject({ version: 2, status: 'draft' });
+    const list = await app.inject({ url: base, headers: headers() });
+    const doc = list.json().documents.find((doc: { id: string }) => doc.id === id);
+    expect(doc.briefJson.editorialPlan).toEqual(updated.json().plan);
+    expect(doc.briefJson.revisionHistory).toHaveLength(1);
+    const log = await app.inject({ url: '/api/audit-logs', headers: headers() });
+    expect(log.json().auditLogs).toContainEqual(expect.objectContaining({
+      action: 'content.plan_changed', resourceId: id, metadata: expect.objectContaining(plan),
+    }));
+  });
+
+  it('rejects invalid assignees, calendar dates and stale plans, including concurrent edits', async () => {
+    const id = await createDraft();
+    const plan = { expectedVersion: 1, expectedPlanVersion: 0, assigneeId: null, dueOn: null, publishOn: null };
+    const save = (changes: Record<string, unknown>) => patch(id + '/plan', { ...plan, ...changes });
+    for (const bad of [{ dueOn: '2027-02-29' }, { dueOn: '2028-02-29', publishOn: '2028-02-01' },
+      { expectedPlanVersion: -1 }, { assigneeId: 'someone_else' }, { status: 'published' }]) {
+      expect((await save(bad)).statusCode).toBe(400);
+    }
+    const otherProject = await app.inject({
+      method: 'PATCH', url: '/api/projects/proj_demo_crm/content/' + id + '/plan', headers: headers(), payload: plan,
+    });
+    expect(otherProject.statusCode).toBe(404);
+    const pair = await Promise.all([save({ dueOn: '2027-03-01' }), save({ dueOn: '2027-03-02' })]);
+    expect(pair.map(r => r.statusCode).sort()).toEqual([200, 409]);
+    const clear = await save({ expectedPlanVersion: 1 });
+    expect(clear.json().plan).toMatchObject({ version: 2, dueOn: null, publishOn: null });
+    await patch(id, { expectedVersion: 1, autosave: true, bodyMarkdown: 'Changed elsewhere.' });
+    expect((await save({ expectedPlanVersion: 2 })).statusCode).toBe(409);
+  });
+
   it('serializes concurrent writes and keeps restore history across reload', async () => {
     const id = await createDraft();
     const wrongProject = await app.inject({
