@@ -148,4 +148,43 @@ describe('Administrative controls and client access', () => {
     await db.execRaw("UPDATE client_grants SET expires_at = now() - interval '1 minute'");
     expect((await read(second.code)).statusCode).toBe(401);
   });
+
+  it('restricts staff details, approval evidence, raw answers and connector config for a read-only account', async () => {
+    const { createUser, publishConnectors } = await import('@signal/db');
+    const viewer = await createUser(db.db, { email: 'viewer@access.example', name: 'Staff', password });
+    await upsertMembership(db.db, tenantId, viewer.id, 'viewer');
+    const staff = await login(viewer.email);
+    const projectId = 'proj_demo_drainage';
+    const path = '/api/projects/' + projectId;
+    await db.db.insert(publishConnectors).values({
+      id: 'private-cms', projectId, tenantId, name: 'Publishing', kind: 'wordpress',
+      config: { siteUrl: 'https://private.example' },
+    });
+    const token = await request('POST', '/api/auth/tokens', { name: 'Private automation' });
+    const view = await request('GET', path + '/overview', undefined, staff);
+    expect(view.statusCode).toBe(200);
+    expect(view.json().approvals[0]).toMatchObject({ beforeSnapshot: null, afterSnapshot: null });
+    expect(view.json().observations[0]).toMatchObject({ rawResponseText: '', rawResponseRestricted: true });
+    expect(view.json().revenueEvents[0].externalRef).toBeNull();
+    expect(view.body).not.toContain('private.example');
+    const original = (await request('GET', path + '/overview')).json();
+    expect(original.observations[0].rawResponseText).toBeTruthy();
+    expect(original.approvals[0].afterSnapshot).toBeTruthy();
+    expect((await request('GET', '/api/members', undefined, staff)).body).not.toContain(email);
+    expect((await request('GET', '/api/auth/tokens', undefined, staff)).body).not.toContain('Private automation');
+    expect((await request('POST', path + '/client-grants', { label: 'Private', days: 2 }, staff)).statusCode).toBe(403);
+    const dataset = { format: 'csv', dataset: 'revenue' };
+    const generate = path + '/reports/generate';
+    const raw = (await request('POST', generate, dataset)).json();
+    expect(raw.payloadText).toContain('OVL-2026-4102');
+    const safe = (await request('POST', generate, dataset, staff)).json();
+    expect(safe.payloadText).not.toContain('OVL-2026-4102');
+    expect((await request('GET', raw.downloadUrl, undefined, staff)).statusCode).toBe(404);
+    expect((await request('GET', safe.downloadUrl, undefined, staff)).statusCode).toBe(200);
+    expect((await request('GET', path + '/reports', undefined, staff)).body).not.toContain(raw.report.id);
+    const headers = { authorization: 'Bearer ' + token.json().token };
+    expect((await app.inject({ method: 'POST', url: path + '/client-grants', headers })).statusCode).toBe(403);
+    expect((await app.inject({ method: 'POST', url: '/api/admin/deletion-approvals', headers,
+      payload: { resourceType: 'project', resourceId: projectId, password } })).statusCode).toBe(403);
+  });
 });

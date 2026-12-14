@@ -4,6 +4,7 @@ import { percentage } from './evidence.js';
 // The overview returns the stored language and detection spans even on older clients.
 export type Answer = OverviewResponse['observations'][number] & {
   language?: string;
+  rawResponseRestricted?: boolean;
   brandDetection?: { matchedAliases?: string[]; evidenceSpans?: string[] };
 };
 type Citation = Answer['citations'][number];

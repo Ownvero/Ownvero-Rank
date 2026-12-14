@@ -36,7 +36,7 @@ import {
 } from '@signal/db';
 import {
   assertSafeOutboundUrl, assertStandardSerpQuery, dataForSeoLocation,
-  evaluateLicense,
+  evaluateLicense, hasPermission,
   type EngineId,
   type TenantContext,
 } from '@signal/contracts';
@@ -480,6 +480,8 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
     const project = await getScopedProject(req.tenantCtx.tenantId, projectId);
     if (!project) return reply.code(404).send({ error: 'Project not found' });
 
+    const canManage = hasPermission(req.tenantCtx.role, 'members:manage');
+    const canResearch = hasPermission(req.tenantCtx.role, 'research:run');
     const compact = (req.query as { view?: string }).view === 'workspace';
     const keywordScope = and(eq(keywords.tenantId, req.tenantCtx.tenantId), eq(keywords.projectId, projectId));
     const auditScope = and(eq(pageAudits.tenantId, req.tenantCtx.tenantId), eq(pageAudits.projectId, projectId));
@@ -612,18 +614,22 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
       visibilitySummary,
       keywordClusters: clusterKeywordsDeterministically(kwRows),
       keywords: kwRows,
-      observations: obsRows,
+      observations: canResearch ? obsRows : obsRows.map(row => ({
+        ...row, rawResponseText: '', rawResponseRestricted: true, brandDetection: {},
+      })),
       audits: auditRows,
       crawls: crawlRows,
       prompts: promptRows,
       opportunities: oppRows,
       experiments: expRows,
-      approvals: apprRows,
-      connectors: connectorRows,
+      approvals: canManage ? apprRows : apprRows.map(row => ({
+        ...row, beforeSnapshot: null, afterSnapshot: null, externalVerification: null, decisionNotes: null,
+      })),
+      connectors: canManage ? connectorRows : connectorRows.map(row => ({ ...row, config: {} })),
       automationTasks: taskRows,
-      revenueEvents: revRows,
+      revenueEvents: canManage ? revRows : revRows.map(row => ({ ...row, externalRef: null })),
       strategies: stratRows,
-      jobs: jobRows.map(publicJob),
+      jobs: jobRows.map(job => readableJob(req, job)),
       knowledgeGraph,
       workforce: EXECUTABLE_WORKFORCE,
       canReviewBilling: req.authKind === 'session' && req.tenantCtx.role === 'owner',
@@ -843,6 +849,11 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
     }
   }
 
+  function readableJob(req: FastifyRequest, job: typeof jobs.$inferSelect) {
+    if (hasPermission(req.tenantCtx.role, 'research:run')) return publicJob(job);
+    return { ...job, idempotencyKey: '', payload: {}, result: null, errorMessage: null, leaseOwner: null };
+  }
+
   function publicJob(job: typeof jobs.$inferSelect) {
     if (!job.result?.crawlCheckpoint) return job;
     const { crawlCheckpoint, ...result } = job.result;
@@ -880,7 +891,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
     const { projectId } = req.params as { projectId: string };
     if (!(await getScopedProject(req.tenantCtx.tenantId, projectId))) return reply.code(404).send({ error: 'Project not found' });
     const { type } = req.query as { type?: string };
-    return { jobs: (await queue.listByProject(req.tenantCtx.tenantId, projectId, 100, type === 'site_crawl' ? type : undefined)).map(publicJob) };
+    return { jobs: (await queue.listByProject(req.tenantCtx.tenantId, projectId, 100, type === 'site_crawl' ? type : undefined)).map(job => readableJob(req, job)) };
   });
 
   app.post('/api/jobs/:jobId/cancel', async (req, reply) => {

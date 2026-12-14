@@ -50,7 +50,7 @@ function AnswerText({ record, shared }: { record: Answer; shared?: Set<string> }
     </Grid>
     <Divider />
     <Text weight="semibold" size="sm">Saved response</Text>
-    <Text size="base" wordBreak="break-word">{(raw.length > 1800 && !expanded ? raw.slice(0, 1800) + '…' : raw || 'No saved text')
+    <Text size="base" wordBreak="break-word">{(raw.length > 1800 && !expanded ? raw.slice(0, 1800) + '…' : raw || (record.rawResponseRestricted ? 'Ask a research team member for the original answer.' : 'No saved text'))
       .split(/\r?\n/).map((line, i) => <Fragment key={i}>{i>0 && <br/>}{line}</Fragment>)}</Text>
     {raw.length > 1800 && <Button label={expanded ? 'Collapse answer' : 'Show full answer'} size="sm" variant="secondary" onClick={() => setExpanded(!expanded)} />}
     <Card variant="muted" padding={3}>

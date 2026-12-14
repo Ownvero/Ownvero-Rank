@@ -239,7 +239,8 @@ export async function registerAuth(app: FastifyInstance, options: AuthOptions): 
   // API tokens (MCP, CI, workers)
   app.get('/api/auth/tokens', async (req) => {
     requirePermission(req, 'workspace:read');
-    return { tokens: await listApiTokens(db, req.tenantCtx) };
+    const tokens = await listApiTokens(db, req.tenantCtx);
+    return { tokens: hasPermission(req.tenantCtx.role, 'members:manage') ? tokens : tokens.filter(t => t.userId === req.tenantCtx.userId) };
   });
 
   app.post('/api/auth/tokens', async (req, reply) => {
@@ -264,7 +265,8 @@ export async function registerAuth(app: FastifyInstance, options: AuthOptions): 
   // Members & roles
   app.get('/api/members', async (req) => {
     requirePermission(req, 'workspace:read');
-    return { members: await listTenantMembers(db, req.tenantCtx.tenantId) };
+    const members = await listTenantMembers(db, req.tenantCtx.tenantId);
+    return { members: hasPermission(req.tenantCtx.role, 'members:manage') ? members : members.map(m => ({ ...m, email: '' })) };
   });
 
   app.post('/api/members', async (req, reply) => {

@@ -1456,7 +1456,8 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
         createdAt: generatedReports.createdAt,
       })
       .from(generatedReports)
-      .where(and(eq(generatedReports.tenantId, req.tenantCtx.tenantId), eq(generatedReports.projectId, projectId)))
+      .where(and(eq(generatedReports.tenantId, req.tenantCtx.tenantId), eq(generatedReports.projectId, projectId),
+        hasPermission(req.tenantCtx.role, 'members:manage') ? undefined : sql`${generatedReports.reportType} <> 'revenue'`))
       .orderBy(desc(generatedReports.createdAt))
       .limit(30);
     return { reports: rows };
@@ -1469,7 +1470,9 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
       .select()
       .from(generatedReports)
       .where(and(eq(generatedReports.id, reportId), eq(generatedReports.tenantId, req.tenantCtx.tenantId)));
-    if (!rep) return reply.code(404).send({ error: 'Report not found' });
+    if (!rep || (rep.reportType === 'revenue' && !hasPermission(req.tenantCtx.role, 'members:manage'))) {
+      return reply.code(404).send({ error: 'Report not found' });
+    }
 
     reply.header('Cache-Control', 'private, no-store');
     if (rep.format === 'xlsx') {
@@ -1500,6 +1503,7 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
     const body = req.body as { format?: 'html' | 'csv' | 'pdf' | 'xlsx'; dataset?: 'executive' | 'keywords' | 'audits' | 'visibility' | 'opportunities' | 'revenue' };
     const format = body?.format === 'xlsx' ? 'xlsx' : body?.format === 'csv' ? 'csv' : body?.format === 'pdf' ? 'pdf' : 'html';
     const dataset = body?.dataset ?? 'executive';
+    const hideReferences = dataset === 'revenue' && !hasPermission(req.tenantCtx.role, 'members:manage');
 
     const currency = /^[A-Z]{3}$/.test(project.currency) ? project.currency : 'project currency';
     const [tenantRow] = await db.select().from(tenants).where(eq(tenants.id, req.tenantCtx.tenantId));
@@ -1549,7 +1553,7 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
       } else if (dataset === 'revenue') {
         payloadText = await tabular(
           ['External Ref', 'Channel', 'Event', 'Landing URL', `Value (${currency})`, 'Origin', 'Occurred At'],
-          revRows.map((r) => [r.externalRef, r.sourceChannel, r.eventType, r.landingUrl, r.valueCents / 100, r.dataOrigin, r.occurredAt.toISOString()]),
+          revRows.map((r) => [hideReferences ? null : r.externalRef, r.sourceChannel, r.eventType, r.landingUrl, r.valueCents / 100, r.dataOrigin, r.occurredAt.toISOString()]),
         );
       } else {
         payloadText = await tabular(
@@ -1584,7 +1588,7 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
         id,
         tenantId: req.tenantCtx.tenantId,
         projectId,
-        reportType: dataset,
+        reportType: hideReferences ? 'revenue_summary' : dataset,
         format,
         title,
         payloadText,
