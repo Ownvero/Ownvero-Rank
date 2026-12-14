@@ -9,7 +9,10 @@ type Row = Record<string, string>;
 type Snapshot = typeof store.$inferSelect;
 type Params = { projectId: string; id: string };
 const prefix = '/api/projects/:projectId/research/snapshots';
-const columns = { links: ['source_url','target_url','anchor','rel','http_status'] };
+const columns = {
+  products: ['sku','variant','url','currency','feed_price','feed_availability','page_currency','page_price','page_availability'],
+  local: ['location','latitude','longitude','query','device','engine','language','business','rank'],
+  links: ['source_url','target_url','anchor','rel','http_status'] };
 type Kind = keyof typeof columns;
 type Payload = Pick<Snapshot,'source'|'day'|'cohort'|'coverage'> & { csv: string; kind: Kind; authorised: boolean };
 const meta = { id: store.id, source: store.source, cohort: store.cohort, day: store.day, kind: store.kind,
@@ -23,10 +26,14 @@ function isUrl(value: string) {
   return ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password && !/\s/.test(value);
 }
 function key(kind: string, r: Row) {
+  if (kind === 'products') return JSON.stringify([r.sku,r.variant]);
+  if (kind === 'local') return JSON.stringify([r.location,Number(r.latitude),Number(r.longitude),r.query,r.device,r.engine,r.language,r.business]);
   return JSON.stringify([r.source_url, r.target_url]);
 }
 function parse(kind: Kind, csv: string) {
-  const rows = parseCsvRows(csv);
+  let rows: Row[];
+  try { rows = parseCsvRows(csv, {columns:columns[kind], maxRows:5000}); }
+  catch { throw httpError(400,'Check CSV header, quotes and row length. Maximum 5,000 rows.'); }
   if (!rows.length || rows.length > 5000) throw httpError(400,'Supply 1 to 5,000 data rows.');
   const seen = new Set<string>();
   const expected = columns[kind];
@@ -34,7 +41,19 @@ function parse(kind: Kind, csv: string) {
   for (const [i, row] of rows.entries()) {
     const invalid = () => httpError(400,'Check values and required fields in data row '+(i+1)+'.');
     if (Object.values(row).some(x => x.length > 2048 || /[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(x))) throw invalid();
-    if (!isUrl(row.source_url!) || !isUrl(row.target_url!) || !/^([1-5]\d\d)?$/.test(row.http_status!)) throw invalid();
+    if (kind === 'products') {
+      const amount = /^\d{1,10}(?:\.\d{1,4})?$/;
+      const currency = /^[A-Z]{3}$/;
+      const availability = /^(in_stock|out_of_stock|preorder|backorder)$/;
+      if (!row.sku || !isUrl(row.url!) || !amount.test(row.feed_price!) || !currency.test(row.currency!) ||
+          !availability.test(row.feed_availability!) || (row.page_price && !amount.test(row.page_price)) ||
+          (row.page_currency && !currency.test(row.page_currency)) ||
+          (row.page_availability && !availability.test(row.page_availability))) throw invalid();
+    } else if (kind === 'local') {
+      const coordinate = (value:string,limit:number) => /^-?\d{1,3}(?:\.\d{1,7})?$/.test(value) && Math.abs(Number(value)) <= limit;
+      if (expected.some(col => col !== 'rank' && !row[col]) || !coordinate(row.latitude!,90) || !coordinate(row.longitude!,180)
+        || !/^([1-9]\d{0,4})?$/.test(row.rank!)) throw invalid();
+    } else if (!isUrl(row.source_url!) || !isUrl(row.target_url!) || !/^([1-5]\d\d)?$/.test(row.http_status!)) throw invalid();
     const id = key(kind,row);
     if (seen.has(id)) throw httpError(400,'Duplicate identity in data row '+(i+1)+'.');
     seen.add(id);
@@ -44,6 +63,33 @@ function parse(kind: Kind, csv: string) {
 function analyse(snapshot: Snapshot, prior?: Snapshot) {
   const comparable = snapshot.coverage === 'complete' && prior?.coverage === 'complete';
   const before = new Map(prior?.records.map(r => [key(snapshot.kind,r), r]));
+  if (snapshot.kind === 'products') {
+    const urls = new Map<string,number>();
+    for (const row of snapshot.records) urls.set(row.url!, (urls.get(row.url!) ?? 0)+1);
+    const rows = snapshot.records.map(current => {
+      const previous = before.get(key('products', current)) ?? null;
+      const conflicts: string[] = [];
+      const { page_currency, page_price, page_availability } = current;
+      if (page_currency && page_currency !== current.currency) conflicts.push('Currency');
+      else if (page_currency && page_price && Number(page_price) !== Number(current.feed_price)) conflicts.push('Price');
+      if (page_availability && page_availability !== current.feed_availability) conflicts.push(conflicts.length ? 'availability' : 'Availability');
+      const state = conflicts.length ? conflicts.join(' and ')+' mismatch' :
+        !page_currency || !page_price || !page_availability ? 'Incomplete' : 'Matched';
+      return {state,current,previous,sharedUrl:urls.get(current.url!)! > 1};
+    });
+    return {comparable,rows,metrics:{sharedUrls:[...urls.values()].filter(n => n > 1).length}};
+  }
+  if (snapshot.kind === 'local') {
+    const rows = snapshot.records.map(current => {
+      const previous = before.get(key('local', current)) ?? null;
+      const state = !current.rank ? 'No rank' : !previous?.rank ? 'Observed' :
+        +current.rank === +previous.rank ? 'Unchanged' : +current.rank < +previous.rank ? 'Improved' : 'Declined';
+      return {state,current,previous};
+    });
+    const observed = rows.filter(r => r.current.rank);
+    return { comparable, rows, metrics: { observed:observed.length, missing:rows.length-observed.length,
+      topThree:observed.filter(r => Number(r.current.rank)<=3).length } };
+  }
   const rows = snapshot.records.map(current => {
     const id = key(snapshot.kind,current);
     const previous = before.get(id);
@@ -83,7 +129,7 @@ export function registerSnapshots(app: FastifyInstance, db: SignalDb) {
     const digest = createHash('sha256').update(JSON.stringify({kind, source, cohort, day, coverage, records})).digest('hex');
     const result = await db.transaction(async tx => {
       const [saved] = await tx.insert(store).values({ id:randomUUID(), tenantId, projectId, source, kind, day, cohort,
-        coverage, records, digest }).onConflictDoNothing().returning({ id:store.id });
+        coverage, records, digest }).onConflictDoNothing().returning();
       if (!saved) {
         const [existing] = await tx.select({id:store.id,digest:store.digest}).from(store)
           .where(and(scope(tenantId,projectId), eq(store.kind,kind),eq(store.source,source),eq(store.cohort,cohort),eq(store.day,day)));

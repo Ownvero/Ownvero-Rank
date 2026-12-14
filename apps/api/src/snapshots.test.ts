@@ -42,4 +42,30 @@ describe('Authorised research snapshots', () => {
     const incomplete = await save('2026-01-03', links+b, { coverage: 'sample' });
     expect((await read(incomplete.json().id)).json().rows).toMatchObject([{ state: 'Observed' }]);
   });
+  it('keeps unobserved map points outside the ranking denominator and compares the same device only', async () => {
+    const header = 'location,latitude,longitude,query,device,engine,language,business,rank\n';
+    const grid = Array.from({length:9},(_,i) => 'HQ,'+(50+i%3)+','+(1+Math.floor(i/3))+',shoes,mobile,maps,en,Shop,'+(i===8?'':i+1));
+    const importGrid = (day:string, rows:string[]) => save(day, header+rows.join('\n'), {kind:'local'});
+    const start = await importGrid('2026-01-01',grid);
+    expect(start.statusCode,start.body).toBe(201);
+    const result = (await read(start.json().id)).json();
+    expect(result.metrics).toMatchObject({observed:8, missing:1, topThree:3});
+    const next = await importGrid('2026-01-02',[grid[0]!.replace('mobile','desktop'),grid[1]!.replace('Shop,2','Shop,1'),grid[8]!]);
+    expect((await read(next.json().id)).json().rows.map((r:{state:string})=>r.state)).toEqual(['Observed','Improved','No rank']);
+    expect((await importGrid('2026-01-03',[grid[0]!.replace('50','91')])).statusCode).toBe(400);
+  });
+  it('surfaces offer conflicts per variant, uses unknown for missing page evidence and rejects malformed input', async () => {
+    const feed = 'sku,variant,url,currency,feed_price,feed_availability,page_currency,page_price,page_availability\n'
+      + '001,blue,https://store.test/1,GBP,14.90,in_stock,GBP,14.99,in_stock\n'
+      + '001,red,https://store.test/2,GBP,14.90,in_stock,,,\n'
+      + '002,red,https://store.test/3,GBP,12.50,in_stock,USD,12.50,out_of_stock';
+    const result = await save('2026-01-01',feed,{kind:'products'});
+    expect(result.statusCode,result.body).toBe(201);
+    expect((await read(result.json().id)).json().rows.map((r:{state:string})=>r.state))
+      .toEqual(['Price mismatch','Incomplete','Currency and availability mismatch']);
+    for (const bad of [links+a+',extra',links+a+'\n'+a,links+a+'"',links+'https://user:pass@ref.test/,https://target.test/,a,,200']) {
+      expect((await save('2026-02-01',bad)).statusCode).toBe(400);
+    }
+    expect((await save('2026-02-01',links+a,{authorised:false})).statusCode).toBe(400);
+  });
 });

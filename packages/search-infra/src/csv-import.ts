@@ -6,11 +6,22 @@ import { classifyKeywordIntent, type SearchIntent } from './seo-adapters.js';
  * and Backlinks. Unknown numeric fields stay strictly `null` (never fabricated).
  */
 
-export function parseCsvRows(rawCsv: string): Array<Record<string, string>> {
+export function parseCsvRows(rawCsv: string, strict?: { columns: readonly string[]; maxRows: number }): Array<Record<string, string>> {
   const rows: string[][] = [];
   let row: string[] = [];
   let field = '';
   let inQuotes = false;
+  let quotedEnd = false;
+  function finishRow() {
+    row.push(field.trim());
+    if (row.some(cell => cell.length > 0)) {
+      if (strict && (row.length !== strict.columns.length || rows.length > strict.maxRows ||
+        (!rows.length && row.some((name, i) => name !== strict.columns[i])))) throw new Error('Invalid CSV structure');
+      rows.push(row);
+    }
+    row = [];
+    field = '';
+  }
 
   const text = rawCsv.replace(/^\uFEFF/, '');
   for (let i = 0; i < text.length; i++) {
@@ -22,29 +33,30 @@ export function parseCsvRows(rawCsv: string): Array<Record<string, string>> {
           i += 1;
         } else {
           inQuotes = false;
+          quotedEnd = true;
         }
       } else {
         field += ch;
       }
     } else if (ch === '"') {
+      if (strict && (field || quotedEnd)) throw new Error('Unexpected quote');
       inQuotes = true;
     } else if (ch === ',') {
+      quotedEnd = false;
+      if (strict && row.length >= strict.columns.length-1) throw new Error('Extra CSV column');
       row.push(field.trim());
       field = '';
     } else if (ch === '\n' || ch === '\r') {
       if (ch === '\r' && text[i + 1] === '\n') i += 1;
-      row.push(field.trim());
-      if (row.some((cell) => cell.length > 0)) rows.push(row);
-      row = [];
-      field = '';
+      finishRow();
+      quotedEnd = false;
     } else {
+      if (strict && quotedEnd) throw new Error('Unexpected character after closing quote');
       field += ch;
     }
   }
-  if (field.length > 0 || row.length > 0) {
-    row.push(field.trim());
-    if (row.some((cell) => cell.length > 0)) rows.push(row);
-  }
+  if (strict && inQuotes) throw new Error('Unterminated quoted field');
+  if (field.length > 0 || row.length > 0) finishRow();
   if (rows.length < 2) return [];
 
   const headers = rows[0]!.map((h) => h.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''));
