@@ -43,4 +43,24 @@ describe('Credential boundaries', () => {
     expect((await resolve(b)).openai).toBeUndefined();
     expect((await resolve()).openai).toBeUndefined();
   });
+
+  it('rotates and revokes each override independently while preserving the workspace default', async () => {
+    for (const [project, value] of [[undefined, 'default'], [a, 'local'], [b, 'second'], [b, 'rotated']] as const) {
+      expect((await save('anthropic', value, project)).statusCode).toBe(201);
+    }
+    const resolve = async (projectId?: string) => (await resolveProviderKeys(handle.db, key, DEMO_TENANT_ID, projectId)).anthropic;
+    expect(await resolve()).toBe('default');
+    expect(await resolve(a)).toBe('local');
+    expect(await resolve(b)).toBe('rotated');
+    expect((await request('DELETE', '/api/secrets/anthropic/api_key?projectId=' + b)).statusCode).toBe(200);
+    expect(await resolve(b)).toBe('default');
+    expect(await resolve(a)).toBe('local');
+    await request('DELETE', '/api/secrets/anthropic/api_key');
+    expect(await resolve(a)).toBe('local');
+    expect(await resolve(b)).toBeUndefined();
+    const status = async (project: string) =>
+      (await request('GET', '/api/integrations/status?projectId=' + project)).json().integrations.find((r: {provider: string}) => r.provider === 'anthropic');
+    expect(await status(a)).toMatchObject({ configured: true, projectId: a });
+    expect(await status(b)).toMatchObject({ configured: false });
+  });
 });

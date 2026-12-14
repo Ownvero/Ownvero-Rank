@@ -1651,7 +1651,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
         ...enc,
       })
       .onConflictDoUpdate({
-        target: [encryptedSecrets.tenantId, encryptedSecrets.provider, encryptedSecrets.keyName],
+        target: [encryptedSecrets.tenantId, encryptedSecrets.provider, encryptedSecrets.keyName, encryptedSecrets.projectId],
         set: { ...enc, updatedAt: new Date() },
       });
     await recordAudit(req.tenantCtx, 'webhook_secret.rotated', 'project', projectId, { provider: 'ovelio' });
@@ -1675,7 +1675,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
     const [stored] = await db
       .select()
       .from(encryptedSecrets)
-      .where(and(eq(encryptedSecrets.tenantId, project.tenantId), eq(encryptedSecrets.provider, 'ovelio'), eq(encryptedSecrets.keyName, ovelioSecretName(projectId))));
+      .where(and(eq(encryptedSecrets.tenantId, project.tenantId), eq(encryptedSecrets.projectId, projectId), eq(encryptedSecrets.provider, 'ovelio'), eq(encryptedSecrets.keyName, ovelioSecretName(projectId))));
     if (!stored) return reject();
     const secret = decryptSecret(stored, masterKey);
     const expected = crypto.createHmac('sha256', secret).update(`${ts}.${req.rawBody ?? ''}`).digest();
@@ -1689,7 +1689,9 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
   app.post('/api/secrets', async (req, reply) => {
     requirePermission(req, 'integrations:manage');
     const body = req.body as { provider?: string; keyName?: string; value?: string; projectId?: string };
-    if (!body?.provider || !body?.keyName || !body?.value) {
+    if (typeof body?.provider !== 'string' || !body.provider.trim() || typeof body?.keyName !== 'string'
+      || !body.keyName.trim() || typeof body?.value !== 'string' || !body.value.trim()
+      || (body.projectId != null && (typeof body.projectId !== 'string' || !body.projectId.trim()))) {
       return reply.code(400).send({ error: 'provider, keyName, and value are required' });
     }
     if (body.projectId && !(await getScopedProject(req.tenantCtx.tenantId, body.projectId))) {
@@ -1710,11 +1712,11 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
         authTag: enc.authTag,
       })
       .onConflictDoUpdate({
-        target: [encryptedSecrets.tenantId, encryptedSecrets.provider, encryptedSecrets.keyName],
+        target: [encryptedSecrets.tenantId, encryptedSecrets.provider, encryptedSecrets.keyName, encryptedSecrets.projectId],
         set: { ciphertext: enc.ciphertext, iv: enc.iv, authTag: enc.authTag, updatedAt: new Date() },
       });
 
-    await recordAudit(req.tenantCtx, 'secret.stored', 'encrypted_secret', `${body.provider}:${body.keyName}`);
+    await recordAudit(req.tenantCtx, 'secret.stored', 'encrypted_secret', `${body.provider}:${body.keyName}`, { projectId: body.projectId ?? null });
     return reply.code(201).send({ stored: true, provider: body.provider, keyName: body.keyName });
   });
 
@@ -1723,6 +1725,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
     const rows = await db
       .select({
         id: encryptedSecrets.id,
+        projectId: encryptedSecrets.projectId,
         provider: encryptedSecrets.provider,
         keyName: encryptedSecrets.keyName,
         updatedAt: encryptedSecrets.updatedAt,

@@ -12,6 +12,7 @@ import {
   decryptSecret,
   desc,
   encryptedSecrets,
+  isNull,
   eq,
   generatedReports,
   keywords,
@@ -67,6 +68,7 @@ import {
   type PublishConnectorConfig,
   type SpecialistAgentId,
 } from '@signal/content-execution';
+import { credentialScope } from './credential-scope.js';
 import { registerResearchGrid } from './research-grid.js';
 import { legacyCrawlDiff } from './website-investigation.js';
 import { httpError, requirePermission } from './auth.js';
@@ -161,46 +163,52 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
     return proj ?? null;
   }
 
-  async function resolveSecretValue(tenantId: string, provider: string, keyName = 'api_key'): Promise<string | undefined> {
-    const [row] = await db
-      .select()
-      .from(encryptedSecrets)
-      .where(
-        and(
-          eq(encryptedSecrets.tenantId, tenantId),
-          eq(encryptedSecrets.provider, provider),
-          eq(encryptedSecrets.keyName, keyName),
-        ),
-      );
+  async function checkedScope(tenantId: string, projectId?: string) {
+    if (projectId === undefined) return undefined;
+    if (typeof projectId !== 'string' || !projectId.trim()) throw httpError(400, 'Invalid credential scope');
+    if (!(await getScopedProject(tenantId, projectId))) throw httpError(404, 'Project not found');
+    return projectId;
+  }
+
+  async function resolveCredential(tenantId: string, projectId: string | undefined, provider: string) {
+    const meta = ALL_INTEGRATIONS.find(i => i.provider === provider);
+    if (!meta) return undefined;
+    const rows = await db.select().from(encryptedSecrets).where(and(
+      eq(encryptedSecrets.tenantId, tenantId), credentialScope(projectId), eq(encryptedSecrets.provider, provider),
+      inArray(encryptedSecrets.keyName, [meta.keyName, 'api_key']),
+    ));
+    const row = preferredCredential(rows, meta.keyName);
     if (!row) return undefined;
     try {
-      return decryptSecret(row, masterKey);
+      return { value: decryptSecret(row, masterKey), destination: row.destination };
     } catch {
       return undefined;
     }
   }
 
+  // Prefer a project key over either workspace spelling, including legacy api_key aliases.
+  function preferredCredential<T extends { projectId: string | null; keyName: string }>(rows: T[], keyName: string) {
+    const scoped = rows.filter(r => r.projectId !== null);
+    const candidates = scoped.length ? scoped : rows;
+    return candidates.find(r => r.keyName === keyName) ?? candidates.find(r => r.keyName === 'api_key');
+  }
+
   // 1. Integration Centre status, live connection test, and credential revocation
   app.get('/api/integrations/status', async (req) => {
     requirePermission(req, 'workspace:read');
-    const stored = await db
-      .select({
-        provider: encryptedSecrets.provider,
-        keyName: encryptedSecrets.keyName,
-        updatedAt: encryptedSecrets.updatedAt,
-      })
-      .from(encryptedSecrets)
-      .where(eq(encryptedSecrets.tenantId, req.tenantCtx.tenantId));
-
-    const storedMap = new Map(stored.map((s) => [`${s.provider}:${s.keyName}`, s.updatedAt]));
+    const { tenantId } = req.tenantCtx;
+    const projectId = await checkedScope(tenantId, (req.query as { projectId?: string }).projectId);
+    const stored = await db.select({
+      provider: encryptedSecrets.provider, keyName: encryptedSecrets.keyName,
+      projectId: encryptedSecrets.projectId, updatedAt: encryptedSecrets.updatedAt,
+    }).from(encryptedSecrets).where(and(eq(encryptedSecrets.tenantId, tenantId), credentialScope(projectId)));
     return {
-      integrations: ALL_INTEGRATIONS.map((item) => {
-        const updatedAt =
-          storedMap.get(`${item.provider}:${item.keyName}`) ?? storedMap.get(`${item.provider}:api_key`) ?? null;
+      integrations: ALL_INTEGRATIONS.map(item => {
+        const rows = stored.filter(r => r.provider === item.provider && (r.keyName === item.keyName || r.keyName === 'api_key'));
+        const row = preferredCredential(rows, item.keyName);
         return {
-          ...item,
-          configured: Boolean(updatedAt),
-          updatedAt,
+          ...item, configured: Boolean(row), updatedAt: row?.updatedAt ?? null,
+          projectId: row?.projectId ?? null, storedKeyName: row?.keyName ?? null,
         };
       }),
     };
@@ -209,39 +217,33 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
   app.post('/api/integrations/:provider/test', async (req, reply) => {
     requirePermission(req, 'integrations:manage');
     const { provider } = req.params as { provider: string };
-    const body = (req.body ?? {}) as { endpointUrl?: string };
+    const body = (req.body ?? {}) as { endpointUrl?: string; projectId?: string };
     const meta = ALL_INTEGRATIONS.find((i) => i.provider === provider);
     if (!meta) return reply.code(400).send({ error: `Unknown integration provider: ${provider}` });
-    const credential =
-      (await resolveSecretValue(req.tenantCtx.tenantId, provider, meta.keyName)) ??
-      (await resolveSecretValue(req.tenantCtx.tenantId, provider, 'api_key'));
+    const projectId = await checkedScope(req.tenantCtx.tenantId, body.projectId);
+    const stored = await resolveCredential(req.tenantCtx.tenantId, projectId, provider);
     const result = await testProviderConnection({
-      provider,
-      credential,
-      endpointUrl: body.endpointUrl,
-      fetchImpl,
+      provider, credential: stored?.value, endpointUrl: body.endpointUrl, fetchImpl,
     });
-    await recordAudit(req.tenantCtx, 'integration.tested', 'integration', provider, { ok: result.ok, status: result.status });
+    await recordAudit(req.tenantCtx, 'integration.tested', 'integration', provider, {
+      ok: result.ok, status: result.status, projectId: projectId ?? null,
+    });
     return result;
   });
 
   app.delete('/api/secrets/:provider/:keyName', async (req) => {
     requirePermission(req, 'integrations:manage');
     const { provider, keyName } = req.params as { provider: string; keyName: string };
-    await db
-      .delete(encryptedSecrets)
-      .where(
-        and(
-          eq(encryptedSecrets.tenantId, req.tenantCtx.tenantId),
-          eq(encryptedSecrets.provider, provider),
-          eq(encryptedSecrets.keyName, keyName),
-        ),
-      );
-    await recordAudit(req.tenantCtx, 'secret.revoked', 'encrypted_secret', `${provider}:${keyName}`);
-    return { revoked: true, provider, keyName };
+    const { tenantId } = req.tenantCtx;
+    const projectId = await checkedScope(tenantId, (req.query as { projectId?: string }).projectId);
+    await db.delete(encryptedSecrets).where(and(
+      eq(encryptedSecrets.tenantId, tenantId), eq(encryptedSecrets.provider, provider),
+      eq(encryptedSecrets.keyName, keyName),
+      projectId ? eq(encryptedSecrets.projectId, projectId) : isNull(encryptedSecrets.projectId),
+    ));
+    await recordAudit(req.tenantCtx, 'secret.revoked', 'encrypted_secret', `${provider}:${keyName}`, { projectId: projectId ?? null });
+    return { revoked: true, provider, keyName, projectId: projectId ?? null };
   });
-
-  registerResearchGrid(app, db);
 
   // 2. Search Intelligence: ALL paid DataForSEO operations routed through atomic budget reservation + idempotency
   app.post('/api/projects/:projectId/research/keywords', async (req, reply) => {
@@ -592,7 +594,7 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
 
     try {
       if (body?.provider === 'gsc') {
-        const token = (await resolveSecretValue(req.tenantCtx.tenantId, 'gsc', 'oauth_token')) ?? (await resolveSecretValue(req.tenantCtx.tenantId, 'gsc', 'api_key'));
+        const token = (await resolveCredential(req.tenantCtx.tenantId, projectId, 'gsc'))?.value;
         const rows = await fetchGoogleSearchConsoleQueries({ accessToken: token, siteUrl, startDate, endDate, fetchImpl });
         let persisted = 0;
         for (const r of rows.slice(0, 100)) {
@@ -622,13 +624,13 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
         return { provider: 'gsc', rows, persisted };
       }
       if (body?.provider === 'ga4') {
-        const token = (await resolveSecretValue(req.tenantCtx.tenantId, 'ga4', 'oauth_token')) ?? (await resolveSecretValue(req.tenantCtx.tenantId, 'ga4', 'api_key'));
+        const token = (await resolveCredential(req.tenantCtx.tenantId, projectId, 'ga4'))?.value;
         const rows = await fetchGa4SearchTraffic({ accessToken: token, propertyId: body.propertyId ?? '', startDate, endDate, fetchImpl });
         await recordAudit(req.tenantCtx, 'integration.sync_ga4', 'project', projectId, { rows: rows.length });
         return { provider: 'ga4', rows };
       }
       if (body?.provider === 'bing_webmaster') {
-        const apiKey = await resolveSecretValue(req.tenantCtx.tenantId, 'bing_webmaster', 'api_key');
+        const apiKey = (await resolveCredential(req.tenantCtx.tenantId, projectId, 'bing_webmaster'))?.value;
         const rows = await fetchBingWebmasterQueries({ apiKey, siteUrl, fetchImpl });
         let persisted = 0;
         for (const r of rows.slice(0, 100)) {
@@ -658,7 +660,7 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
         return { provider: 'bing_webmaster', rows, persisted };
       }
       if (body?.provider === 'gbp') {
-        const token = (await resolveSecretValue(req.tenantCtx.tenantId, 'gbp', 'oauth_token')) ?? (await resolveSecretValue(req.tenantCtx.tenantId, 'gbp', 'api_key'));
+        const token = (await resolveCredential(req.tenantCtx.tenantId, projectId, 'gbp'))?.value;
         const metrics = await fetchGoogleBusinessProfileMetrics({ accessToken: token, locationId: body.locationId ?? '', fetchImpl });
         await recordAudit(req.tenantCtx, 'integration.sync_gbp', 'project', projectId, { locationId: body.locationId ?? '', searchImpressions: metrics.searchImpressions });
         return { provider: 'gbp', metrics };
@@ -767,7 +769,7 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
     const body = req.body as { url?: string; strategy?: 'mobile' | 'desktop'; idempotencyKey?: string };
     const safeUrl = assertSafeOutboundUrl(body?.url?.trim() || `https://${project.primaryDomain}/`);
     const strategy = body?.strategy === 'desktop' ? 'desktop' : 'mobile';
-    const googleKey = await resolveSecretValue(req.tenantCtx.tenantId, 'google', 'api_key');
+    const googleKey = (await resolveCredential(req.tenantCtx.tenantId, projectId, 'google'))?.value;
     try {
       const metered = await runMeteredOperation({
         queue,
@@ -1272,8 +1274,8 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
       }
       const provider = kind === 'github_pr' ? 'github' : kind;
       const secrets = await tx.select().from(encryptedSecrets).where(and(
-        eq(encryptedSecrets.tenantId, tenantId), eq(encryptedSecrets.provider, provider),
-        inArray(encryptedSecrets.keyName, kind === 'webhook' ? ['signing_secret', 'api_key'] : ['api_key']),
+        eq(encryptedSecrets.tenantId, tenantId), eq(encryptedSecrets.projectId, appr.projectId),
+        eq(encryptedSecrets.provider, provider), inArray(encryptedSecrets.keyName, kind === 'webhook' ? ['signing_secret', 'api_key'] : ['api_key']),
       ));
       const key = secrets.find(s => s.keyName === 'signing_secret') ?? secrets[0];
       if (!key || (key.projectId !== null && key.projectId !== appr.projectId)) {

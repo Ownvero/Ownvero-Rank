@@ -9,6 +9,7 @@ import {
   timestamp,
   jsonb,
   uniqueIndex,
+  unique,
   index,
 } from 'drizzle-orm/pg-core';
 
@@ -102,12 +103,13 @@ export const encryptedSecrets = pgTable('encrypted_secrets', {
   projectId: text('project_id').references(() => projects.id, { onDelete: 'cascade' }),
   provider: text('provider').notNull(),
   keyName: text('key_name').notNull(),
+  destination: text('destination'),
   ciphertext: text('ciphertext').notNull(),
   iv: text('iv').notNull(),
   authTag: text('auth_tag').notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 }, (t) => [
-  uniqueIndex('secrets_tenant_provider_key_uidx').on(t.tenantId, t.provider, t.keyName),
+  unique('secrets_scope_key').on(t.tenantId, t.provider, t.keyName, t.projectId).nullsNotDistinct(),
 ]);
 
 export const pageAudits = pgTable('page_audits', {
