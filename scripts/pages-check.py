@@ -103,7 +103,7 @@ with sync_playwright() as playwright:
     chrome_path = os.getenv("CHROME_PATH")
     browser = playwright.chromium.launch(**({"executable_path": chrome_path} if chrome_path else {"channel": "chrome"}))
     page = browser.new_page(viewport={"width": 1440, "height": 900}, service_workers="block", reduced_motion="reduce")
-    page.set_default_timeout(10000)
+    page.set_default_timeout(int(os.getenv("SIGNAL_BROWSER_TIMEOUT_MS", "10000")))
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.route("**/*", local_only)
     try:

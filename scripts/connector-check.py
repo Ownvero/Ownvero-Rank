@@ -1,5 +1,6 @@
 """Check a disposable demo with a local fixture. No provider requests or external writes."""
 import os
+from uuid import uuid4
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -70,7 +71,7 @@ with sync_playwright() as pw:
         'name': 'Fixture only', 'kind': 'wordpress', 'config': {'siteUrl': endpoint},
     }).json()['connector']
     doc = page.request.post(api + '/content', headers=headers, data={
-        'title': 'Fixture survey', 'targetQuery': 'survey', 'bodyMarkdown': 'Previous revision.',
+        'title': 'Fixture survey ' + uuid4().hex[:8], 'targetQuery': 'survey', 'bodyMarkdown': 'Previous revision.',
     }).json()['document']
     proposal = page.request.patch(api + '/content/' + doc['id'], headers=headers, data={
         'expectedVersion': 1, 'bodyMarkdown': 'Inspect the pipe.', 'submitForApproval': True,
@@ -78,7 +79,9 @@ with sync_playwright() as pw:
     }).json()['approval']
     page.set_viewport_size({'width': 1440, 'height': 900})
     page.goto(settings.replace('section=settings', 'section=automation&tab=approvals'), wait_until='networkidle')
-    page.get_by_role('button', name='Review revision and sources').first.click()
+    title = page.get_by_text(proposal['title'], exact=True)
+    card = title.locator('xpath=ancestor::*[.//button][1]')
+    card.get_by_role('button', name='Review revision and sources', exact=True).click()
     assert page.get_by_label('Source evidence', exact=True).input_value() == 'Fixture survey documents a pipe inspection.'
     assert page.get_by_label('Proposed revision', exact=True).input_value() == 'Inspect the pipe.'
     page.screenshot(path=str(out / 'publication-review.png'))

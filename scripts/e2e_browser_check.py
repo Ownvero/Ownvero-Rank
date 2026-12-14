@@ -31,7 +31,7 @@ def run() -> None:
         context = browser.new_context(viewport={"width": 1440, "height": 900})
         page = context.new_page()
 
-        page.set_default_timeout(9000)
+        page.set_default_timeout(int(os.getenv("SIGNAL_BROWSER_TIMEOUT_MS", "9000")))
         page.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
         page.on("pageerror", lambda err: page_errors.append(str(err)))
 
@@ -127,7 +127,7 @@ def run() -> None:
 
         # 6. Content (Generate grounded draft from telemetry + Preview)
         nav.get_by_text("Content", exact=True).click()
-        page.wait_for_selector("text=Factual validation & publishing gate", timeout=10000)
+        page.wait_for_selector("text=Evidence and approval", timeout=10000)
         page.get_by_role("button", name="Generate grounded draft").click()
         page.wait_for_selector("text=Generated evidence-grounded draft", timeout=10000)
         page.get_by_text("Preview", exact=True).click()

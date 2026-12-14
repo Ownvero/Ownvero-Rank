@@ -15,7 +15,7 @@ url = base + "/?tenant=tenant_demo&project=proj_demo_drainage&section=visibility
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROME_PATH") or None)
     page = browser.new_page(viewport={"width": 1440, "height": 900})
-    page.set_default_timeout(15000)
+    page.set_default_timeout(int(os.getenv("SIGNAL_BROWSER_TIMEOUT_MS", "15000")))
     expect.set_options(timeout=12000)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))

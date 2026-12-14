@@ -34,7 +34,7 @@ def download_rows(button):
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROME_PATH") or None)
     page = browser.new_page(viewport={"width": 1440, "height": 900})
-    page.set_default_timeout(7000)
+    page.set_default_timeout(int(os.getenv("SIGNAL_BROWSER_TIMEOUT_MS", "7000")))
     page.on("pageerror", lambda err: errors.append(str(err)))
     page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
     nav = page.get_by_role("navigation", name="Side navigation")
