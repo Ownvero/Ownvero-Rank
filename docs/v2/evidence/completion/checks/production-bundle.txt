@@ -1,0 +1,12 @@
+$ node bundle.mjs
+
+  dist/server.mjs       5.9mb ⚠️
+  dist/vercel.mjs       5.8mb ⚠️
+  dist/worker.mjs       3.5mb ⚠️
+  dist/migrate.mjs      1.0mb ⚠️
+  dist/server.mjs.map   9.8mb
+  dist/vercel.mjs.map   9.8mb
+  dist/worker.mjs.map   6.2mb
+  dist/migrate.mjs.map  2.0mb
+
+⚡ Done in 4404ms

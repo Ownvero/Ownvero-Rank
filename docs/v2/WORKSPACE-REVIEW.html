@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIGNAL · Workspace review</title>
+<style>
+:root{color-scheme:dark;font:16px/1.5 system-ui,sans-serif;background:#101816;color:#eef2ed}
+*{box-sizing:border-box}body{margin:auto;max-width:1800px;padding:clamp(16px,3vw,48px)}
+header,nav,.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid #365049;padding-bottom:18px}
+.brand{font-weight:800;letter-spacing:.18em;color:#7ce2b1}small{color:#b7cbc3}
+h1{font-size:clamp(25px,3vw,40px);letter-spacing:-.03em;margin:22px 0 13px}
+p{max-width:90ch;color:#c7dad3;margin:10px 0 18px}
+button,select{background:#1d302a;border:1px solid #46645a;border-radius:7px;color:inherit;font:inherit;padding:8px 14px;cursor:pointer}
+button:hover,button[aria-pressed=true]{color:#072218;background:#84e3b6}
+:focus-visible{outline:3px solid #eed896;outline-offset:4px}
+nav{justify-content:space-between}.pair{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
+figure{margin:0;min-width:0}figcaption{padding:9px 0;font-weight:600}
+img{display:block;max-width:100%;height:auto;border-radius:6px;cursor:zoom-in}
+button.shot{padding:0;display:block;border:0;background:none}
+.pair.single{grid-template-columns:1fr}.single img{width:auto;max-height:80vh}
+footer{font-size:14px;color:#b7cbc3;padding-top:18px}
+dialog{border:0;background:#101816;max-width:98vw;max-height:97vh;padding:12px}
+dialog::backdrop{background:#000c}dialog img{max-width:none;cursor:zoom-out}dialog button{position:sticky;top:0;left:0}
+@media(max-width:850px){.pair{grid-template-columns:1fr}select{width:100%}button{font-size:14px}}
+</style>
+<header><span class="brand">SIGNAL</span><small>Internal evaluation &nbsp; / &nbsp; 14 December 2026</small></header>
+<h1>Workspace review</h1>
+<nav aria-label="Review screenshots">
+<div class="controls"><select aria-label="Workspace or workflow" id="list"></select><button id="previous">Previous</button><button id="next">Next</button></div>
+<div id="modes" class="controls"><button aria-pressed="true">Compare</button><button aria-pressed="false">Before</button><button aria-pressed="false">After</button></div>
+</nav>
+<p id="note" aria-live="polite"></p>
+<div id="pair" class="pair"></div>
+<footer>Fictional data · Initial workspaces at 1440 × 900 · Select a screenshot to inspect it at full size. Data and draft counts differ between test sessions. The additional workflows are separate views.</footer>
+<dialog id="large"><button id="close">Close preview</button><img id="full" alt=""></dialog>
+<script>
+const screens=[
+['Overview','overview','Compare the action list and portfolio controls. The detailed imported portfolio is shown in the additional workflows.'],
+['Research','research','The new Inventories tab compares dated backlinks, local rank points and product offers. Keyword evidence remains in the same table.'],
+['Pages','pages','Inspect a URL and follow its evidence into a repair review. Verification depends on a later comparable audit.'],
+['Visibility','visibility','The evidence inspector remains the starting point. Model identity and receipt checks depend on the source.'],
+['Website','website','The queue accepts up to 100,000 URLs. A short immediate crawl retains its separate 25-page limit.'],
+['Opportunities','opportunities','The list now includes inventory reviews. Inspect a review to compare its original evidence and later verification.'],
+['Content','content','The editor adds a calendar and selected revision comparison. Check the evidence and approval area before proposing publication.'],
+['Automation','automation','Review planned work, approvals and unresolved charges. Most changes here are inside the tabs.'],
+['Reports','reports','Compare the source selector and export controls. Ad hoc executive totals can use live or imported evidence independently.'],
+['Settings','settings','Review the project scope for credentials. The client report manager is in Members & RBAC.'],
+['Onboarding','onboarding','The initial project form is preserved. Review discovered facts before saving a project.'],
+['Organic portfolio','analytics/organic-portfolio.png','Compare imported performance across properties with separate dates and sample coverage.'],
+['Weekly outlook','analytics/search-outlook.png','Check forecast uncertainty, holdouts and the simple comparison baseline.'],
+['Inventory comparison','completion/journeys/inventory-links.png','A reported HTTP error is evidence for a review. A full inventory is needed to infer a lost pair.'],
+['Mobile evidence','completion/journeys/inventory-evidence-mobile.png','Inspect the supplied fields, source and observation date.'],
+['Verified review','completion/journeys/inventory-verification.png','The later complete record verifies a target response. The reference details still show structured text.'],
+['Crawl preview','completion/website-change-previews.png','Inspect the proposed changes before touching a site.'],
+['Editorial calendar','editorial-agenda.png','Check assignments, due dates and planned publication. Dates do not dispatch content.'],
+['Revision comparison','editorial-compare.png','Compare the draft with an earlier version before restoring it.'],
+['Publication approval','connectors/publication-review.png','Review the exact revision and its supporting evidence. No outbound publication was made.'],
+['Client report','access/client-dark-390.png','This recipient view exposes aggregate figures for a single project.'],
+['Revoked report','access/client-revoked.png','A revoked code cannot reopen a report.']
+];
+const byId=id=>document.getElementById(id), list=byId('list'), modes=byId('modes'), pair=byId('pair');
+const images={};
+screens.forEach(([name],i)=>list.add(new Option(String(i+1).padStart(2,'0')+'   '+name,i)));
+let mode=0;
+function show(){
+ const [title,file,note]=screens[list.selectedIndex];
+ const single=file.endsWith('.png');
+ byId('note').textContent=note;
+ modes.style.display=single?'none':'flex';
+ Array.from(modes.children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===mode)));
+ pair.classList.toggle('single',single||mode>0);pair.replaceChildren();
+ const choices=single?[[title,file]]:[['Before · dfc788c7','completion/before/'+file+'-1440-light.png'],['After · completion branch','completion/after/'+file+'-1440-light.png']];
+ choices.forEach(([caption,path],i)=>{
+   if(!single && mode && i!==mode-1)return;
+   const f=document.createElement('figure'), description=document.createElement('figcaption'), img=new Image(), open=document.createElement('button');
+   description.textContent=caption;img.alt=title+' · '+caption;img.src=images[path]||'evidence/'+path;
+   open.className='shot';open.append(img);open.onclick=()=>{byId('full').src=img.src;byId('full').alt=img.alt;byId('large').showModal()};
+   f.append(description,open);pair.append(f)
+ });
+}
+list.onchange=show;
+Array.from(modes.children).forEach((b,i)=>b.onclick=()=>{mode=i;show()});
+function move(n){list.selectedIndex=(list.selectedIndex+n+screens.length)%screens.length;show()}
+byId('previous').onclick=()=>move(-1);byId('next').onclick=()=>move(1);
+byId('close').onclick=byId('full').onclick=()=>byId('large').close();
+show();
+</script>
+</html>

@@ -1,0 +1,54 @@
+Network signalpackage_default  Creating
+ Network signalpackage_default  Created
+ Volume signalpackage_signal_pgdata  Creating
+ Volume signalpackage_signal_pgdata  Created
+ Container signalpackage-postgres-1  Creating
+ Container signalpackage-postgres-1  Created
+ Container signalpackage-api-1  Creating
+ Container signalpackage-api-1  Created
+ Container signalpackage-worker-1  Creating
+ Container signalpackage-web-1  Creating
+ Container signalpackage-web-1  Created
+ Container signalpackage-worker-1  Created
+ Container signalpackage-postgres-1  Starting
+ Container signalpackage-postgres-1  Started
+ Container signalpackage-postgres-1  Waiting
+ Container signalpackage-postgres-1  Healthy
+ Container signalpackage-api-1  Starting
+ Container signalpackage-api-1  Started
+ Container signalpackage-postgres-1  Waiting
+ Container signalpackage-api-1  Waiting
+ Container signalpackage-api-1  Waiting
+ Container signalpackage-postgres-1  Healthy
+ Container signalpackage-api-1  Healthy
+ Container signalpackage-web-1  Starting
+ Container signalpackage-api-1  Healthy
+ Container signalpackage-worker-1  Starting
+ Container signalpackage-worker-1  Started
+ Container signalpackage-web-1  Started
+ Container signalpackage-web-1  Waiting
+ Container signalpackage-postgres-1  Waiting
+ Container signalpackage-api-1  Waiting
+ Container signalpackage-worker-1  Waiting
+ Container signalpackage-postgres-1  Healthy
+ Container signalpackage-api-1  Healthy
+ Container signalpackage-web-1  Healthy
+ Container signalpackage-worker-1  Healthy
+NAME                       IMAGE                  COMMAND                  SERVICE    CREATED              STATUS                    PORTS
+signalpackage-api-1        signal-runtime:amd64   "docker-entrypoint.s…"   api        About a minute ago   Up 13 seconds (healthy)   127.0.0.1:4000->4000/tcp
+signalpackage-postgres-1   postgres:16-alpine     "docker-entrypoint.s…"   postgres   About a minute ago   Up 25 seconds (healthy)   127.0.0.1:5432->5432/tcp
+signalpackage-web-1        signal-web:amd64       "/docker-entrypoint.…"   web        43 seconds ago       Up 6 seconds (healthy)    80/tcp, 127.0.0.1:5173->8080/tcp
+signalpackage-worker-1     signal-runtime:amd64   "docker-entrypoint.s…"   worker     43 seconds ago       Up 6 seconds (healthy)    4000/tcp
+ok
+{"status":"ok","service":"signal-api","timestamp":"2026-12-14T23:19:30.144Z"}{"needsBootstrap":true,"bootstrapTokenRequired":true,"setupBlocked":false}<title>SIGNAL — Search Intelligence Engine
+worker-1  | [SIGNAL worker] worker-f9f1ec7e8fe9-26182c started
+14|0014_workbook_reports
+0
+ Container signalpackage-worker-1  Stopping
+ Container signalpackage-web-1  Stopping
+ Container signalpackage-web-1  Stopped
+ Container signalpackage-worker-1  Stopped
+ Container signalpackage-api-1  Stopping
+ Container signalpackage-api-1  Stopped
+ Container signalpackage-postgres-1  Stopping
+ Container signalpackage-postgres-1  Stopped

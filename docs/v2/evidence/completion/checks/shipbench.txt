@@ -1,0 +1,105 @@
+$ tsx scripts/run-benchmarks.ts
+{
+  "measuredAt": "2026-12-14T23:17:41.018Z",
+  "brand": {
+    "totalCases": 50,
+    "tp": 25,
+    "fp": 0,
+    "tn": 25,
+    "fn": 0,
+    "precisionPct": 100,
+    "recallPct": 100,
+    "f1Pct": 100,
+    "coveragePct": 100,
+    "elapsedMs": 25.48,
+    "targetMet": true
+  },
+  "citation": {
+    "totalCases": 40,
+    "exactMatches": 40,
+    "accuracyPct": 100,
+    "precisionPct": 100,
+    "recallPct": 100,
+    "coveragePct": 100,
+    "elapsedMs": 4.99,
+    "targetMet": true
+  },
+  "technical": {
+    "totalSeededDefects": 27,
+    "detected": 27,
+    "detectionRatePct": 100,
+    "cleanPageFalsePositives": 0,
+    "coveragePct": 100,
+    "elapsedMs": 148.26,
+    "msPerPage": 5.11,
+    "targetMet": true
+  },
+  "simulation": {
+    "iterations": 100,
+    "elapsedMs": 12.7,
+    "msPerSimulation": 0.13,
+    "localCostCents": 0,
+    "equivalentPaidLlmEvalCostCents": 180
+  },
+  "adaptive": {
+    "rounds": 48,
+    "adaptiveCumulativeLift": 14.37,
+    "fixedRuleCumulativeLift": 8.61,
+    "adaptiveAvgCostCents": 115,
+    "fixedRuleAvgCostCents": 210,
+    "adaptiveLiftPerPound": 0.26,
+    "fixedRuleLiftPerPound": 0.085,
+    "adaptiveOutperformedFixed": true,
+    "finalStrategyWeights": [
+      {
+        "strategyKey": "answer_first_pricing_table",
+        "trials": 34,
+        "avgLift": 0.286,
+        "confidence": 0.97
+      },
+      {
+        "strategyKey": "verifiable_statistics_citations",
+        "trials": 2,
+        "avgLift": 0.15,
+        "confidence": 0.5
+      },
+      {
+        "strategyKey": "validated_service_offer_schema",
+        "trials": 18,
+        "avgLift": 0.291,
+        "confidence": 0.97
+      },
+      {
+        "strategyKey": "entity_disambiguation_corroboration",
+        "trials": 2,
+        "avgLift": 0.15,
+        "confidence": 0.5
+      }
+    ],
+    "isSyntheticBenchmark": true
+  },
+  "heldOut": {
+    "domain": "verveacoustics.example",
+    "brand": {
+      "cases": 20,
+      "precisionPct": 100,
+      "recallPct": 90,
+      "f1Pct": 94.74,
+      "targetMet": true
+    },
+    "citation": {
+      "cases": 20,
+      "exactMatches": 20,
+      "accuracyPct": 100,
+      "targetMet": true
+    },
+    "technical": {
+      "seededDefects": 10,
+      "detected": 10,
+      "detectionRatePct": 100,
+      "cleanPageFalsePositives": 0,
+      "targetMet": true
+    }
+  },
+  "allTargetsMet": true
+}

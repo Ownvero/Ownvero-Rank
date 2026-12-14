@@ -78,7 +78,7 @@ services:
     ports:
       - "127.0.0.1:5173:8080" # put Caddy/Nginx/Traefik TLS reverse proxy in front for public HTTPS
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      test: ["CMD", "wget", "-Y", "off", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
       interval: 15s
       timeout: 5s
       retries: 3

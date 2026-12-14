@@ -1,0 +1,4 @@
+PASS signal-runtime:amd64 sha256:af1a6ba9cd246ef054bc46f79475f3934fcd1fc0ad56bf46e699cc9c84034f6b matches container image 7 layers present
+PASS signal-web:amd64 sha256:71383251dab8c76ab23816b94dbc1d5ea5376dfc5f52ee120441760dd027290f matches container image 10 layers present
+PASS signal-runtime:arm64 sha256:5d08e6db9573d4b95fee6bb9a3b037b46a985d24e6779b56a30805f06527f4bb matches container image 7 layers present
+PASS signal-web:arm64 sha256:00fdf9937c5523581693f9ccd2edea8beaf4db3e8df3b3000b472e5bf2426706 matches container image 10 layers present

@@ -1,0 +1,70 @@
+$ node scripts/build-vercel.mjs
+[SIGNAL migrate] applied 0001_baseline, 0002_budget_reservations_schedules_indexes, 0003_onboarding_profile_prompts_nullable_metrics, 0004_product_completion, 0005_pdf_reports, 0006_investigation_indexes, 0007_rank_history_lookup, 0008_search_performance, 0009_page_evidence_indexes, 0010_crawl_frontier, 0011_access_controls, 0012_scoped_credentials, 0013_research_snapshots, 0014_workbook_reports
+$ tsc --noEmit && vite build
+vite v6.4.6 building for production...
+transforming...
+../../node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/util.js (400:0): A comment
+
+"// Wrapped in a `@__PURE__` IIFE: esbuild never tree-shakes a top-level initializer that contains a member access on `Number`, so the bare object literal survived into every bundle."
+
+in "../../node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/util.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+../../node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/regexes.js (74:0): A comment
+
+"/** Anchors a pattern source. The interpolation lives here rather than at the call site because
+ * esbuild will not drop a `@__PURE__` call whose own argument interpolates a variable, but it
+ * will drop `anchor(dateSource)`. Keeping it inline pinned `date` into every bundle. */"
+
+in "../../node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/regexes.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+✓ 3065 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                           0.96 kB │ gzip:   0.55 kB
+dist/assets/index-DOiQcCRv.css                          315.72 kB │ gzip:  50.69 kB
+dist/assets/tapWobble-EHucWtmb.js                         0.03 kB │ gzip:   0.05 kB
+dist/assets/ProgressBarMarkTooltip-BIGZ9zh7.js            0.26 kB │ gzip:   0.21 kB
+dist/assets/arrow-up-right-BzD2yVuw.js                    0.34 kB │ gzip:   0.27 kB
+dist/assets/SectionTabs-D4WwHjgj.js                       0.50 kB │ gzip:   0.33 kB
+dist/assets/scan-search-lDxyk-Dd.js                       0.56 kB │ gzip:   0.36 kB
+dist/assets/MenuBottomSheet-vNmoTwwz.js                   0.93 kB │ gzip:   0.55 kB
+dist/assets/evidence-LhZf4_qB.js                          0.93 kB │ gzip:   0.52 kB
+dist/assets/resolveSnapPoint-BRovrYts.js                  1.11 kB │ gzip:   0.65 kB
+dist/assets/statistics-BYc9vuGG.js                        2.15 kB │ gzip:   0.99 kB
+dist/assets/Tooltip-DlslZUJr.js                           2.27 kB │ gzip:   1.03 kB
+dist/assets/MenuBottomSheetActionList-Da94eFE9.js         2.33 kB │ gzip:   1.26 kB
+dist/assets/TapGestureRecognizer-D941hneg.js              2.73 kB │ gzip:   0.98 kB
+dist/assets/Grid-VTkEyE4X.js                              3.01 kB │ gzip:   1.31 kB
+dist/assets/PageReviewEvidence-mY08A9Ab.js                4.19 kB │ gzip:   1.97 kB
+dist/assets/nativeScroll-BhAxdsIM.js                      4.74 kB │ gzip:   2.16 kB
+dist/assets/Link-Ba1j3SPj.js                              4.96 kB │ gzip:   2.15 kB
+dist/assets/CheckboxListItem-BECRPZpt.js                  4.99 kB │ gzip:   2.30 kB
+dist/assets/TextArea-D6YGqfXm.js                          5.78 kB │ gzip:   2.67 kB
+dist/assets/useScrollableArea-SlJBaBjP.js                 7.48 kB │ gzip:   2.86 kB
+dist/assets/ClientReport-M6XWIPLn.js                      8.25 kB │ gzip:   3.55 kB
+dist/assets/ModalAnnounceProvider-BpI3buhU.js            10.61 kB │ gzip:   4.15 kB
+dist/assets/Pages-CRulTaMa.js                            17.31 kB │ gzip:   5.66 kB
+dist/assets/ListItem-BmAXqfHE.js                         19.34 kB │ gzip:   8.31 kB
+dist/assets/SwipeActionsLayer-D7N7cTWW.js                21.71 kB │ gzip:   8.72 kB
+dist/assets/Overview-MKsIDJUs.js                         25.14 kB │ gzip:   8.40 kB
+dist/assets/ComposedChart-BTOefh6b.js                    34.30 kB │ gzip:   8.50 kB
+dist/assets/OnboardingView-Bnyasqej.js                   35.92 kB │ gzip:  12.19 kB
+dist/assets/SegmentedControlItem-BjQibeSA.js             37.23 kB │ gzip:  13.84 kB
+dist/assets/useIndicator-iy4F218r.js                     46.74 kB │ gzip:  16.19 kB
+dist/assets/BottomSheet-D9fa9Hhp.js                      57.61 kB │ gzip:  19.99 kB
+dist/assets/AutomationReportsSettingsViews-4y9fmYF3.js   57.89 kB │ gzip:  15.73 kB
+dist/assets/Table-B5incKI6.js                            71.42 kB │ gzip:  24.68 kB
+dist/assets/useGestureRecognizer-B-FQ4IJx.js             77.71 kB │ gzip:  22.03 kB
+dist/assets/VisibilityAndWebsiteViews-Bo0S90Yn.js        77.99 kB │ gzip:  24.47 kB
+dist/assets/OverviewAndResearchViews-B_5lCxTr.js         78.80 kB │ gzip:  24.32 kB
+dist/assets/scrollKeyboardDelegation-DbueMjwI.js         79.81 kB │ gzip:  27.93 kB
+dist/assets/App-BrLXy1tA.js                             196.24 kB │ gzip:  65.17 kB
+dist/assets/react-runtime-BNsfb0vK.js                   223.37 kB │ gzip:  69.30 kB
+dist/assets/OpportunitiesAndContentViews-BqqKnkAO.js    253.33 kB │ gzip:  81.38 kB
+dist/assets/SignalPrimitives-B_JzKyZ9.js                403.19 kB │ gzip: 111.41 kB
+dist/assets/index-D8R_JvF-.js                           446.45 kB │ gzip: 149.26 kB
+✓ built in 1m 8s
+
+  dist/vercel.mjs      5.8mb ⚠️
+  dist/vercel.mjs.map  9.8mb
+
+⚡ Done in 2549ms
+[build-vercel] .vercel/output ready

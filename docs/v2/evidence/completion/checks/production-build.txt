@@ -1,0 +1,79 @@
+$ pnpm -r --workspace-concurrency=2 build
+Scope: 10 of 11 workspace projects
+packages/contracts build$ tsc -p tsconfig.json
+packages/contracts build: Done
+apps/web build$ tsc --noEmit && vite build
+packages/ai-visibility build$ tsc -p tsconfig.json
+packages/ai-visibility build: Done
+packages/db build$ tsc -p tsconfig.json
+packages/db build: Done
+packages/search-infra build$ tsc -p tsconfig.json
+apps/web build: vite v6.4.6 building for production...
+apps/web build: transforming...
+packages/search-infra build: Done
+packages/jobs build$ tsc -p tsconfig.json
+apps/web build: ../../node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/regexes.js (74:0): A comment
+apps/web build: "/** Anchors a pattern source. The interpolation lives here rather than at the call site because
+apps/web build:  * esbuild will not drop a `@__PURE__` call whose own argument interpolates a variable, but it
+apps/web build:  * will drop `anchor(dateSource)`. Keeping it inline pinned `date` into every bundle. */"
+apps/web build: in "../../node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/regexes.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+apps/web build: ../../node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/util.js (400:0): A comment
+apps/web build: "// Wrapped in a `@__PURE__` IIFE: esbuild never tree-shakes a top-level initializer that contains a member access on `Number`, so the bare object literal survived into every bundle."
+apps/web build: in "../../node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/util.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+packages/jobs build: Done
+packages/intelligence build$ tsc -p tsconfig.json
+packages/intelligence build: Done
+packages/content-execution build$ tsc -p tsconfig.json
+apps/web build: ✓ 3065 modules transformed.
+apps/web build: rendering chunks...
+apps/web build: computing gzip size...
+apps/web build: dist/index.html                                           0.96 kB │ gzip:   0.55 kB
+apps/web build: dist/assets/index-DOiQcCRv.css                          315.72 kB │ gzip:  50.69 kB
+apps/web build: dist/assets/tapWobble-EHucWtmb.js                         0.03 kB │ gzip:   0.05 kB
+apps/web build: dist/assets/ProgressBarMarkTooltip-BIGZ9zh7.js            0.26 kB │ gzip:   0.21 kB
+apps/web build: dist/assets/arrow-up-right-BzD2yVuw.js                    0.34 kB │ gzip:   0.27 kB
+apps/web build: dist/assets/SectionTabs-D4WwHjgj.js                       0.50 kB │ gzip:   0.33 kB
+apps/web build: dist/assets/scan-search-lDxyk-Dd.js                       0.56 kB │ gzip:   0.36 kB
+apps/web build: dist/assets/MenuBottomSheet-vNmoTwwz.js                   0.93 kB │ gzip:   0.55 kB
+apps/web build: dist/assets/evidence-LhZf4_qB.js                          0.93 kB │ gzip:   0.52 kB
+apps/web build: dist/assets/resolveSnapPoint-BRovrYts.js                  1.11 kB │ gzip:   0.65 kB
+apps/web build: dist/assets/statistics-BYc9vuGG.js                        2.15 kB │ gzip:   0.99 kB
+apps/web build: dist/assets/Tooltip-DlslZUJr.js                           2.27 kB │ gzip:   1.03 kB
+apps/web build: dist/assets/MenuBottomSheetActionList-Da94eFE9.js         2.33 kB │ gzip:   1.26 kB
+apps/web build: dist/assets/TapGestureRecognizer-D941hneg.js              2.73 kB │ gzip:   0.98 kB
+apps/web build: dist/assets/Grid-VTkEyE4X.js                              3.01 kB │ gzip:   1.31 kB
+apps/web build: dist/assets/PageReviewEvidence-mY08A9Ab.js                4.19 kB │ gzip:   1.97 kB
+apps/web build: dist/assets/nativeScroll-BhAxdsIM.js                      4.74 kB │ gzip:   2.16 kB
+apps/web build: dist/assets/Link-Ba1j3SPj.js                              4.96 kB │ gzip:   2.15 kB
+apps/web build: dist/assets/CheckboxListItem-BECRPZpt.js                  4.99 kB │ gzip:   2.30 kB
+apps/web build: dist/assets/TextArea-D6YGqfXm.js                          5.78 kB │ gzip:   2.67 kB
+apps/web build: dist/assets/useScrollableArea-SlJBaBjP.js                 7.48 kB │ gzip:   2.86 kB
+apps/web build: dist/assets/ClientReport-M6XWIPLn.js                      8.25 kB │ gzip:   3.55 kB
+apps/web build: dist/assets/ModalAnnounceProvider-BpI3buhU.js            10.61 kB │ gzip:   4.15 kB
+apps/web build: dist/assets/Pages-CRulTaMa.js                            17.31 kB │ gzip:   5.66 kB
+apps/web build: dist/assets/ListItem-BmAXqfHE.js                         19.34 kB │ gzip:   8.31 kB
+apps/web build: dist/assets/SwipeActionsLayer-D7N7cTWW.js                21.71 kB │ gzip:   8.72 kB
+apps/web build: dist/assets/Overview-MKsIDJUs.js                         25.14 kB │ gzip:   8.40 kB
+apps/web build: dist/assets/ComposedChart-BTOefh6b.js                    34.30 kB │ gzip:   8.50 kB
+apps/web build: dist/assets/OnboardingView-Bnyasqej.js                   35.92 kB │ gzip:  12.19 kB
+apps/web build: dist/assets/SegmentedControlItem-BjQibeSA.js             37.23 kB │ gzip:  13.84 kB
+apps/web build: dist/assets/useIndicator-iy4F218r.js                     46.74 kB │ gzip:  16.19 kB
+apps/web build: dist/assets/BottomSheet-D9fa9Hhp.js                      57.61 kB │ gzip:  19.99 kB
+apps/web build: dist/assets/AutomationReportsSettingsViews-4y9fmYF3.js   57.89 kB │ gzip:  15.73 kB
+apps/web build: dist/assets/Table-B5incKI6.js                            71.42 kB │ gzip:  24.68 kB
+apps/web build: dist/assets/useGestureRecognizer-B-FQ4IJx.js             77.71 kB │ gzip:  22.03 kB
+apps/web build: dist/assets/VisibilityAndWebsiteViews-Bo0S90Yn.js        77.99 kB │ gzip:  24.47 kB
+apps/web build: dist/assets/OverviewAndResearchViews-B_5lCxTr.js         78.80 kB │ gzip:  24.32 kB
+apps/web build: dist/assets/scrollKeyboardDelegation-DbueMjwI.js         79.81 kB │ gzip:  27.93 kB
+apps/web build: dist/assets/App-BrLXy1tA.js                             196.24 kB │ gzip:  65.17 kB
+apps/web build: dist/assets/react-runtime-BNsfb0vK.js                   223.37 kB │ gzip:  69.30 kB
+apps/web build: dist/assets/OpportunitiesAndContentViews-BqqKnkAO.js    253.33 kB │ gzip:  81.38 kB
+apps/web build: dist/assets/SignalPrimitives-B_JzKyZ9.js                403.19 kB │ gzip: 111.41 kB
+apps/web build: dist/assets/index-D8R_JvF-.js                           446.45 kB │ gzip: 149.26 kB
+apps/web build: ✓ built in 1m 19s
+apps/web build: Done
+packages/content-execution build: Done
+apps/api build$ tsc -p tsconfig.json
+apps/mcp build$ tsc -p tsconfig.json
+apps/mcp build: Done
+apps/api build: Done

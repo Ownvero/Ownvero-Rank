@@ -1,0 +1,2 @@
+PASS MCP SDK in-memory initialize, list, call and reject invalid tool arguments
+PASS Cheerio ESM and CommonJS selector parsing

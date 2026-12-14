@@ -1,0 +1,3 @@
+PASS 634 Zod 3.25.76 vs 4.6.7 representative defaults, malformed inputs, explicit nullables and unknown keys
+Nonrepresentable budget Infinity v3 accepted false v4 accepted false
+Nonrepresentable budget 9007199254740992 v3 accepted true v4 accepted false

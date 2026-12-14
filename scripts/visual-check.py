@@ -18,7 +18,7 @@ errors = []
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROME_PATH") or None)
     page = browser.new_page()
-    page.set_default_timeout(8000)
+    page.set_default_timeout(int(os.getenv("SIGNAL_BROWSER_TIMEOUT_MS", "20000")))
     auth = page.request.post(base+"/api/auth/login",data={"email":"qa@signal.test","password":"signal-qa-password-2026"},headers={"x-requested-with":"signal"})
     assert auth.ok, auth.status
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -33,7 +33,12 @@ with sync_playwright() as pw:
                 started=time.monotonic()
                 page.goto(url + section,wait_until="networkidle")
                 page.locator('#astryx-app-shell-main').first.wait_for()
+                # A lazy-loaded route and its skeleton share a shell. Wait for the
+                # section content before checking geometry, theme and accessibility.
+                page.wait_for_function("""() => (document.querySelector('#astryx-app-shell-main')?.innerText.trim().length || 0) > 80""")
                 if section=="overview": page.get_by_text("AI citation rate",exact=True).wait_for()
+                if section=="pages": page.get_by_role("table").first.wait_for()
+                if section=="overview": page.get_by_role("table").first.wait_for()
                 if section=="research": page.get_by_text("matching ·", exact=False).first.wait_for()
                 # Network idle can precede a deferred section rendering its controls.
                 if section=="automation":

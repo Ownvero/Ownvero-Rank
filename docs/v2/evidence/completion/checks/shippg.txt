@@ -1,0 +1,132 @@
+$ vitest run --hookTimeout=120000 --testTimeout=120000 --maxWorkers=2
+
+ RUN  v3.2.7 <candidate>
+
+ ✓ packages/search-infra/src/safe-http.test.ts (4 tests) 133ms
+ ✓ packages/intelligence/src/intelligence.test.ts (4 tests) 79ms
+ ✓ apps/api/src/api.test.ts (14 tests) 35214ms
+   ✓ @signal/api integration & security > enforces tenant isolation from memberships, CSRF on cookie writes, and server-side RBAC  1310ms
+   ✓ @signal/api integration & security > refuses restoring a backup into a different workspace  657ms
+   ✓ @signal/api integration & security > fails closed when production setup has no bootstrap token  4417ms
+   ✓ @signal/api integration & security > never simulates silently, labels pasted answers as imported, and uses vault keys without double execution  1094ms
+   ✓ @signal/api integration & security > holds uncertain supplier charges, prevents duplicate dispatch and allows one owner reconciliation  588ms
+   ✓ @signal/api integration & security > runs scheduled work only through an authenticated, bounded cron tick  5818ms
+   ✓ @signal/api integration & security > completes onboarding with confirmed facts, metric-free portfolios and capability-aware monitoring  15955ms
+   ✓ @signal/api integration & security > executes complete onboarding -> audit -> loop -> approval -> publish -> rollback -> vault -> OVELIO workflow  470ms
+ ✓ packages/jobs/src/jobs.test.ts (7 tests) 35006ms
+   ✓ @signal/jobs durable queue (PostgreSQL) > holds the reserve on an uncertain paid dispatch through expiry, cancellation and manual reconciliation  7897ms
+   ✓ @signal/jobs durable queue (PostgreSQL) > deduplicates by idempotency key without re-reserving budget  10066ms
+   ✓ @signal/jobs durable queue (PostgreSQL) > reserves budget atomically and settles actual cost exactly once  1837ms
+   ✓ @signal/jobs durable queue (PostgreSQL) > recovers crashed leases, stops stale workers settling, and fails exhausted jobs releasing budget  1705ms
+   ✓ @signal/jobs durable queue (PostgreSQL) > retries with backoff, then fails permanently; cancellation releases reservations  4265ms
+   ✓ @signal/jobs durable queue (PostgreSQL) > enqueues each schedule slot exactly once across repeated ticks  2212ms
+   ✓ @signal/jobs durable queue (PostgreSQL) > never overspends or double-claims under real concurrency  7021ms
+stdout | apps/api/src/crawl-jobs.test.ts > durable site crawl > recovers after loss of a lease, fences stale attempts and commits one 25-page result
+{"workload":"simulated HTML, 10/25 pages checkpointed","driver":"postgres","resumeAndCommitMs":1075,"processRssMiB":257}
+
+ ✓ apps/api/src/access.test.ts (7 tests) 14945ms
+   ✓ Administrative controls and client access > requires an exact, session-bound deletion approval and permits only one concurrent execution  984ms
+   ✓ Administrative controls and client access > requires both the matching tenant ID and a fresh approval even for owners  857ms
+   ✓ Administrative controls and client access > preserves a failed provider charge until owner review before project or workspace erasure  1159ms
+   ✓ Administrative controls and client access > authenticates JSON exports, rejects checksum-only edits and encrypted envelopes under a different key  684ms
+   ✓ Administrative controls and client access > supports encrypted snapshots above the global body cap and refuses non-restorable sizes  2811ms
+   ✓ Administrative controls and client access > limits each client code to a single aggregate report and honours revocation and expiry  339ms
+   ✓ Administrative controls and client access > restricts staff details, approval evidence, raw answers and connector config for a read-only account  951ms
+ ✓ apps/api/src/crawl-jobs.test.ts (6 tests) 13892ms
+   ✓ durable site crawl > serialises host slots across workers, shares aliases and honours cancellation while waiting  374ms
+   ✓ durable site crawl > authorises jobs and schedules, validates scope and budgets, strips untrusted fields and deduplicates  417ms
+   ✓ durable site crawl > accepts each inventory budget and resumes a large crawl across normal worker turns without using retries  6313ms
+   ✓ durable site crawl > stops after cancellation during a fetch, clears checkpoints and publishes no partial results  418ms
+   ✓ durable site crawl > recovers after loss of a lease, fences stale attempts and commits one 25-page result  1658ms
+   ✓ durable site crawl > rolls back all crawl evidence if the final audit write fails, then retries from the checkpoint  509ms
+ ✓ packages/db/src/auth.test.ts (2 tests) 16656ms
+   ✓ @signal/db auth > bootstraps exactly one first owner and derives tenant/role from memberships only  10381ms
+   ✓ @signal/db auth > caps API tokens by live membership, honours revocation and protects the last owner  6271ms
+ ✓ packages/db/src/db.test.ts (2 tests) 16516ms
+   ✓ @signal/db > encrypts and decrypts secrets with AES-256-GCM and rejects tampering  648ms
+   ✓ @signal/db > enforces tenant isolation and verifies checksummed backup/restore roundtrip on real PostgreSQL (PGlite)  15861ms
+ ✓ packages/db/src/backup.test.ts (4 tests) 4504ms
+   ✓ Customer-owned backup > recovers dated project data without reactivating schedules, credentials or pending writes  800ms
+ ✓ apps/api/src/hardening.test.ts (6 tests) 6646ms
+   ✓ @signal/api spending, security hardening, real workforce & commercial release gates > enforces atomic budget reservation, idempotency deduplication, and failure reconciliation on paid DataForSEO routes  1018ms
+   ✓ @signal/api spending, security hardening, real workforce & commercial release gates > rejects stale approvals (409 STALE_APPROVAL) when content version changes after approval submission  437ms
+   ✓ @signal/api spending, security hardening, real workforce & commercial release gates > executes real multi-step Workforce workflows producing persisted deliverables and enforces independent RBAC tool gates  381ms
+   ✓ @signal/api spending, security hardening, real workforce & commercial release gates > supports opportunity lifecycle PATCH, real binary PDF download, integration connection tests, secret revocation, and offline perpetual licensing  623ms
+ ✓ apps/api/src/page-intelligence.test.ts (6 tests) 8160ms
+   ✓ Page intelligence > requires a fresh comparable audit after implementation before verifying a page repair  1799ms
+ ✓ apps/api/src/publication-guard.test.ts (6 tests) 8040ms
+   ✓ Version-bound external publication > refuses replacement evidence, another project, disabled or changed destinations, and unsigned legacy approvals  412ms
+   ✓ Version-bound external publication > commits one claim before dispatch and serializes edits, duplicate publication and rollback  979ms
+   ✓ Version-bound external publication > rejects a stale rollback after a later revision and a modified rollback receipt  387ms
+   ✓ Version-bound external publication > refuses a rotated key for another endpoint on the approved host, including on rollback  711ms
+   ✓ Version-bound external publication > requires a real webhook receipt and a documented, version-bound manual check to unlock a failed dispatch  472ms
+ ✓ apps/api/src/research-grid.test.ts (6 tests) 7182ms
+   ✓ Research workbench > pages and sorts in PostgreSQL with literal filters, clamped pages and nulls last  584ms
+   ✓ Research workbench > exports all matching pages or selected IDs with safe CSV cells  302ms
+ ✓ apps/api/src/content-revisions.test.ts (7 tests) 6239ms
+   ✓ Content revisions > serializes concurrent writes and keeps restore history across reload  513ms
+   ✓ Content revisions > keeps failed gates in draft and never autosaves over an approval  462ms
+   ✓ Content revisions > serializes approval decisions, validates the action and keeps approval separate from publication  412ms
+ ✓ apps/api/src/completion.test.ts (5 tests) 7908ms
+   ✓ @signal/api completion endpoints > reports integration status across all 14 providers and reflects stored vault secrets  331ms
+   ✓ @signal/api completion endpoints > imports keywords & backlinks via RFC-4180 CSV while keeping unknown metrics strictly NULL  522ms
+   ✓ @signal/api completion endpoints > ingests AI crawler logs, manages prompts, and auto-generates evidence-backed opportunities  491ms
+   ✓ @signal/api completion endpoints > bumps content versions, creates connectors, executes specialist tasks, and enforces RBAC  1140ms
+ ✓ apps/api/src/snapshots.test.ts (5 tests) 6488ms
+   ✓ Authorised research snapshots > records one snapshot per day and cohort, never infers loss across partial coverage  475ms
+   ✓ Authorised research snapshots > surfaces offer conflicts per variant, uses unknown for missing page evidence and rejects malformed input  330ms
+   ✓ Authorised research snapshots > exports branded workbooks through the report archive and source snapshots through project scope  323ms
+   ✓ Authorised research snapshots > binds one review to its dated evidence and requires a fresh, matching repair before verification  591ms
+ ✓ apps/api/src/search-performance.test.ts (8 tests) 15777ms
+   ✓ Imported Search Console evidence > isolates projects, denies foreign or read-only writes and leaves absent history unknown  360ms
+   ✓ Imported Search Console evidence > rejects incorrect grains, conflicts, invalid dates, hosts, malformed quotes and oversized files atomically  1191ms
+   ✓ Imported Search Console evidence > imports once across concurrent calls, preserves row identity and audits only counts and dates  756ms
+   ✓ Imported Search Console evidence > weights by impressions, separates date windows and withholds incomplete comparisons  411ms
+   ✓ Imported Search Console evidence > explains click declines, stable-position CTR losses, recurring page overlap and paged source evidence  2072ms
+   ✓ Imported Search Console evidence > replaces corrected rows without adding observations and round-trips JSON backups, including pre-0008 bundles  2446ms
+   ✓ Imported Search Console evidence > traces sustained page declines to three full periods and an exact project page  715ms
+ ✓ apps/api/src/website-investigation.test.ts (6 tests) 15206ms
+   ✓ Website investigation > selects only completed, non-overlapping and like-for-like history outside the overview sample  2628ms
+   ✓ Website investigation > requires membership, denies out-of-project records and returns an empty run list for new projects  606ms
+   ✓ Website investigation > paginates on the union of requested URLs so missing pages and paired history stay together  2512ms
+   ✓ Website investigation > previews scoped URL changes without copying private URLs, replacing policy or publishing  459ms
+   ✓ Website investigation > compares pasted HTML only with previous independent snapshots of the same URL  1294ms
+ ✓ packages/search-infra/src/crawl-policy.test.ts (9 tests) 647ms
+   ✓ multi-page crawl boundaries > checks redirects, sitemaps, port and robots scope before opening a socket  439ms
+ ✓ apps/api/src/outcomes.test.ts (5 tests) 12259ms
+   ✓ controlled outcomes > filters live evidence, rejects inconclusive learning, and atomically consumes a significant result once  12168ms
+ ✓ apps/api/src/credential-scope.test.ts (3 tests) 7795ms
+   ✓ Credential boundaries > rotates and revokes each override independently while preserving the workspace default  627ms
+   ✓ Credential boundaries > sends a WordPress test only to the approved HTTPS installation  1406ms
+ ✓ packages/search-infra/src/search-completion.test.ts (5 tests) 1849ms
+   ✓ @signal/search-infra completion adapters & multi-page crawler > multi-page crawler discovers sitemap URLs, flags robots AI blocks, detects orphan pages, skips unchanged hashes, and groups issues  1721ms
+ ✓ packages/ai-visibility/src/probe-cost.test.ts (4 tests) 149ms
+ ✓ packages/content-execution/src/completion.test.ts (3 tests) 109ms
+ ✓ packages/ai-visibility/src/provider-adapters.test.ts (9 tests) 224ms
+ ✓ packages/ai-visibility/src/ai-visibility.test.ts (5 tests) 120ms
+ ✓ packages/search-infra/src/search-infra.test.ts (5 tests) 368ms
+ ✓ packages/content-execution/src/content-execution.test.ts (3 tests) 24ms
+ ✓ packages/search-infra/src/site-discovery.test.ts (3 tests) 601ms
+   ✓ discoverSite > extracts evidence-backed identity, offerings, pricing, audiences, questions, structure and competitors  588ms
+ ✓ packages/content-execution/src/reporting.test.ts (4 tests) 123ms
+ ✓ packages/contracts/src/contracts.test.ts (7 tests) 385ms
+ ✓ packages/search-infra/src/first-party-adapters.test.ts (6 tests) 141ms
+ ✓ apps/web/src/views/website-findings.test.ts (4 tests) 45ms
+ ✓ apps/web/src/visibility.test.ts (4 tests) 155ms
+ ✓ packages/intelligence/src/search-signals.test.ts (5 tests) 51ms
+ ✓ packages/search-infra/src/provider-cost.test.ts (1 test) 76ms
+ ✓ apps/web/src/worklist.test.ts (2 tests) 86ms
+ ✓ apps/api/src/portfolio.test.ts (1 test) 5822ms
+   ✓ period and source isolation > keeps adjacent windows disjoint and respects origin, tenant and conversion type  5796ms
+ ✓ packages/db/src/migrations.pg.test.ts (1 test) 3102ms
+   ✓ migrations on real PostgreSQL > applies once under concurrent runners, is idempotent, and detects tampering  3100ms
+ ✓ packages/contracts/src/cost.test.ts (2 tests) 53ms
+ ✓ packages/content-execution/src/receipts.test.ts (2 tests) 64ms
+ ✓ apps/web/src/pulse.test.ts (2 tests) 108ms
+ ✓ apps/web/src/navigation.test.ts (1 test) 13ms
+ ✓ apps/api/src/integration-tester.test.ts (1 test) 13ms
+
+ Test Files  44 passed (44)
+      Tests  202 passed (202)
+   Start at  23:09:08
+   Duration  232.54s (transform 8.56s, setup 0ms, collect 143.09s, tests 252.97s, environment 22ms, prepare 18.55s)

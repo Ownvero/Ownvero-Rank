@@ -1,0 +1,9 @@
+$ python3 -m unittest discover -s workers/python-research/tests -v
+test_compute_sample_size_per_arm (test_worker.TestPythonResearchWorker.test_compute_sample_size_per_arm) ... ok
+test_extract_main_content_strips_boilerplate (test_worker.TestPythonResearchWorker.test_extract_main_content_strips_boilerplate) ... ok
+test_score_citation_prominence (test_worker.TestPythonResearchWorker.test_score_citation_prominence) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+OK

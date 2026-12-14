@@ -1,0 +1,232 @@
+$ pnpm typecheck && pnpm test && pnpm test:benchmarks && pnpm test:python
+$ pnpm -r --workspace-concurrency=2 typecheck
+Scope: 10 of 11 workspace projects
+packages/contracts typecheck$ tsc --noEmit -p tsconfig.json
+packages/contracts typecheck: Done
+apps/web typecheck$ tsc --noEmit
+packages/ai-visibility typecheck$ tsc --noEmit -p tsconfig.json
+packages/ai-visibility typecheck: Done
+packages/db typecheck$ tsc --noEmit -p tsconfig.json
+packages/db typecheck: Done
+packages/search-infra typecheck$ tsc --noEmit -p tsconfig.json
+apps/web typecheck: Done
+packages/jobs typecheck$ tsc --noEmit -p tsconfig.json
+packages/jobs typecheck: Done
+packages/search-infra typecheck: Done
+packages/intelligence typecheck$ tsc --noEmit -p tsconfig.json
+packages/intelligence typecheck: Done
+packages/content-execution typecheck$ tsc --noEmit -p tsconfig.json
+packages/content-execution typecheck: Done
+apps/api typecheck$ tsc --noEmit -p tsconfig.json
+apps/mcp typecheck$ tsc --noEmit -p tsconfig.json
+apps/mcp typecheck: Done
+apps/api typecheck: Done
+$ vitest run
+
+ RUN  v3.2.7 <baseline>
+
+ ✓ apps/api/src/completion.test.ts (5 tests) 13631ms
+   ✓ @signal/api completion endpoints > imports keywords & backlinks via RFC-4180 CSV while keeping unknown metrics strictly NULL  347ms
+   ✓ @signal/api completion endpoints > ingests AI crawler logs, manages prompts, and auto-generates evidence-backed opportunities  344ms
+   ✓ @signal/api completion endpoints > bumps content versions, creates connectors, executes specialist tasks, and enforces RBAC  613ms
+ ✓ apps/api/src/hardening.test.ts (6 tests) 13793ms
+   ✓ @signal/api spending, security hardening, real workforce & commercial release gates > enforces atomic budget reservation, idempotency deduplication, and failure reservation release on paid DataForSEO routes  934ms
+   ✓ @signal/api spending, security hardening, real workforce & commercial release gates > executes real multi-step Workforce workflows producing persisted deliverables and enforces independent RBAC tool gates  488ms
+   ✓ @signal/api spending, security hardening, real workforce & commercial release gates > supports opportunity lifecycle PATCH, real binary PDF download, integration connection tests, secret revocation, and offline perpetual licensing  416ms
+ ✓ packages/ai-visibility/src/provider-adapters.test.ts (9 tests) 89ms
+ ✓ packages/search-infra/src/search-completion.test.ts (4 tests) 1323ms
+   ✓ @signal/search-infra completion adapters & multi-page crawler > multi-page crawler discovers sitemap URLs, flags robots AI blocks, detects orphan pages, skips unchanged hashes, and groups issues  1277ms
+ ✓ apps/api/src/api.test.ts (13 tests) 30176ms
+   ✓ @signal/api integration & security > enforces tenant isolation from memberships, CSRF on cookie writes, and server-side RBAC  1114ms
+   ✓ @signal/api integration & security > issues tenant-bound API tokens capped by role, and revokes them  337ms
+   ✓ @signal/api integration & security > refuses restoring a backup into a different workspace  543ms
+   ✓ @signal/api integration & security > fails closed when production setup has no bootstrap token  4399ms
+   ✓ @signal/api integration & security > never simulates silently, labels pasted answers as imported, and uses vault keys without double execution  338ms
+   ✓ @signal/api integration & security > runs scheduled work only through an authenticated, bounded cron tick  6310ms
+   ✓ @signal/api integration & security > completes onboarding with confirmed facts, metric-free portfolios and capability-aware monitoring  6806ms
+   ✓ @signal/api integration & security > executes complete onboarding -> audit -> loop -> approval -> publish -> rollback -> vault -> OVELIO workflow  1141ms
+stdout | apps/api/src/crawl-jobs.test.ts > durable site crawl > recovers after loss of a lease, fences stale attempts and commits one 25-page result
+{"workload":"simulated HTML, 10/25 pages checkpointed","driver":"pglite","resumeAndCommitMs":1000,"processRssMiB":564}
+
+ ✓ apps/api/src/crawl-jobs.test.ts (4 tests) 14713ms
+   ✓ durable site crawl > authorises jobs and schedules, validates scope and budgets, strips untrusted fields and deduplicates  313ms
+   ✓ durable site crawl > recovers after loss of a lease, fences stale attempts and commits one 25-page result  1541ms
+   ✓ durable site crawl > rolls back all crawl evidence if the final audit write fails, then retries from the checkpoint  432ms
+ ✓ packages/intelligence/src/intelligence.test.ts (3 tests) 115ms
+ ✓ packages/content-execution/src/completion.test.ts (3 tests) 184ms
+ ✓ apps/api/src/outcomes.test.ts (5 tests) 18350ms
+   ✓ controlled outcomes > filters live evidence, rejects inconclusive learning, and atomically consumes a significant result once  18304ms
+ ✓ apps/api/src/search-performance.test.ts (6 tests) 13570ms
+   ✓ Imported Search Console evidence > isolates projects, denies foreign or read-only writes and leaves absent history unknown  460ms
+   ✓ Imported Search Console evidence > rejects incorrect grains, conflicts, invalid dates, hosts, malformed quotes and oversized files atomically  567ms
+   ✓ Imported Search Console evidence > explains click declines, stable-position CTR losses, recurring page overlap and paged source evidence  702ms
+   ✓ Imported Search Console evidence > replaces corrected rows without adding observations and round-trips JSON backups, including pre-0008 bundles  844ms
+ ✓ apps/api/src/research-grid.test.ts (6 tests) 11773ms
+   ✓ Research workbench > pages and sorts in PostgreSQL with literal filters, clamped pages and nulls last  612ms
+   ✓ Research workbench > exports all matching pages or selected IDs with safe CSV cells  512ms
+   ✓ Research workbench > keeps recent search snapshots separate and reconciles domain and gap response fields  335ms
+ ✓ apps/api/src/publication-guard.test.ts (4 tests) 13045ms
+   ✓ Version-bound external publication > refuses replacement evidence, another project, disabled or changed destinations, and unsigned legacy approvals  1136ms
+   ✓ Version-bound external publication > commits one claim before dispatch and serializes edits, duplicate publication and rollback  1248ms
+   ✓ Version-bound external publication > keeps ambiguous responses out of published state and prevents automatic retry  753ms
+   ✓ Version-bound external publication > rejects a stale rollback after a later revision and a modified rollback receipt  1426ms
+ ✓ apps/api/src/content-revisions.test.ts (3 tests) 11476ms
+   ✓ Content revisions > serializes concurrent writes and keeps restore history across reload  1636ms
+   ✓ Content revisions > keeps failed gates in draft and never autosaves over an approval  960ms
+   ✓ Content revisions > serializes approval decisions, validates the action and keeps approval separate from publication  676ms
+ ✓ packages/search-infra/src/crawl-policy.test.ts (8 tests) 297ms
+ ✓ apps/api/src/website-investigation.test.ts (4 tests) 21203ms
+   ✓ Website investigation > selects only completed, non-overlapping and like-for-like history outside the overview sample  951ms
+   ✓ Website investigation > requires membership, denies out-of-project records and returns an empty run list for new projects  632ms
+   ✓ Website investigation > compares pasted HTML only with previous independent snapshots of the same URL  623ms
+ ✓ packages/ai-visibility/src/ai-visibility.test.ts (5 tests) 187ms
+ ✓ packages/search-infra/src/search-infra.test.ts (4 tests) 93ms
+ ✓ packages/search-infra/src/site-discovery.test.ts (3 tests) 190ms
+ ✓ apps/web/src/visibility.test.ts (4 tests) 54ms
+ ✓ packages/content-execution/src/content-execution.test.ts (2 tests) 57ms
+ ✓ apps/api/src/page-intelligence.test.ts (5 tests) 12429ms
+   ✓ Page intelligence > separates missing coverage from actual issues on converting pages and respects the selected scope  327ms
+   ✓ Page intelligence > uses a distinct import anchor, no demo leakage and literal filtering  398ms
+   ✓ Page intelligence > starts one auditable review under concurrent requests and reuses open work  303ms
+ ✓ packages/content-execution/src/reporting.test.ts (3 tests) 96ms
+ ✓ packages/contracts/src/contracts.test.ts (4 tests) 32ms
+ ✓ packages/jobs/src/jobs.test.ts (6 tests | 1 skipped) 37637ms
+   ✓ @signal/jobs durable queue (PGlite) > deduplicates by idempotency key without re-reserving budget  13257ms
+   ✓ @signal/jobs durable queue (PGlite) > reserves budget atomically and settles actual cost exactly once  7793ms
+   ✓ @signal/jobs durable queue (PGlite) > recovers crashed leases, stops stale workers settling, and fails exhausted jobs releasing budget  7812ms
+   ✓ @signal/jobs durable queue (PGlite) > retries with backoff, then fails permanently; cancellation releases reservations  4310ms
+   ✓ @signal/jobs durable queue (PGlite) > enqueues each schedule slot exactly once across repeated ticks  4463ms
+ ✓ apps/web/src/worklist.test.ts (2 tests) 11ms
+ ✓ apps/web/src/views/website-findings.test.ts (3 tests) 12ms
+ ✓ packages/db/src/auth.test.ts (2 tests) 9656ms
+   ✓ @signal/db auth > bootstraps exactly one first owner and derives tenant/role from memberships only  6310ms
+   ✓ @signal/db auth > caps API tokens by live membership, honours revocation and protects the last owner  3343ms
+ ✓ packages/search-infra/src/safe-http.test.ts (3 tests) 100ms
+ ✓ packages/db/src/db.test.ts (2 tests) 8643ms
+   ✓ @signal/db > encrypts and decrypts secrets with AES-256-GCM and rejects tampering  306ms
+   ✓ @signal/db > enforces tenant isolation and verifies checksummed backup/restore roundtrip on real PostgreSQL (PGlite)  8333ms
+ ✓ apps/api/src/portfolio.test.ts (1 test) 4042ms
+   ✓ period and source isolation > keeps adjacent windows disjoint and respects origin, tenant and conversion type  4040ms
+ ✓ apps/web/src/pulse.test.ts (2 tests) 24ms
+ ↓ packages/db/src/migrations.pg.test.ts (1 test | 1 skipped)
+ ✓ apps/web/src/navigation.test.ts (1 test) 10ms
+
+ Test Files  32 passed | 1 skipped (33)
+      Tests  134 passed | 2 skipped (136)
+   Start at  22:39:58
+   Duration  123.12s (transform 5.68s, setup 0ms, collect 91.59s, tests 237.01s, environment 20ms, prepare 12.01s)
+
+$ tsx scripts/run-benchmarks.ts
+{
+  "measuredAt": "2026-12-14T22:42:05.321Z",
+  "brand": {
+    "totalCases": 50,
+    "tp": 25,
+    "fp": 0,
+    "tn": 25,
+    "fn": 0,
+    "precisionPct": 100,
+    "recallPct": 100,
+    "f1Pct": 100,
+    "coveragePct": 100,
+    "elapsedMs": 17.09,
+    "targetMet": true
+  },
+  "citation": {
+    "totalCases": 40,
+    "exactMatches": 40,
+    "accuracyPct": 100,
+    "precisionPct": 100,
+    "recallPct": 100,
+    "coveragePct": 100,
+    "elapsedMs": 3.21,
+    "targetMet": true
+  },
+  "technical": {
+    "totalSeededDefects": 27,
+    "detected": 27,
+    "detectionRatePct": 100,
+    "cleanPageFalsePositives": 0,
+    "coveragePct": 100,
+    "elapsedMs": 107.05,
+    "msPerPage": 3.69,
+    "targetMet": true
+  },
+  "simulation": {
+    "iterations": 100,
+    "elapsedMs": 5.68,
+    "msPerSimulation": 0.06,
+    "localCostCents": 0,
+    "equivalentPaidLlmEvalCostCents": 180
+  },
+  "adaptive": {
+    "rounds": 48,
+    "adaptiveCumulativeLift": 14.37,
+    "fixedRuleCumulativeLift": 8.61,
+    "adaptiveAvgCostCents": 115,
+    "fixedRuleAvgCostCents": 210,
+    "adaptiveLiftPerPound": 0.26,
+    "fixedRuleLiftPerPound": 0.085,
+    "adaptiveOutperformedFixed": true,
+    "finalStrategyWeights": [
+      {
+        "strategyKey": "answer_first_pricing_table",
+        "trials": 34,
+        "avgLift": 0.286,
+        "confidence": 0.97
+      },
+      {
+        "strategyKey": "verifiable_statistics_citations",
+        "trials": 2,
+        "avgLift": 0.15,
+        "confidence": 0.5
+      },
+      {
+        "strategyKey": "validated_service_offer_schema",
+        "trials": 18,
+        "avgLift": 0.291,
+        "confidence": 0.97
+      },
+      {
+        "strategyKey": "entity_disambiguation_corroboration",
+        "trials": 2,
+        "avgLift": 0.15,
+        "confidence": 0.5
+      }
+    ],
+    "isSyntheticBenchmark": true
+  },
+  "heldOut": {
+    "domain": "verveacoustics.example",
+    "brand": {
+      "cases": 20,
+      "precisionPct": 100,
+      "recallPct": 90,
+      "f1Pct": 94.74,
+      "targetMet": true
+    },
+    "citation": {
+      "cases": 20,
+      "exactMatches": 20,
+      "accuracyPct": 100,
+      "targetMet": true
+    },
+    "technical": {
+      "seededDefects": 10,
+      "detected": 10,
+      "detectionRatePct": 100,
+      "cleanPageFalsePositives": 0,
+      "targetMet": true
+    }
+  },
+  "allTargetsMet": true
+}
+$ python3 -m unittest discover -s workers/python-research/tests -v
+test_compute_sample_size_per_arm (test_worker.TestPythonResearchWorker.test_compute_sample_size_per_arm) ... ok
+test_extract_main_content_strips_boilerplate (test_worker.TestPythonResearchWorker.test_extract_main_content_strips_boilerplate) ... ok
+test_score_citation_prominence (test_worker.TestPythonResearchWorker.test_score_citation_prominence) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+OK

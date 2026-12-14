@@ -1,0 +1,18 @@
+arm64
+WARNING: Links on the default bridge network are deprecated and will be removed in a future release. Use a custom network instead.
+3e9b22681436c067f9a96c48e0ef5929f148e8f335be6f743162968db3afde6f
+{"status":"ok","service":"signal-api","timestamp":"2026-12-14T23:21:20.475Z"}
+{"level":30,"time":1797290479031,"pid":1,"hostname":"3e9b22681436","msg":"Server listening at http://127.0.0.1:4000"}
+{"status":"ok","service":"signal-api","timestamp":"2026-12-14T23:21:20.691Z"}WARNING: Links on the default bridge network are deprecated and will be removed in a future release. Use a custom network instead.
+93ab6b2a53305fa8109754414d2655a4ef0b2dc94ecf094adeb0d4d81ba5d7fa
+WARNING: Links on the default bridge network are deprecated and will be removed in a future release. Use a custom network instead.
+4d88a41a02c947cff495e84505886868b59da8fa90b43886364ff33d5274a08f
+ok
+{"status":"ok","service":"signal-api","timestamp":"2026-12-14T23:21:32.288Z"}<title>SIGNAL — Search Intelligence Engine
+[SIGNAL worker] worker-93ab6b2a5330-5f1973 started
+[SIGNAL worker] worker-93ab6b2a5330-5f1973 started
+14|0014_workbook_reports
+0
+ship-arm-webv3
+ship-arm-workerv3
+ship-arm-apiv3

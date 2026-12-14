@@ -1,0 +1,71 @@
+$ python3 scripts/e2e_browser_check.py && python3 scripts/v2_browser_check.py
+{
+  "checks": [
+    {
+      "check": "01_overview_loaded",
+      "passed": true
+    },
+    {
+      "check": "02_research_keyword_and_url_reload_persistence",
+      "passed": true,
+      "url": "http://127.0.0.1:4197/?section=research&tenant=tenant_demo&range=30d&project=proj_demo_drainage"
+    },
+    {
+      "check": "03_visibility_loaded",
+      "passed": true
+    },
+    {
+      "check": "04_website_crawler_logs_persisted",
+      "passed": true
+    },
+    {
+      "check": "05_opportunities_generated_and_assigned",
+      "passed": true
+    },
+    {
+      "check": "06_content_grounded_brief_and_preview",
+      "passed": true
+    },
+    {
+      "check": "07_automation_real_deliverables_and_benchmark_label",
+      "passed": true
+    },
+    {
+      "check": "08_reports_binary_pdf_verified",
+      "passed": true,
+      "pdfBytes": 5329
+    },
+    {
+      "check": "09_settings_integration_test_and_license",
+      "passed": true
+    },
+    {
+      "check": "10_dark_mode_signal_theme",
+      "passed": true
+    },
+    {
+      "check": "11_tablet_layout_verified",
+      "passed": true
+    },
+    {
+      "check": "12_mobile_layout_verified",
+      "passed": true
+    }
+  ],
+  "allChecksPassed": true,
+  "consoleErrors": [],
+  "pageErrors": [],
+  "screenshotsDir": "test-results/screenshots_v3"
+}
+PASS portfolio, Back and priority drawer
+PASS command palette and filter
+PASS saved columns and keyword evidence survive navigation
+PASS selected and filtered CSV contents and cluster update
+PASS queue and cancel before worker execution
+PASS audit inspection
+PASS missing provider rejected by authenticated API
+PASS navigation guard, autosave, diff and non-destructive restore
+PASS notifications, local v4 approval, no outbound publication and replay rejected
+PASS create weekly HTML schedule, pause and confirm removal
+PASS mobile approval history and dark preference after reload
+{"checks": 11, "errors": []}

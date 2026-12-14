@@ -1,0 +1,19 @@
+AMD64 rollback to workbench from the trusted pre-upgrade backup
+Backup checksum verified
+[SIGNAL migrate] up to date
+9|0009_page_evidence_indexes
+3
+Upgrading a fresh workbench copy on amd64
+Backup checksum verified
+9|0009_page_evidence_indexes
+3
+[SIGNAL migrate] applied 0010_crawl_frontier, 0011_access_controls, 0012_scoped_credentials, 0013_research_snapshots, 0014_workbook_reports
+14|0014_workbook_reports
+3
+Upgrading a fresh workbench copy on arm64
+Backup checksum verified
+9|0009_page_evidence_indexes
+3
+[SIGNAL migrate] applied 0010_crawl_frontier, 0011_access_controls, 0012_scoped_credentials, 0013_research_snapshots, 0014_workbook_reports
+14|0014_workbook_reports
+3

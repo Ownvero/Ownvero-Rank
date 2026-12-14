@@ -1,0 +1,24 @@
+$ SIGNAL_TEST_PG_ADMIN_URL=${SIGNAL_TEST_PG_ADMIN_URL:-<test-cluster>} vitest run packages/jobs packages/db
+
+ RUN  v3.2.7 <baseline>
+
+ ✓ packages/db/src/db.test.ts (2 tests) 13085ms
+   ✓ @signal/db > encrypts and decrypts secrets with AES-256-GCM and rejects tampering  432ms
+   ✓ @signal/db > enforces tenant isolation and verifies checksummed backup/restore roundtrip on real PostgreSQL (PGlite)  12650ms
+ ✓ packages/jobs/src/jobs.test.ts (6 tests) 20492ms
+   ✓ @signal/jobs durable queue (PostgreSQL) > deduplicates by idempotency key without re-reserving budget  2799ms
+   ✓ @signal/jobs durable queue (PostgreSQL) > reserves budget atomically and settles actual cost exactly once  3774ms
+   ✓ @signal/jobs durable queue (PostgreSQL) > recovers crashed leases, stops stale workers settling, and fails exhausted jobs releasing budget  2839ms
+   ✓ @signal/jobs durable queue (PostgreSQL) > retries with backoff, then fails permanently; cancellation releases reservations  2521ms
+   ✓ @signal/jobs durable queue (PostgreSQL) > enqueues each schedule slot exactly once across repeated ticks  6357ms
+   ✓ @signal/jobs durable queue (PostgreSQL) > never overspends or double-claims under real concurrency  2199ms
+ ✓ packages/db/src/auth.test.ts (2 tests) 21971ms
+   ✓ @signal/db auth > bootstraps exactly one first owner and derives tenant/role from memberships only  10273ms
+   ✓ @signal/db auth > caps API tokens by live membership, honours revocation and protects the last owner  11690ms
+ ✓ packages/db/src/migrations.pg.test.ts (1 test) 1844ms
+   ✓ migrations on real PostgreSQL > applies once under concurrent runners, is idempotent, and detects tampering  1841ms
+
+ Test Files  4 passed (4)
+      Tests  11 passed (11)
+   Start at  22:39:55
+   Duration  29.15s (transform 866ms, setup 0ms, collect 8.73s, tests 57.39s, environment 1ms, prepare 658ms)
