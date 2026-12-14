@@ -13,13 +13,32 @@ import { SearchProviderUnavailableError, type FetchLike } from './dataforseo-ada
  * credential setup instructions when no token is stored in the encrypted vault.
  */
 
+// First-party APIs return a mix of numbers and decimal strings. Only an
+// explicitly supplied value in the metric's domain is a measurement.
+function metric(value: unknown, kind: 'count' | 'fraction' | 'position' | 'revenue' | 'nonnegative'): number | null {
+  const n = typeof value === 'string' && /^-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(value) ? Number(value) : value;
+  if (typeof n !== 'number' || !Number.isFinite(n) || Math.abs(n) > Number.MAX_SAFE_INTEGER) return null;
+  if (kind === 'revenue') return n; // Includes refunds.
+  if (n < 0 || (kind === 'count' && !Number.isInteger(n)) ||
+      (kind === 'position' && n < 1) || (kind === 'fraction' && n > 1)) return null;
+  return n;
+}
+
+function rounded(n: number | null, scale: number): number | null {
+  return n === null ? null : Math.round(n * scale) / scale;
+}
+
+function dimension(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() ? value : null;
+}
+
 export interface GscQueryRow {
   query: string;
   page: string | null;
-  clicks: number;
-  impressions: number;
-  ctr: number;
-  position: number;
+  clicks: number | null;
+  impressions: number | null;
+  ctr: number | null;
+  position: number | null;
   dataOrigin: 'live_observed';
 }
 
@@ -63,21 +82,21 @@ export async function fetchGoogleSearchConsoleQueries(params: {
   return (data.rows ?? []).map((r) => ({
     query: r.keys?.[0] ?? '',
     page: r.keys?.[1] ?? null,
-    clicks: Number(r.clicks ?? 0),
-    impressions: Number(r.impressions ?? 0),
-    ctr: Math.round(Number(r.ctr ?? 0) * 10000) / 10000,
-    position: Math.round(Number(r.position ?? 0) * 10) / 10,
+    clicks: metric(r.clicks, 'count'),
+    impressions: metric(r.impressions, 'count'),
+    ctr: rounded(metric(r.ctr, 'fraction'), 10000),
+    position: rounded(metric(r.position, 'position'), 10),
     dataOrigin: 'live_observed',
   }));
 }
 
 export interface Ga4ChannelLandingRow {
-  sessionSource: string;
-  landingPage: string;
-  sessions: number;
-  conversions: number;
-  totalRevenue: number;
-  isAiReferral: boolean;
+  sessionSource: string | null;
+  landingPage: string | null;
+  sessions: number | null;
+  conversions: number | null;
+  totalRevenue: number | null;
+  isAiReferral: boolean | null;
   dataOrigin: 'live_observed';
 }
 
@@ -120,14 +139,14 @@ export async function fetchGa4SearchTraffic(params: {
     }>;
   };
   return (data.rows ?? []).map((r) => {
-    const src = r.dimensionValues?.[0]?.value ?? '';
+    const src = dimension(r.dimensionValues?.[0]?.value);
     return {
       sessionSource: src,
-      landingPage: r.dimensionValues?.[1]?.value ?? '/',
-      sessions: Number(r.metricValues?.[0]?.value ?? 0),
-      conversions: Number(r.metricValues?.[1]?.value ?? 0),
-      totalRevenue: Number(r.metricValues?.[2]?.value ?? 0),
-      isAiReferral: /chatgpt|openai|perplexity|claude\.ai|gemini|copilot|grok/i.test(src),
+      landingPage: dimension(r.dimensionValues?.[1]?.value),
+      sessions: metric(r.metricValues?.[0]?.value, 'count'),
+      conversions: metric(r.metricValues?.[1]?.value, 'nonnegative'),
+      totalRevenue: metric(r.metricValues?.[2]?.value, 'revenue'),
+      isAiReferral: src === null ? null : /chatgpt|openai|perplexity|claude\.ai|gemini|copilot|grok/i.test(src),
       dataOrigin: 'live_observed',
     };
   });
@@ -135,8 +154,8 @@ export async function fetchGa4SearchTraffic(params: {
 
 export interface BingQueryRow {
   query: string;
-  clicks: number;
-  impressions: number;
+  clicks: number | null;
+  impressions: number | null;
   avgImpressionPosition: number | null;
   dataOrigin: 'live_observed';
 }
@@ -161,19 +180,36 @@ export async function fetchBingWebmasterQueries(params: {
   };
   return (data.d ?? []).map((r) => ({
     query: r.Query ?? '',
-    clicks: Number(r.Clicks ?? 0),
-    impressions: Number(r.Impressions ?? 0),
-    avgImpressionPosition: typeof r.AvgImpressionPosition === 'number' ? r.AvgImpressionPosition : null,
+    clicks: metric(r.Clicks, 'count'),
+    impressions: metric(r.Impressions, 'count'),
+    avgImpressionPosition: metric(r.AvgImpressionPosition, 'position'),
     dataOrigin: 'live_observed',
   }));
 }
 
+interface ProfilePoint {
+  date?: { year: number; month: number; day: number };
+  value?: string | number;
+}
+
+function profileCount(point: ProfilePoint | null): number | null {
+  if (point?.value !== undefined) return metric(point.value, 'count');
+  // Google omits the value for zero on a dated point. An absent series is unknown.
+  // https://businessprofileperformance.googleapis.com/$discovery/rest?version=v1#DatedValue
+  if (!point?.date) return null;
+  const { year, month, day } = point.date;
+  if (![year, month, day].every(Number.isInteger)) return null;
+  const stamp = new Date(Date.UTC(year, month - 1, day));
+  return stamp.getUTCFullYear() === year && stamp.getUTCMonth() + 1 === month && stamp.getUTCDate() === day
+    ? 0 : null;
+}
+
 export interface BusinessProfileSnapshot {
   locationName: string;
-  websiteClicks: number;
-  callClicks: number;
-  directionRequests: number;
-  searchImpressions: number;
+  websiteClicks: number | null;
+  callClicks: number | null;
+  directionRequests: number | null;
+  searchImpressions: number | null;
   dataOrigin: 'live_observed';
 }
 
@@ -209,23 +245,34 @@ export async function fetchGoogleBusinessProfileMetrics(params: {
     multiDailyMetricTimeSeries?: Array<{
       dailyMetricTimeSeries?: Array<{
         dailyMetric?: string;
-        timeSeries?: { datedValues?: Array<{ value?: string | number }> };
+        timeSeries?: { datedValues?: ProfilePoint[] };
       }>;
     }>;
   };
-  const totals: Record<string, number> = {};
+  const totals = new Map<string, number | null>();
   for (const group of data.multiDailyMetricTimeSeries ?? []) {
     for (const s of group.dailyMetricTimeSeries ?? []) {
-      const sum = (s.timeSeries?.datedValues ?? []).reduce((acc, v) => acc + Number(v.value ?? 0), 0);
-      if (s.dailyMetric) totals[s.dailyMetric] = (totals[s.dailyMetric] ?? 0) + sum;
+      const key = s.dailyMetric;
+      if (!key || totals.get(key) === null) continue;
+      const points = s.timeSeries?.datedValues;
+      let sum: number | null = points?.length ? totals.get(key) ?? 0 : null;
+      for (const point of points ?? []) {
+        const count = profileCount(point);
+        if (sum === null || count === null || !Number.isSafeInteger(sum + count)) {
+          sum = null;
+          break;
+        }
+        sum += count;
+      }
+      totals.set(key, sum);
     }
   }
   return {
     locationName: params.locationId,
-    websiteClicks: totals.WEBSITE_CLICKS ?? 0,
-    callClicks: totals.CALL_CLICKS ?? 0,
-    directionRequests: totals.BUSINESS_DIRECTION_REQUESTS ?? 0,
-    searchImpressions: totals.BUSINESS_IMPRESSIONS_DESKTOP_SEARCH ?? 0,
+    websiteClicks: totals.get('WEBSITE_CLICKS') ?? null,
+    callClicks: totals.get('CALL_CLICKS') ?? null,
+    directionRequests: totals.get('BUSINESS_DIRECTION_REQUESTS') ?? null,
+    searchImpressions: totals.get('BUSINESS_IMPRESSIONS_DESKTOP_SEARCH') ?? null,
     dataOrigin: 'live_observed',
   };
 }
@@ -281,7 +328,11 @@ export async function fetchLighthouseMetrics(params: {
   };
   const cats = data.lighthouseResult?.categories ?? {};
   const audits = data.lighthouseResult?.audits ?? {};
-  const pct = (s?: number | null) => (typeof s === 'number' ? Math.round(s * 100) : null);
+  const pct = (score?: number | null) => {
+    const value = metric(score, 'fraction');
+    return value === null ? null : Math.round(value * 100);
+  };
+  const audit = (key: string, scale = 1) => rounded(metric(audits[key]?.numericValue, 'nonnegative'), scale);
 
   return {
     url: params.url,
@@ -290,10 +341,10 @@ export async function fetchLighthouseMetrics(params: {
     accessibilityScore: pct(cats.accessibility?.score),
     bestPracticesScore: pct(cats['best-practices']?.score),
     seoScore: pct(cats.seo?.score),
-    lcpMs: typeof audits['largest-contentful-paint']?.numericValue === 'number' ? Math.round(audits['largest-contentful-paint'].numericValue) : null,
-    cls: typeof audits['cumulative-layout-shift']?.numericValue === 'number' ? Math.round(audits['cumulative-layout-shift'].numericValue * 1000) / 1000 : null,
-    inpMs: typeof audits['interaction-to-next-paint']?.numericValue === 'number' ? Math.round(audits['interaction-to-next-paint'].numericValue) : null,
-    ttfbMs: typeof audits['server-response-time']?.numericValue === 'number' ? Math.round(audits['server-response-time'].numericValue) : null,
+    lcpMs: audit('largest-contentful-paint'),
+    cls: audit('cumulative-layout-shift', 1000),
+    inpMs: audit('interaction-to-next-paint'),
+    ttfbMs: audit('server-response-time'),
     measuredAt: new Date().toISOString(),
     dataOrigin: 'live_observed',
   };
