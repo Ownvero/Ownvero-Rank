@@ -142,6 +142,24 @@ describe('@signal/search-infra completion adapters & multi-page crawler', () => 
     expect(gaps[0]?.term).toBe('script breakdown tool');
   });
 
+  it('blocks redirect forwarding on first-party requests', async () => {
+    const hosts: string[] = [];
+    const fetchImpl: typeof fetch = async (input, options) => {
+      expect(options?.redirect).toBe('error');
+      hosts.push(new URL(String(input)).hostname);
+      return jsonResponse({ lighthouseResult: {} });
+    };
+    const options = { fetchImpl, accessToken: 'fixture', apiKey: 'fixture', siteUrl: 'https://acme.example/',
+      startDate: '2026-10-01', endDate: '2026-10-31' };
+    await fetchGoogleSearchConsoleQueries(options);
+    await fetchGa4SearchTraffic({ ...options, propertyId: '123' });
+    await fetchBingWebmasterQueries(options);
+    await fetchGoogleBusinessProfileMetrics({ ...options, locationId: '123' });
+    await fetchLighthouseMetrics({ ...options, url: options.siteUrl });
+    expect(hosts).toEqual(['www.googleapis.com', 'analyticsdata.googleapis.com', 'ssl.bing.com',
+      'businessprofileperformance.googleapis.com', 'www.googleapis.com']);
+  });
+
   it('first-party adapters (GSC, GA4, Bing, GBP, Lighthouse) validate credentials and parse contract fixtures', async () => {
     await expect(fetchGoogleSearchConsoleQueries({ siteUrl: 'https://acme.example/', startDate: '2026-10-01', endDate: '2026-10-31' })).rejects.toThrow(SearchProviderUnavailableError);
 

@@ -43,7 +43,7 @@ export async function fetchGoogleSearchConsoleQueries(params: {
     `https://www.googleapis.com/webmasters/v3/sites/${encoded}/searchAnalytics/query`,
     {
       method: 'POST',
-      signal: AbortSignal.timeout(25_000),
+      redirect: 'error', signal: AbortSignal.timeout(25_000),
       headers: {
         Authorization: `Bearer ${params.accessToken.trim()}`,
         'Content-Type': 'application/json',
@@ -99,7 +99,7 @@ export async function fetchGa4SearchTraffic(params: {
     `https://analyticsdata.googleapis.com/v1beta/properties/${encodeURIComponent(params.propertyId)}:runReport`,
     {
       method: 'POST',
-      signal: AbortSignal.timeout(25_000),
+      redirect: 'error', signal: AbortSignal.timeout(25_000),
       headers: {
         Authorization: `Bearer ${params.accessToken.trim()}`,
         'Content-Type': 'application/json',
@@ -154,7 +154,7 @@ export async function fetchBingWebmasterQueries(params: {
   }
   const fetchFn = params.fetchImpl ?? fetch;
   const url = `https://ssl.bing.com/webmaster/api.svc/json/GetQueryStats?apikey=${encodeURIComponent(params.apiKey.trim())}&siteUrl=${encodeURIComponent(params.siteUrl)}`;
-  const resp = await fetchFn(url, { signal: AbortSignal.timeout(20_000) });
+  const resp = await fetchFn(url, { redirect: 'error', signal: AbortSignal.timeout(20_000) });
   if (!resp.ok) throw new Error(`Bing Webmaster API HTTP ${resp.status}`);
   const data = (await resp.json()) as {
     d?: Array<{ Query?: string; Clicks?: number; Impressions?: number; AvgImpressionPosition?: number }>;
@@ -201,7 +201,7 @@ export async function fetchGoogleBusinessProfileMetrics(params: {
     `&dailyRange.endDate.day=${end.getUTCDate()}`;
   const url = `https://businessprofileperformance.googleapis.com/v1/locations/${encodeURIComponent(params.locationId)}:fetchMultiDailyMetricsTimeSeries?dailyMetrics=WEBSITE_CLICKS&dailyMetrics=CALL_CLICKS&dailyMetrics=BUSINESS_DIRECTION_REQUESTS&dailyMetrics=BUSINESS_IMPRESSIONS_DESKTOP_SEARCH${rangeParams}`;
   const resp = await fetchFn(url, {
-    signal: AbortSignal.timeout(20_000),
+    redirect: 'error', signal: AbortSignal.timeout(20_000),
     headers: { Authorization: `Bearer ${params.accessToken.trim()}` },
   });
   if (!resp.ok) throw new Error(`GBP API HTTP ${resp.status}`);
@@ -265,7 +265,7 @@ export async function fetchLighthouseMetrics(params: {
 
   const resp = await fetchFn(
     `https://www.googleapis.com/pagespeedonline/v5/runPagespeed?${qs.toString()}`,
-    { signal: AbortSignal.timeout(45_000) },
+    { redirect: 'error', signal: AbortSignal.timeout(45_000) },
   );
   if (!resp.ok) {
     throw new SearchProviderUnavailableError(
