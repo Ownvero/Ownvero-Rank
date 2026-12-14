@@ -1,0 +1,5 @@
+ERROR:  division by zero
+Earlier writes rolled back: f
+psql:<stdin>:3: ERROR:  division by zero
+Earlier writes rolled back: t
+Backup checksum mismatch

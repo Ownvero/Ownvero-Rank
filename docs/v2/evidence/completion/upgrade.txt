@@ -1,0 +1,14 @@
+Backup written: /tmp/qa/transactional/browserbase/signal-pg-20261214T231544Z.sql.gz
+Checksum file:  /tmp/qa/transactional/browserbase/signal-pg-20261214T231544Z.sql.gz.sha256
+Restore completed from /tmp/qa/transactional/browserbase/signal-pg-20261214T231544Z.sql.gz
+9|0009_page_evidence_indexes
+[SIGNAL migrate] applied 0010_crawl_frontier, 0011_access_controls, 0012_scoped_credentials, 0013_research_snapshots, 0014_workbook_reports
+[SIGNAL migrate] up to date
+Upgrade preserved every historical data table, including 71 rows
+14|0014_workbook_reports
+Backup written: /tmp/qa/transactional/upgrader2/signal-pg-20261214T231611Z.sql.gz
+Checksum file:  /tmp/qa/transactional/upgrader2/signal-pg-20261214T231611Z.sql.gz.sha256
+Restore completed from /tmp/qa/transactional/upgrader2/signal-pg-20261214T231611Z.sql.gz
+MATCH: 35 tables, 85 rows
+Restore completed from /tmp/qa/transactional/browserbase/signal-pg-20261214T231544Z.sql.gz
+MATCH: 30 tables, 80 rows

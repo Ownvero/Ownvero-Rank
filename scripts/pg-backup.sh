@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
+umask 077
+set -o noclobber
 
 # Self-hosted SIGNAL PostgreSQL backup script with SHA-256 verification.
 # Usage: ./scripts/pg-backup.sh [output-dir]
