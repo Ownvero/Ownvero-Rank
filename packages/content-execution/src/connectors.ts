@@ -1,6 +1,6 @@
 import { guardedHttps } from '@signal/search-infra';
 import crypto from 'node:crypto';
-import { assertSafeOutboundUrl } from '@signal/contracts';
+import { connectorDestination, publicationDestination } from './destination.js';
 import { evaluateFactualFidelity, type FactualFidelityReport } from '@signal/intelligence';
 
 /**
@@ -47,6 +47,19 @@ export interface ExternalRollbackReceipt {
   details: string;
 }
 
+async function readWordPressPost(
+  fetchFn: typeof fetch | typeof guardedHttps,
+  endpoint: string, auth: string,
+) {
+  const response = await fetchFn(endpoint + '?context=edit', {
+    method: 'GET', redirect: 'error', signal: AbortSignal.timeout(15_000), headers: { Authorization: auth },
+  });
+  if (!response.ok) return null;
+  return await response.json() as {
+    id?: number; status?: string; content?: { raw?: string }; title?: { raw?: string };
+  };
+}
+
 export async function publishViaConnector(params: {
   connector: PublishConnectorConfig;
   credential: string | undefined;
@@ -82,11 +95,13 @@ export async function publishViaConnector(params: {
     throw new Error(`CONNECTOR_CREDENTIAL_MISSING: Store ${params.connector.kind} credentials in Settings → Integrations`);
   }
 
+  const { kind, ...config } = params.connector;
+  const destination = connectorDestination(kind, config);
   const fetchFn = params.fetchImpl ?? guardedHttps;
   const now = new Date().toISOString();
   const safeSegment = (val: string, label: string): string => {
     const trimmed = val.trim();
-    if (!/^[A-Za-z0-9._-]+$/.test(trimmed)) throw new Error(`Invalid ${label}: contains disallowed path characters`);
+    if (!/^[A-Za-z0-9._-]+$/.test(trimmed) || /^\.+$/.test(trimmed)) throw new Error(`Invalid ${label}: contains disallowed path characters`);
     return trimmed;
   };
   const safeBranch = (val: string): string => {
@@ -99,7 +114,7 @@ export async function publishViaConnector(params: {
 
   if (params.connector.kind === 'wordpress') {
     if (!params.connector.siteUrl) throw new Error('WordPress connector requires siteUrl');
-    const base = assertSafeOutboundUrl(params.connector.siteUrl).replace(/\/$/, '');
+    const base = destination;
     const postType = safeSegment(params.connector.postType ?? 'posts', 'WordPress postType');
     const postId = params.connector.postId !== undefined ? safeSegment(String(params.connector.postId), 'WordPress postId') : undefined;
     const endpoint = postId ? `${base}/wp-json/wp/v2/${postType}/${postId}` : `${base}/wp-json/wp/v2/${postType}`;
@@ -120,20 +135,17 @@ export async function publishViaConnector(params: {
     });
     if (!resp.ok) throw new Error(`WordPress publish failed: HTTP ${resp.status}`);
     const created = (await resp.json()) as { id?: number; link?: string; status?: string };
-    const extId = created.id !== undefined ? safeSegment(String(created.id), 'WordPress created id') : '';
-    const extUrl = created.link ?? `${base}/?p=${extId}`;
-
-    // External GET verification
-    let verified = Boolean(extId);
-    if (extId) {
-      const verifyResp = await fetchFn(`${base}/wp-json/wp/v2/${postType}/${extId}`, {
-        method: 'GET',
-        redirect: 'error',
-        signal: AbortSignal.timeout(15_000),
-        headers: { Authorization: auth },
-      });
-      verified = verifyResp.ok;
+    if (!created.id || !Number.isSafeInteger(created.id) || created.id < 1 || (postId && String(created.id) !== postId)) {
+      throw new Error('WordPress did not identify the approved post');
     }
+    const extId = String(created.id);
+    const fallback = `${base}/?p=${extId}`;
+    const link = new URL(created.link ?? fallback);
+    const extUrl = link.origin === new URL(base).origin && !link.username && !link.password && !link.search && !link.hash
+      ? link.toString() : fallback;
+    const check = await readWordPressPost(fetchFn, `${base}/wp-json/wp/v2/${postType}/${extId}`, auth);
+    const verified = check?.id === created.id && check.status === 'publish' &&
+      check.content?.raw === params.markdownBody && check.title?.raw === params.title;
 
     return {
       connectorKind: 'wordpress',
@@ -143,7 +155,10 @@ export async function publishViaConnector(params: {
       confirmation: verified ? 'wordpress_published' : 'unconfirmed',
       verifiedAt: new Date().toISOString(),
       factualGate,
-      rollbackMetadata: { siteUrl: base, postType, postId: created.id },
+      rollbackMetadata: {
+        siteUrl: base, postType, postId: created.id,
+        contentSha256: crypto.createHash('sha256').update(params.markdownBody).digest('hex'),
+      },
     };
   }
 
@@ -242,7 +257,7 @@ export async function publishViaConnector(params: {
 
   // Authenticated HMAC-SHA256 Webhook
   if (!params.connector.endpointUrl) throw new Error('Webhook connector requires endpointUrl');
-  const safeUrl = assertSafeOutboundUrl(params.connector.endpointUrl);
+  const safeUrl = destination;
   const payloadStr = JSON.stringify({
     event: 'signal.content.publish',
     version: params.documentVersion,
@@ -293,30 +308,42 @@ export async function rollbackViaConnector(params: {
   const now = new Date().toISOString();
   const safeSegment = (val: string, label: string): string => {
     const trimmed = val.trim();
-    if (!/^[A-Za-z0-9._-]+$/.test(trimmed)) throw new Error(`Invalid ${label}: contains disallowed path characters`);
+    if (!/^[A-Za-z0-9._-]+$/.test(trimmed) || /^\.+$/.test(trimmed)) throw new Error(`Invalid ${label}: contains disallowed path characters`);
     return trimmed;
   };
 
   if (params.connectorKind === 'wordpress') {
-    const base = assertSafeOutboundUrl(String(params.rollbackMetadata.siteUrl ?? '')).replace(/\/$/, '');
+    const base = publicationDestination('wordpress', params.rollbackMetadata.siteUrl);
     const postType = safeSegment(String(params.rollbackMetadata.postType ?? 'posts'), 'WordPress postType');
     const postId = safeSegment(String(params.rollbackMetadata.postId ?? ''), 'WordPress postId');
     const auth = params.credential.includes(':')
       ? `Basic ${Buffer.from(params.credential, 'utf8').toString('base64')}`
       : `Bearer ${params.credential}`;
-    const resp = await fetchFn(`${base}/wp-json/wp/v2/${postType}/${postId}`, {
+    if (!['posts', 'pages'].includes(postType) || !/^[1-9]\d*$/.test(postId)) throw new Error('Invalid rollback target');
+    const endpoint = `${base}/wp-json/wp/v2/${postType}/${postId}`;
+    const current = await readWordPressPost(fetchFn, endpoint, auth);
+    if (!current?.content?.raw || String(current.id) !== postId || current.status !== 'publish' ||
+        crypto.createHash('sha256').update(current.content.raw).digest('hex') !== params.rollbackMetadata.contentSha256) {
+      return {
+        connectorKind: 'wordpress', rolledBack: false, externalId: postId, verifiedAt: now,
+        details: 'The published revision changed or could not be confirmed. Inspect it before taking further action.',
+      };
+    }
+    const resp = await fetchFn(endpoint, {
       method: 'POST',
       redirect: 'error',
       headers: { Authorization: auth, 'Content-Type': 'application/json' },
       body: JSON.stringify({ content: params.previousMarkdown, status: 'draft' }),
     });
     if (!resp.ok) throw new Error(`WordPress rollback failed: HTTP ${resp.status}`);
+    const check = await readWordPressPost(fetchFn, endpoint, auth);
+    const rolledBack = String(check?.id) === postId && check?.status === 'draft' && check.content?.raw === params.previousMarkdown;
     return {
       connectorKind: 'wordpress',
-      rolledBack: true,
+      rolledBack,
       externalId: postId,
-      verifiedAt: now,
-      details: `Reverted WordPress ${postType}/${postId} to previous content and set status=draft`,
+      verifiedAt: new Date().toISOString(),
+      details: rolledBack ? `Restored prior content on WordPress ${postType}/${postId} as a draft` : 'WordPress rollback unconfirmed',
     };
   }
 
@@ -336,16 +363,18 @@ export async function rollbackViaConnector(params: {
       body: JSON.stringify({ state: 'closed' }),
     });
     if (!resp.ok) throw new Error(`GitHub PR rollback failed: HTTP ${resp.status}`);
+    const pull = await resp.json() as { number?: number; state?: string; merged?: boolean; merged_at?: string | null };
+    const rolledBack = String(pull.number) === pullNumber && pull.state === 'closed' && pull.merged === false && !pull.merged_at;
     return {
       connectorKind: 'github_pr',
-      rolledBack: true,
+      rolledBack,
       externalId: pullNumber,
-      verifiedAt: now,
-      details: `Closed GitHub PR #${pullNumber} on ${owner}/${repo}`,
+      verifiedAt: new Date().toISOString(),
+      details: rolledBack ? `Closed GitHub PR #${pullNumber} on ${owner}/${repo}` : 'GitHub did not confirm closure without merge',
     };
   }
 
-  const endpointUrl = assertSafeOutboundUrl(String(params.rollbackMetadata.endpointUrl ?? ''));
+  const endpointUrl = publicationDestination('webhook', params.rollbackMetadata.endpointUrl);
   const body = JSON.stringify({
     event: 'signal.content.rollback',
     previousMarkdown: params.previousMarkdown,

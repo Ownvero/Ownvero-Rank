@@ -38,9 +38,14 @@ describe('Slice 5: Connectors, Executable Workforce, Auto-Opportunities, Adaptiv
 
     // WordPress publish + external GET verification + rollback
     let wpCalls = 0;
+    let draft = false;
     const wpFetch: typeof fetch = async (_url, init) => {
       wpCalls += 1;
-      if (init?.method === 'GET') return jsonRes({ id: 77, status: 'publish' });
+      if (init?.method === 'GET') return jsonRes({
+        id: 77, status: draft ? 'draft' : 'publish', content: { raw: draft ? 'Old copy' : validBody },
+        title: { raw: 'UK Survey Guide' },
+      });
+      draft = JSON.parse(String(init?.body)).status === 'draft';
       return jsonRes({ id: 77, link: 'https://cms.acme.example/guide', status: 'publish' });
     };
     const wpReceipt = await publishViaConnector({
@@ -76,7 +81,7 @@ describe('Slice 5: Connectors, Executable Workforce, Auto-Opportunities, Adaptiv
       if (u.includes('/contents/') && (!init?.method || init.method === 'GET')) return jsonRes({ sha: 'oldsha' });
       if (u.includes('/contents/') && init?.method === 'PUT') return jsonRes({ content: { sha: 'newsha' } });
       if (u.includes('/pulls') && init?.method === 'POST') return jsonRes({ number: 42, html_url: 'https://github.com/org/site/pull/42' }, 201);
-      if (u.includes('/pulls/42') && init?.method === 'PATCH') return jsonRes({ state: 'closed' });
+      if (u.includes('/pulls/42') && init?.method === 'PATCH') return jsonRes({ state: 'closed', number: 42, merged: false });
       throw new Error(`Unexpected GH call ${u}`);
     };
     const ghReceipt = await publishViaConnector({
