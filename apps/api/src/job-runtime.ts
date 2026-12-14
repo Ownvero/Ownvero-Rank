@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { credentialScope } from './credential-scope.js';
 import {
   and,
   crawlRuns,
@@ -29,23 +30,25 @@ export type ProviderKeyName = (typeof PROVIDER_KEY_NAMES)[number];
 export type ProviderKeys = Partial<Record<ProviderKeyName, string>>;
 
 /** Decrypts the workspace's BYOK provider keys (keyName `api_key`). Plaintext never leaves the process. */
-export async function resolveProviderKeys(db: SignalDb, masterKey: string, tenantId: string): Promise<ProviderKeys> {
+export async function resolveProviderKeys(db: SignalDb, masterKey: string, tenantId: string, projectId?: string): Promise<ProviderKeys> {
   const rows = await db
     .select()
     .from(encryptedSecrets)
     .where(
       and(
         eq(encryptedSecrets.tenantId, tenantId),
+        credentialScope(projectId),
         inArray(encryptedSecrets.provider, [...PROVIDER_KEY_NAMES]),
         eq(encryptedSecrets.keyName, 'api_key'),
       ),
-    );
+    ).orderBy(desc(encryptedSecrets.projectId)); // PostgreSQL places null (workspace defaults) first.
   const keys: ProviderKeys = {};
   for (const r of rows) {
     try {
       keys[r.provider as ProviderKeyName] = decryptSecret(r, masterKey);
     } catch {
-      // A key encrypted under a different master key is unusable; treat as missing, never crash.
+      // A broken project key must not redirect billing to the workspace.
+      delete keys[r.provider as ProviderKeyName];
     }
   }
   return keys;
@@ -162,7 +165,7 @@ export const JOB_HANDLERS: Record<string, Handler> = {
       brandAliases: project.brandAliases,
       brandDomains: [project.primaryDomain, ...project.additionalDomains],
       competitors: project.competitors,
-      apiKeys: await resolveProviderKeys(db, masterKey, job.tenantId),
+      apiKeys: await resolveProviderKeys(db, masterKey, job.tenantId, project.id),
     });
     const saved = await persistObservation(db, job.tenantId, project.id, obs);
     return { result: { observationId: saved.id }, actualCostCents: obs.costCents };
@@ -259,7 +262,7 @@ export const JOB_HANDLERS: Record<string, Handler> = {
     const project = await loadProject(db, job);
     const { term, engine } = job.payload as { term?: string; engine?: 'google' | 'bing' };
     if (!term?.trim()) throw new PermanentJobError('Invalid rank_check payload: term required');
-    const keys = await resolveProviderKeys(db, masterKey, job.tenantId);
+    const keys = await resolveProviderKeys(db, masterKey, job.tenantId, project.id);
     const client = new DataForSeoClient(keys.dataforseo);
     const serp = await client.analyzeSerp({
       term: term.trim(),

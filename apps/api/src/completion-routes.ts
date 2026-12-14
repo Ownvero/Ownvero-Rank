@@ -255,7 +255,7 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
     if (!seed) return reply.code(400).send({ error: 'seed keyword is required' });
     const limit = Math.max(1, Math.min(50, Number(body?.limit ?? 25)));
 
-    const keys = await resolveProviderKeys(db, masterKey, req.tenantCtx.tenantId);
+    const keys = await resolveProviderKeys(db, masterKey, req.tenantCtx.tenantId, projectId);
     try {
       const metered = await runMeteredOperation({
         queue,
@@ -326,7 +326,7 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
     if (!term) return reply.code(400).send({ error: 'term is required' });
     const engine = body.engine === 'bing' ? 'bing' : 'google';
 
-    const keys = await resolveProviderKeys(db, masterKey, req.tenantCtx.tenantId);
+    const keys = await resolveProviderKeys(db, masterKey, req.tenantCtx.tenantId, projectId);
     try {
       const metered = await runMeteredOperation({
         queue,
@@ -379,7 +379,7 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
 
     const body = req.body as { domain?: string; idempotencyKey?: string };
     const targetDomain = (body?.domain?.trim() || project.primaryDomain).slice(0, 160).toLowerCase();
-    const keys = await resolveProviderKeys(db, masterKey, req.tenantCtx.tenantId);
+    const keys = await resolveProviderKeys(db, masterKey, req.tenantCtx.tenantId, projectId);
     try {
       const metered = await runMeteredOperation({
         queue,
@@ -428,7 +428,7 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
     const body = req.body as { domain?: string; limit?: number; idempotencyKey?: string };
     const targetDomain = (body?.domain?.trim() || project.primaryDomain).slice(0, 160).toLowerCase();
     const limit = Math.max(1, Math.min(50, Number(body?.limit ?? 30)));
-    const keys = await resolveProviderKeys(db, masterKey, req.tenantCtx.tenantId);
+    const keys = await resolveProviderKeys(db, masterKey, req.tenantCtx.tenantId, projectId);
     try {
       const metered = await runMeteredOperation({
         queue,

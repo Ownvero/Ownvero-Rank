@@ -394,7 +394,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
     const created: string[] = [];
     const homepage = `${siteUrl.origin}/`;
     created.push((await queue.createSchedule({ tenantId: req.tenantCtx.tenantId, projectId: id, type: 'site_crawl', payload: { seedUrl: homepage, maxPages: 12 }, intervalMinutes: plan.auditEveryMinutes, createdBy: req.tenantCtx.userId, firstRunAt: new Date(Date.now() + plan.auditEveryMinutes * 60_000) })).id);
-    const keys = await resolveProviderKeys(db, masterKey, req.tenantCtx.tenantId);
+    const keys = await resolveProviderKeys(db, masterKey, req.tenantCtx.tenantId, id);
     const candidateEngines: EngineId[] = ['perplexity', 'chatgpt', 'gemini', 'claude', 'grok', 'google_ai_overviews', 'google_ai_mode', 'copilot'];
     const liveEngines = candidateEngines.filter((e) => probeAvailability(e, keys).available);
     let monitoring: { status: 'scheduled' | 'not_in_plan' | 'needs_provider_key'; engines: string[]; prompts: number } = { status: 'not_in_plan', engines: [], prompts: 0 };
@@ -758,7 +758,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
     }
 
     // Missing data stays missing: no key or no adapter means no observation, never a simulation.
-    const availability = probeAvailability(body.engine, await resolveProviderKeys(db, masterKey, req.tenantCtx.tenantId));
+    const availability = probeAvailability(body.engine, await resolveProviderKeys(db, masterKey, req.tenantCtx.tenantId, projectId));
     if (!availability.available) {
       return reply.code(409).send({ error: availability.reason, code: 'PROVIDER_UNAVAILABLE', remediation: availability.remediation });
     }
@@ -916,7 +916,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
     if (!Number.isInteger(intervalMinutes) || intervalMinutes < 15 || intervalMinutes > 2147483647) return reply.code(400).send({ error: 'Interval must be between 15 and 2147483647 minutes.' });
     if (body.preview !== undefined && typeof body.preview !== 'boolean') return reply.code(400).send({ error: 'preview must be a boolean' });
     if (spec.cost > 0) {
-      const keys = await resolveProviderKeys(db, masterKey, req.tenantCtx.tenantId);
+      const keys = await resolveProviderKeys(db, masterKey, req.tenantCtx.tenantId, projectId);
       const available = body.type === 'rank_check' ? !!keys.dataforseo : probeAvailability(spec.payload.engine as EngineId, keys).available;
       if (!available) return reply.code(409).send({ error: 'Configure this provider in Settings before scheduling.', code: 'PROVIDER_UNAVAILABLE' });
     }

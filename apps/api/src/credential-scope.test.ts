@@ -1,0 +1,46 @@
+import crypto from 'node:crypto';
+import type { FastifyInstance } from 'fastify';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createTestDatabase, DEMO_TENANT_ID, seedDemoWorkspace, upsertMembership, type DatabaseHandle } from '@signal/db';
+import { buildApiServer } from './app.js';
+import { resolveProviderKeys } from './job-runtime.js';
+
+describe('Credential boundaries', () => {
+  let handle: DatabaseHandle;
+  let app: FastifyInstance;
+  let cookie: string;
+  const key = crypto.randomBytes(32).toString('hex');
+  const a = 'proj_demo_drainage';
+  const b = 'proj_demo_crm';
+  const requests: Array<{ url: string; authorization: string | null }> = [];
+  const request = (method: 'POST' | 'GET' | 'DELETE', url: string, payload?: Record<string, unknown>) =>
+    app.inject({ method, url, payload, headers: { cookie, 'x-signal-tenant': DEMO_TENANT_ID, 'x-requested-with': 'signal' } });
+  const save = (provider: string, value: string, projectId?: string, destination?: string) =>
+    request('POST', '/api/secrets', { provider, value, keyName: 'api_key', projectId, destination });
+  beforeAll(async () => {
+    handle = await createTestDatabase();
+    const { db } = handle;
+    await seedDemoWorkspace(db);
+    app = await buildApiServer({
+      db, masterKey: key,
+      onBootstrap: id => upsertMembership(db, DEMO_TENANT_ID, id, 'owner'),
+      fetchImpl: async (input, options) => {
+        requests.push({ url: String(input), authorization: new Headers(options?.headers).get('authorization') });
+        return new Response('{}');
+      },
+    });
+    const session = await app.inject({ method: 'POST', url: '/api/auth/bootstrap', payload: {
+      name: 'Owner', email: 'owner@scope.test', password: crypto.randomBytes(18).toString('hex'), workspaceName: 'Agency',
+    } });
+    cookie = String(session.headers['set-cookie']).split(';')[0]!;
+  });
+  afterAll(async () => { await app.close(); await handle.close(); });
+
+  it('keeps project keys out of sibling and unscoped jobs', async () => {
+    expect((await save('openai', 'a-key', a)).statusCode).toBe(201);
+    const resolve = (projectId?: string) => resolveProviderKeys(handle.db, key, DEMO_TENANT_ID, projectId);
+    expect((await resolve(a)).openai).toBe('a-key');
+    expect((await resolve(b)).openai).toBeUndefined();
+    expect((await resolve()).openai).toBeUndefined();
+  });
+});
