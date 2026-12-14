@@ -49,6 +49,16 @@ describe('@signal/content-execution', () => {
     expect(ok.rollbackAvailable).toBe(false);
   });
 
+  it('shows removed duplicates and moved lines in order', () => {
+    expect(computeLineDiff('Guide\nSame\nSame\nEnd', 'Guide\nSame\nEnd')).toEqual([
+      { type: 'unchanged', text: 'Guide' }, { type: 'unchanged', text: 'Same' },
+      { type: 'removed', text: 'Same' }, { type: 'unchanged', text: 'End' },
+    ]);
+    const moved = computeLineDiff('Header\nScope\nPrice', 'Header\nPrice\nScope');
+    expect(moved.filter(row => row.type === 'removed')).toHaveLength(1);
+    expect(moved.filter(row => row.type === 'added')).toHaveLength(1);
+  });
+
   it('audits Agent Commerce readiness, computes diffs, generates briefs, and normalizes OVELIO webhooks', () => {
     const html = `<html><head><link rel="ucp" href="/.well-known/ucp.json"><script type="application/ld+json">{"@context":"https://schema.org","@type":"Service","areaServed":"Bristol","offers":{"@type":"Offer","price":"180"}}</script></head><body><p>From £180</p><a href="/quote">Request Quote</a><a href="tel:+441170000000">Call</a></body></html>`;
     const commerce = auditAgentCommerceReadiness('https://swdr.co.uk/services', html);

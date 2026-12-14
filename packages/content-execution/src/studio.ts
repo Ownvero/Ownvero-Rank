@@ -7,32 +7,7 @@ import { evaluateFactualFidelity, type FactualFidelityReport } from '@signal/int
  * OVELIO CRM revenue attribution adapter, and Agent Commerce readiness auditor.
  */
 
-export interface ContentDiffLine {
-  type: 'unchanged' | 'added' | 'removed';
-  text: string;
-}
-
-export function computeLineDiff(beforeText: string, afterText: string): ContentDiffLine[] {
-  const before = beforeText.split(/\r?\n/);
-  const after = afterText.split(/\r?\n/);
-  const beforeSet = new Set(before);
-  const afterSet = new Set(after);
-  const lines: ContentDiffLine[] = [];
-
-  for (const line of before) {
-    if (!afterSet.has(line)) {
-      lines.push({ type: 'removed', text: line });
-    }
-  }
-  for (const line of after) {
-    if (beforeSet.has(line)) {
-      lines.push({ type: 'unchanged', text: line });
-    } else {
-      lines.push({ type: 'added', text: line });
-    }
-  }
-  return lines;
-}
+export { computeLineDiff, type ContentDiffLine } from '@signal/contracts/editorial';
 
 export interface EvidenceLedBrief {
   targetQuery: string;
