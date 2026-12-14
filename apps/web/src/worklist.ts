@@ -9,7 +9,7 @@ export function ownerOf(item: Priority) {
 }
 
 export function isActive(item: Priority) {
-  return ['open', 'in_progress', 'approved', 'awaiting_approval'].includes(item.status);
+  return ['open', 'in_progress', 'approved', 'awaiting_approval', 'implemented'].includes(item.status);
 }
 
 export function worklist(items: Priority[], user: string, filters: Record<string, unknown>) {

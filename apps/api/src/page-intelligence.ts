@@ -62,7 +62,7 @@ function evidence(s: Selection, pageKey?: string) {
     events as (select landing_url as url,source_channel,occurred_at,value_cents from revenue_events where ${scope}
       and event_type='conversion' and occurred_at ${inRange} and ${match(sql`landing_url`)}),
     tasks as (select target_url as url, min(id) as task from opportunities where ${project}
-      and status in ('open','in_progress','approved','awaiting_approval') and ${match(sql`target_url`)}
+      and status in ('open','in_progress','approved','awaiting_approval','implemented') and ${match(sql`target_url`)}
       and evidence_refs @> jsonb_build_array(jsonb_build_object('type','page_review','ref',${s.source}::text)) group by target_url),
     merged as (
       select url, title, id as "auditId", fetched_at as audited, round(readiness_score)::int as readiness,
@@ -156,7 +156,7 @@ export function registerPageIntelligence(app:FastifyInstance,db:SignalDb) {
       if(!target)throw httpError(404,'Project not found.');
       const [open]=await tx.select({id:opportunities.id}).from(opportunities).where(and(eq(opportunities.tenantId,s.tenant),
         eq(opportunities.projectId,s.project),eq(opportunities.targetUrl,page.url),
-        sql`status in ('open','in_progress','approved','awaiting_approval') and evidence_refs @> jsonb_build_array(jsonb_build_object('type','page_review','ref',${s.source}::text))`));
+        sql`status in ('open','in_progress','approved','awaiting_approval','implemented') and evidence_refs @> jsonb_build_array(jsonb_build_object('type','page_review','ref',${s.source}::text))`));
       if(open) return {id:open.id,created:false};
       const id='opp_'+randomUUID();
       const when=new Date().toISOString();

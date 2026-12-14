@@ -5,7 +5,7 @@ import { Link } from '@astryxdesign/core/Link';
 import { Table, pixel, proportional, type TableColumn } from '@astryxdesign/core/Table';
 import { PageReviewEvidence } from '../components/PageReviewEvidence.js';
 import { money } from '../evidence.js';
-import { isActive, ownerOf, worklist, type Priority } from '../worklist.js';
+import { isActive, ownerOf, pageCapture, worklist, type Priority } from '../worklist.js';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
@@ -87,8 +87,8 @@ export function OpportunitiesSection({
   }
   const ownerIds = [...new Set([...team.keys(), ...tasks.map(ownerOf)])].filter(id => id && id !== userId);
   const choices = [...team].map(([value, label]) => ({ value, label }));
-  const editable = ['open', 'in_progress', 'approved', 'implemented', 'verified', 'dismissed'];
-  const stateOptions = [...new Set([...editable, ...tasks.map(o => o.status)])];
+  const editable = ['open', 'in_progress', 'approved', 'implemented', 'dismissed'];
+  const stateOptions = [...new Set([...editable, 'verified', ...tasks.map(o => o.status)])];
   const labels = (values: string[]) => values.map(value => ({ value, label: value[0]!.toUpperCase() + value.slice(1).replaceAll('_', ' ') }));
   const reset = { priorityState: '', category: '', owner: '', q: '', page: '', opportunity: '' };
   const change = (patch: Record<string, string>) => filter({ opportunity: '', page: '', ...patch });
@@ -104,6 +104,11 @@ export function OpportunitiesSection({
   const updates = selected?.evidenceRefs?.filter(r => r.type === 'assignment' || r.type === 'outcome_note') || [];
   const evidence = selected?.evidenceRefs?.filter(r => !['assignment', 'outcome_note', 'page_review'].includes(String(r.type))) || [];
   const manual = selected?.category === 'page_review';
+  const baseline = selected && manual ? pageCapture(selected)?.page : null;
+  const auditReview = baseline && ((baseline.status ?? 0) >= 400 ||
+    (!baseline.losing && (baseline.issues || !baseline.auditId)));
+  const verified = selected?.evidenceRefs?.findLast(ref => ref.type === 'verification');
+  const implemented = selected?.evidenceRefs?.findLast(ref => ref.type === 'implementation');
   const urls = [...new Set([selected?.targetUrl, ...(selected?.affectedPages || [])].filter(Boolean))];
   const [allHistory, setAllHistory] = useState('');
   const [allUrls, setAllUrls] = useState('');
@@ -251,6 +256,18 @@ export function OpportunitiesSection({
           {selected.successCriteria && <Stack gap={1}><Text weight="semibold">Verification</Text>
             <Text size="sm" wordBreak="break-word">{selected.successCriteria}</Text></Stack>}
           <Divider />
+          {!!auditReview && selected.status !== 'verified' && selected.status !== 'dismissed' && <Stack gap={2}>
+            <Text size="sm" color="secondary">
+              Mark the repair implemented, then repeat the same audit. Verification requires HTTP 2xx and no findings on the original destination.
+            </Text>
+            {selected.status === 'implemented' && <>
+              {implemented && <Text size="sm" wordBreak="break-word">Implemented · {person(String(implemented.ref))} · {String(implemented.detail)}</Text>}
+              <Button label="Verify latest audit" size="sm" variant="secondary" isDisabled={busy}
+                onClick={() => void update(selected, { status: 'verified' })} />
+            </>}
+          </Stack>}
+          {selected.status === 'verified' && verified &&
+            <Text size="sm" wordBreak="break-word">Verified · {String(verified.detail)}</Text>}
           {manual ? <PageReviewEvidence opportunity={selected} data={data} /> : <>
             <Grid columns={2} gap={3}>{[
               ['Est. monthly value', selected.estimatedMonthlyValueCents > 0 ? money(selected.estimatedMonthlyValueCents, data.project.currency) : 'Unestimated'],
@@ -706,7 +723,7 @@ export function ContentSection({
               {showNotes && research.split('\n').map((line, i) =>
                 <Text key={i} size="sm" color="secondary" wordBreak="break-word">{line}</Text>)}
             </> : <Text size="sm" color="secondary">Check the target URL and query for audits, mapped terms and answer citations.</Text>}
-            {activeDoc?.briefJson?.requiredSections?.length && <>
+            {!!activeDoc?.briefJson?.requiredSections?.length && <>
               <Divider />
               <Text weight="medium" size="sm">Brief checklist</Text>
               {activeDoc.briefJson.requiredSections.map(section =>

@@ -91,4 +91,38 @@ describe('Page intelligence', () => {
     expect((await get('/'+key)).json().page.task).toBe(review);
     expect((await handle.db.execute(sql`select * from audit_logs where resource_id=${review}`)).rows).toHaveLength(1);
   });
+  it('requires a fresh comparable audit after implementation before verifying a page repair', async () => {
+    const url = 'https://harbourline.example/repair-check';
+    const audit = async (html: string) => {
+      const result = await app.inject({ method: 'POST', url: '/api/projects/' + id + '/audits', headers: headers(), payload: { url, html } });
+      expect(result.statusCode).toBe(201);
+      return result.json().audit;
+    };
+    const original = await audit('<html><body>Missing metadata.</body></html>');
+    const page = (await get('?source=imported&q=repair-check')).json<PageInventory>().rows[0]!;
+    const review = await app.inject({ method: 'POST', url: prefix + '/' + page.key + '/review?source=imported', headers: headers() });
+    const change = (status: string) => app.inject({
+      method: 'PATCH', url: '/api/projects/' + id + '/opportunities/' + review.json().id, headers: headers(),
+      payload: { status, outcomeNote: 'Metadata updated.' },
+    });
+    expect((await change('verified')).statusCode).toBe(409);
+    expect((await change('implemented')).statusCode).toBe(200);
+    expect((await get('/' + page.key + '?source=imported')).json().page.task).toBe(review.json().id);
+    expect((await change('verified')).statusCode).toBe(409);
+    await audit('<html><body><h1>Metadata still missing.</h1></body></html>');
+    expect((await change('verified')).statusCode).toBe(409);
+    const fixed = await audit(`<html lang="en"><head><title>Pipe inspection checklist</title>
+      <meta name="description" content="How to inspect drain linings"><meta name="viewport" content="width=device-width">
+      <link rel="canonical" href="${url}"><script type="application/ld+json">{"@context":"https://schema.org","@type":"Article"}</script>
+      </head><body><main><h1>Inspection checklist</h1><p>Check each joint for leaks.</p></main></body></html>`);
+    expect(fixed.defects).toEqual([]);
+    const verified = await change('verified');
+    expect(verified.statusCode, verified.body).toBe(200);
+    const item = verified.json().opportunity;
+    expect(item.status).toBe('verified');
+    expect(item.evidenceRefs).toContainEqual(expect.objectContaining({
+      type: 'verification', ref: fixed.id, detail: expect.stringContaining(original.id),
+    }));
+    expect((await get('/' + page.key + '?source=imported')).json().page.task).toBeNull();
+  });
 });

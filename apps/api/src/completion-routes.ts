@@ -74,6 +74,7 @@ import {
 import { credentialScope, vaultKey } from './credential-scope.js';
 import { registerPublicationRecovery } from './publication-recovery.js';
 import { workbook, workbookLimit, workbookMime } from './workbook.js';
+import { updateOpportunity } from './opportunity-state.js';
 import { registerResearchGrid } from './research-grid.js';
 import { waitForCrawlSlot } from './crawl-slot.js';
 import { legacyCrawlDiff } from './website-investigation.js';
@@ -942,57 +943,7 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
     const project = await getScopedProject(req.tenantCtx.tenantId, projectId);
     if (!project) return reply.code(404).send({ error: 'Project not found' });
 
-    const [existing] = await db
-      .select()
-      .from(opportunities)
-      .where(and(eq(opportunities.id, opportunityId), eq(opportunities.projectId, projectId), eq(opportunities.tenantId, req.tenantCtx.tenantId)));
-    if (!existing) return reply.code(404).send({ error: 'Opportunity not found' });
-
-    const body = (req.body ?? {}) as {
-      status?: 'open' | 'in_progress' | 'approved' | 'implemented' | 'verified' | 'dismissed';
-      priorityScore?: number;
-      assignedTo?: string;
-      outcomeNote?: string;
-    };
-    const allowedStatuses = new Set(['open', 'in_progress', 'approved', 'implemented', 'verified', 'dismissed']);
-    const nextStatus = body.status && allowedStatuses.has(body.status) ? body.status : existing.status;
-    const nextPriority =
-      typeof body.priorityScore === 'number' && Number.isFinite(body.priorityScore)
-        ? Math.max(0, Math.min(100, body.priorityScore))
-        : existing.priorityScore;
-
-    const existingRefs = Array.isArray(existing.evidenceRefs) ? existing.evidenceRefs : [];
-    const extraRefs: Array<{ type: string; ref: string; detail: string }> = [];
-    if (body.assignedTo?.trim()) {
-      extraRefs.push({
-        type: 'assignment',
-        ref: body.assignedTo.trim(),
-        detail: `Assigned by ${req.tenantCtx.userId} at ${new Date().toISOString()}`,
-      });
-    }
-    if (body.outcomeNote?.trim()) {
-      extraRefs.push({
-        type: 'outcome_note',
-        ref: req.tenantCtx.userId,
-        detail: body.outcomeNote.trim().slice(0, 500),
-      });
-    }
-
-    const [updated] = await db
-      .update(opportunities)
-      .set({
-        status: nextStatus,
-        priorityScore: nextPriority,
-        evidenceRefs: extraRefs.length ? [...existingRefs, ...extraRefs] : existingRefs,
-      })
-      .where(eq(opportunities.id, opportunityId))
-      .returning();
-
-    await recordAudit(req.tenantCtx, 'opportunity.updated', 'opportunity', opportunityId, {
-      status: nextStatus,
-      assignedTo: body.assignedTo,
-    });
-    return { opportunity: updated };
+    return updateOpportunity(db, req.tenantCtx, projectId, opportunityId, req.body);
   });
 
   // 8. Substantive Evidence-Led Content Brief Generator & Content Studio Update
