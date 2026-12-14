@@ -12,6 +12,7 @@ import {
   eq,
   findUserByEmail,
   getMembershipRole,
+  hashToken,
   listApiTokens,
   listMemberships,
   listTenantMembers,
@@ -88,6 +89,12 @@ function readCookie(req: FastifyRequest, name: string): string | undefined {
     if (idx > 0 && part.slice(0, idx).trim() === name) return decodeURIComponent(part.slice(idx + 1).trim());
   }
   return undefined;
+}
+
+export function sessionHash(req: FastifyRequest) {
+  const token = readCookie(req, SESSION_COOKIE);
+  if (!token || req.authKind !== 'session') throw httpError(403, 'Session required');
+  return hashToken(token);
 }
 
 function sessionCookie(value: string, maxAgeSeconds: number, secure: boolean): string {

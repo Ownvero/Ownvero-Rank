@@ -49,6 +49,7 @@ import {
   resolveProviderKeys,
   runClaimedJob,
 } from './job-runtime.js';
+import { registerDeletion } from './deletion.js';
 import { readPortfolio } from './portfolio.js';
 import type { EvidenceSource, WindowKey } from '@signal/contracts';
 import { MEASUREMENT_WINDOW_MS, measureExperimentOutcome } from './outcomes.js';
@@ -1752,30 +1753,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
     return { tenant: updated, license: evaluated };
   });
 
-  app.delete('/api/projects/:projectId', async (req, reply) => {
-    requirePermission(req, 'projects:manage');
-    const { projectId } = req.params as { projectId: string };
-    const project = await getScopedProject(req.tenantCtx.tenantId, projectId);
-    if (!project) return reply.code(404).send({ error: 'Project not found' });
-    await db
-      .delete(projects)
-      .where(and(eq(projects.id, projectId), eq(projects.tenantId, req.tenantCtx.tenantId)));
-    await recordAudit(req.tenantCtx, 'project.deleted', 'project', projectId, { primaryDomain: project.primaryDomain });
-    return { deleted: true, projectId };
-  });
-
-  app.delete('/api/admin/tenant', async (req, reply) => {
-    requirePermission(req, 'tenant:admin');
-    const body = (req.body ?? {}) as { confirmTenantId?: string };
-    if (body.confirmTenantId !== req.tenantCtx.tenantId) {
-      return reply.code(400).send({
-        error: 'Explicit confirmation required: pass { "confirmTenantId": "<current tenant id>" } to erase this workspace and all tenant-scoped data.',
-      });
-    }
-    const tenantId = req.tenantCtx.tenantId;
-    await db.delete(tenants).where(eq(tenants.id, tenantId));
-    return { erased: true, tenantId };
-  });
+  registerDeletion(app, db);
 
   app.get('/api/admin/backup', async (req) => {
     requirePermission(req, 'tenant:admin');
