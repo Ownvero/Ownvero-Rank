@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { and, desc, eq, jobs, schedules, sql, type SignalDb } from '@signal/db';
+import { and, auditLogs, desc, eq, jobs, schedules, sql, type SignalDb } from '@signal/db';
 
 export type JobRow = typeof jobs.$inferSelect;
 export type ScheduleRow = typeof schedules.$inferSelect;
@@ -33,6 +33,15 @@ function rowsOf<T>(result: unknown): T[] {
   return ((result as { rows?: T[] }).rows ?? []) as T[];
 }
 
+const reviewMessage = 'BILLING_REVIEW: Check provider charges before releasing this reservation.';
+
+function validateCost(cents: number) {
+  if (!Number.isFinite(cents) || cents < 0 || cents > Number.MAX_SAFE_INTEGER / 1e6) {
+    throw new RangeError('Invalid provider cost.');
+  }
+  return cents;
+}
+
 /** Releases reserved budget, never going below zero. */
 async function releaseReservation(ex: Executor, projectId: string, cents: number) {
   if (cents <= 0) return;
@@ -46,9 +55,9 @@ async function releaseReservation(ex: Executor, projectId: string, cents: number
  *
  * Guarantees (verified against PostgreSQL 16 and PGlite):
  * - Idempotent enqueue: one job per (tenant, idempotencyKey), race-safe via the unique index.
- * - Atomic budgets: spend + reserved never exceeds the monthly budget, even under concurrency.
+ * - Atomic budget reservations. Invoice corrections may raise spend above the limit.
  * - Exclusive claims via `FOR UPDATE SKIP LOCKED`; expired leases are recovered, and jobs that
- *   exhaust their attempts through crashes are failed with their reservation released.
+ *   exhaust their attempts fail. Uncertain provider charges retain the reservation.
  * - Settle-once: completion/failure/cancellation apply exactly once, and only the current
  *   lease owner may settle a running job.
  */
@@ -56,7 +65,7 @@ export class DurableJobQueue {
   constructor(private readonly db: SignalDb) {}
 
   async enqueue(input: EnqueueJobInput): Promise<EnqueueJobResult> {
-    const est = Math.max(0, input.estimatedCostCents ?? 0);
+    const est = validateCost(input.estimatedCostCents ?? 0);
     return this.db.transaction(async (tx) => {
       const id = `job_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
       const inserted = await tx
@@ -169,6 +178,46 @@ export class DurableJobQueue {
     return saved.length === 1;
   }
 
+  /** Commit a dispatch marker before provider I/O. A crash from here must
+   * preserve the hold for review, even if no response reaches the worker. */
+  async beginCharge(claim: JobRow): Promise<boolean> {
+    if (!claim.leaseOwner || !(claim.reservedCents > 0)) return false;
+    const rows = rowsOf(await this.db.execute(sql`
+      UPDATE jobs SET max_attempts = attempts, result = '{"billingPending":true}'::jsonb, updated_at = NOW()
+      WHERE id = ${claim.id} AND tenant_id = ${claim.tenantId} AND project_id = ${claim.projectId}
+        AND status = 'running' AND lease_owner = ${claim.leaseOwner} AND lease_expires_at > NOW()
+        AND attempts = ${claim.attempts} AND reserved_cents = ${claim.reservedCents} AND result IS NULL
+      RETURNING id`));
+    return rows.length === 1;
+  }
+
+  /** Record an owner-verified invoice once. The underlying job stays failed.
+   * Never clamp supplier charges to the reservation, even for overages. */
+  async reconcileCharge(tenantId: string, jobId: string, actualCostCents: number, proof: {
+    actor: string; reference: string;
+  }): Promise<JobRow | null> {
+    validateCost(actualCostCents);
+    if (!proof.actor || !/^[a-zA-Z0-9._:-]{3,120}$/.test(proof.reference)) throw new Error('Invalid billing evidence.');
+    return this.db.transaction(async tx => {
+      const [prior] = await tx.select().from(jobs).where(and(eq(jobs.id, jobId), eq(jobs.tenantId, tenantId))).for('update');
+      if (!prior || prior.status !== 'failed' || !prior.result?.billingPending || !(prior.reservedCents > 0)) return null;
+      const [job] = await tx.update(jobs).set({
+        reservedCents: 0, actualCostCents, result: { billingReconciled: true },
+        errorMessage: 'Provider operation failed. Billing reconciled.', updatedAt: new Date(),
+      }).where(eq(jobs.id, jobId)).returning();
+      await tx.execute(sql`
+        UPDATE projects SET monthly_spend_cents = monthly_spend_cents + ${actualCostCents},
+          monthly_reserved_cents = GREATEST(0, monthly_reserved_cents - ${prior.reservedCents})
+        WHERE id = ${prior.projectId} AND tenant_id = ${tenantId}`);
+      await tx.insert(auditLogs).values({
+        id: 'aud_' + crypto.randomUUID().slice(0, 12), tenantId, actorId: proof.actor, action: 'billing.reconciled',
+        resourceType: 'job', resourceId: jobId,
+        metadata: { reference: proof.reference, actualCostCents, reservedCents: prior.reservedCents, projectId: prior.projectId },
+      });
+      return job ?? null;
+    });
+  }
+
   /**
    * Settles a job as completed: charges actual cost, releases the reservation. Applies once.
    * When `workerId` is given, only the current lease owner may complete a running job.
@@ -186,6 +235,7 @@ export class DurableJobQueue {
       if (!current || !['queued', 'running'].includes(current.status)) return current ?? null;
       if (workerId && current.status === 'running' && current.leaseOwner !== workerId) return current;
 
+      validateCost(actualCostCents);
       const [updated] = await tx
         .update(jobs)
         .set({
@@ -205,12 +255,12 @@ export class DurableJobQueue {
         UPDATE projects SET
           monthly_spend_cents = monthly_spend_cents + ${actualCostCents},
           monthly_reserved_cents = GREATEST(0, monthly_reserved_cents - ${current.reservedCents})
-        WHERE id = ${current.projectId}`);
+        WHERE id = ${current.projectId} AND tenant_id = ${current.tenantId}`);
       return updated ?? null;
     });
   }
 
-  /** Records a failure: retries with exponential backoff, or fails permanently and releases budget. */
+  /** Retry before dispatch only. Uncertain charges stay reserved pending review. */
   async fail(jobId: string, errorMessage: string, opts: { workerId?: string; retryable?: boolean; attempt?: number } = {}): Promise<JobRow | null> {
     return this.db.transaction(async (tx) => {
       const locked = rowsOf<{ id: string }>(await tx.execute(sql`SELECT id FROM jobs WHERE id = ${jobId} FOR UPDATE`));
@@ -226,29 +276,30 @@ export class DurableJobQueue {
         if (!active.length) return current;
       }
 
-      const retry = (opts.retryable ?? true) && current.attempts < current.maxAttempts;
+      const pending = current.result?.billingPending === true;
+      const retry = !pending && (opts.retryable ?? true) && current.attempts < current.maxAttempts;
       const backoffMs = Math.min(15 * 60_000, 1000 * 2 ** current.attempts);
       const [updated] = await tx
         .update(jobs)
         .set({
           result: !retry && current.type === 'site_crawl' ? null : undefined,
           status: retry ? 'queued' : 'failed',
-          errorMessage: errorMessage.slice(0, 2000),
+          errorMessage: pending ? reviewMessage : errorMessage.slice(0, 2000),
           leaseOwner: null,
           leaseExpiresAt: null,
           runAfter: retry ? new Date(Date.now() + backoffMs) : current.runAfter,
-          reservedCents: retry ? current.reservedCents : 0,
+          reservedCents: retry || pending ? current.reservedCents : 0,
           finishedAt: retry ? null : new Date(),
           updatedAt: new Date(),
         })
         .where(eq(jobs.id, jobId))
         .returning();
-      if (!retry) await releaseReservation(tx, current.projectId, current.reservedCents);
+      if (!retry && !pending) await releaseReservation(tx, current.projectId, current.reservedCents);
       return updated ?? null;
     });
   }
 
-  /** Cancels a queued or running job in the caller's tenant and releases its reservation. */
+  /** Cancellation after provider dispatch cannot undo an external charge. */
   async cancel(tenantId: string, jobId: string): Promise<JobRow | null> {
     return this.db.transaction(async (tx) => {
       const locked = rowsOf<{ id: string }>(
@@ -257,6 +308,9 @@ export class DurableJobQueue {
       if (!locked[0]) return null;
       const [current] = await tx.select().from(jobs).where(eq(jobs.id, jobId));
       if (!current || !['queued', 'running'].includes(current.status)) return current ?? null;
+      if (current.result?.billingPending) {
+        return new DurableJobQueue(tx).fail(jobId, reviewMessage, { retryable: false });
+      }
       const [updated] = await tx
         .update(jobs)
         .set({ status: 'cancelled', result: current.type === 'site_crawl' ? null : undefined, leaseOwner: null, leaseExpiresAt: null, reservedCents: 0, finishedAt: new Date(), updatedAt: new Date() })
@@ -267,20 +321,21 @@ export class DurableJobQueue {
     });
   }
 
-  /** Crash recovery: running jobs whose lease expired with no attempts left are failed and released atomically. */
+  /** Fail exhausted leases atomically and release only undispatched reservations. */
   async failExhaustedLeases(): Promise<number> {
     return this.db.transaction(async (tx) => {
       const dead = rowsOf<{ id: string; project_id: string; reserved: number }>(
         await tx.execute(sql`
           WITH d AS (
-            SELECT id, project_id, reserved_cents AS reserved FROM jobs
+            SELECT id, project_id, reserved_cents AS reserved,
+              COALESCE(result @> '{"billingPending":true}'::jsonb, FALSE) AS pending FROM jobs
             WHERE status = 'running' AND lease_expires_at <= NOW() AND attempts >= max_attempts
             FOR UPDATE SKIP LOCKED
           )
-          UPDATE jobs j SET status = 'failed', result = CASE WHEN j.type = 'site_crawl' THEN NULL ELSE j.result END, error_message = 'LEASE_EXPIRED: worker stopped responding after final attempt',
-            lease_owner = NULL, lease_expires_at = NULL, reserved_cents = 0, finished_at = NOW(), updated_at = NOW()
+          UPDATE jobs j SET status = 'failed', result = CASE WHEN j.type = 'site_crawl' THEN NULL ELSE j.result END, error_message = CASE WHEN d.pending THEN ${reviewMessage} ELSE 'LEASE_EXPIRED: worker stopped responding after final attempt' END,
+            lease_owner = NULL, lease_expires_at = NULL, reserved_cents = CASE WHEN d.pending THEN d.reserved ELSE 0 END, finished_at = NOW(), updated_at = NOW()
           FROM d WHERE j.id = d.id
-          RETURNING d.id, d.project_id, d.reserved`),
+          RETURNING d.id, d.project_id, CASE WHEN d.pending THEN 0 ELSE d.reserved END AS reserved`),
       );
       for (const r of dead) await releaseReservation(tx, r.project_id, Number(r.reserved));
       return dead.length;
@@ -325,7 +380,7 @@ export class DurableJobQueue {
         type: input.type,
         payload: input.payload,
         intervalMinutes: input.intervalMinutes,
-        estimatedCostCents: input.estimatedCostCents ?? 0,
+        estimatedCostCents: validateCost(input.estimatedCostCents ?? 0),
         nextRunAt: input.firstRunAt ?? new Date(),
         createdBy: input.createdBy,
       })
