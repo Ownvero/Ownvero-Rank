@@ -1309,7 +1309,7 @@ export function SettingsSection({
       a.download = `signal-backup-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      setNotice({ status: 'info', text: 'Downloaded SHA-256 verified tenant backup bundle.' });
+      setNotice({ status: 'info', text: 'Downloaded an encrypted backup. Keep the original master key separately.' });
     } catch (err) {
       setNotice({ status: 'error', text: err instanceof Error ? err.message : 'Backup export failed.' });
     } finally {
@@ -1741,9 +1741,9 @@ export function SettingsSection({
                 </Stack>
                 <Divider />
                 <Text type="supporting" size="sm" color="secondary">
-                  Export a SHA-256 checksum-verified JSON snapshot of your entire tenant workspace, or self-host via Docker Compose.
+                  This encrypted project snapshot excludes credentials, accounts and jobs. Keep the original master key separately. Use a PostgreSQL backup for full recovery.
                 </Text>
-                <Button label={busy ? 'Exporting…' : 'Export verified JSON backup'} variant="secondary" isDisabled={busy} onClick={() => void handleExportBackup()} />
+                <Button label={busy ? 'Exporting…' : 'Export encrypted backup'} variant="secondary" isDisabled={busy} onClick={() => void handleExportBackup()} />
               </Stack>
             </Card>
           </Grid>

@@ -755,7 +755,7 @@ export const signalApi = {
       '/api/admin/license',
       { method: 'POST', body: JSON.stringify({ licenseKey }) },
     ),
-  exportBackup: () => apiFetch<Record<string, unknown>>('/api/admin/backup'),
+  exportBackup: () => apiFetch<Record<string, unknown>>('/api/admin/backup?format=encrypted'),
   listAuditLogs: () =>
     apiFetch<{ auditLogs: Array<{ id: string; actorId: string; action: string; resourceType: string; resourceId: string; createdAt: string }> }>('/api/audit-logs'),
 };

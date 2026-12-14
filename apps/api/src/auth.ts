@@ -130,7 +130,8 @@ export async function registerAuth(app: FastifyInstance, options: AuthOptions): 
   });
 
   // Authentication: every non-public route needs a valid session or API token.
-  app.addHook('preHandler', async (req: FastifyRequest, reply: FastifyReply) => {
+  // Reject unauthorised callers before a potentially large request body is parsed.
+  app.addHook('onRequest', async (req: FastifyRequest, reply: FastifyReply) => {
     const routeKey = `${req.method} ${req.routeOptions.url ?? ''}`;
     if (PUBLIC_ROUTES.has(routeKey)) return;
 

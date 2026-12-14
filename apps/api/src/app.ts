@@ -21,7 +21,6 @@ import {
   eq,
   experiments,
   inArray,
-  exportTenantBackup,
   jobs,
   keywords,
   opportunities,
@@ -29,7 +28,6 @@ import {
   projects,
   prompts,
   publishConnectors,
-  restoreTenantBackup,
   revenueEvents,
   strategyMemory,
   tenants,
@@ -53,6 +51,7 @@ import {
   resolveProviderKeys,
   runClaimedJob,
 } from './job-runtime.js';
+import { registerBackups } from './backup-routes.js';
 import { registerDeletion } from './deletion.js';
 import { readPortfolio } from './portfolio.js';
 import type { EvidenceSource, WindowKey } from '@signal/contracts';
@@ -1781,23 +1780,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
 
   registerDeletion(app, db);
 
-  app.get('/api/admin/backup', async (req) => {
-    requirePermission(req, 'tenant:admin');
-    const bundle = await exportTenantBackup(db, req.tenantCtx.tenantId);
-    return bundle;
-  });
-
-  app.post('/api/admin/restore', async (req, reply) => {
-    requirePermission(req, 'tenant:admin');
-    const bundle = req.body as Parameters<typeof restoreTenantBackup>[1];
-    try {
-      await restoreTenantBackup(db, bundle, req.tenantCtx.tenantId);
-      await recordAudit(req.tenantCtx, 'tenant.restored', 'tenant', req.tenantCtx.tenantId);
-      return { restored: true, tenantId: req.tenantCtx.tenantId };
-    } catch (err) {
-      return reply.code(400).send({ error: err instanceof Error ? err.message : 'Restore failed' });
-    }
-  });
+  registerBackups(app, db, masterKey);
 
   // 13. Audit Trail
   app.get('/api/audit-logs', async (req) => {

@@ -68,4 +68,48 @@ describe('Administrative controls and client access', () => {
     expect((await erase(fresh)).statusCode).toBe(200);
     expect((await request('GET', '/api/projects', undefined, cookie, tenant)).statusCode).toBe(403);
   });
+
+  it('authenticates JSON exports, rejects checksum-only edits and encrypted envelopes under a different key', async () => {
+    const backup = '/api/admin/backup';
+    const restore = '/api/admin/restore';
+    const plain = (await request('GET', backup)).json();
+    expect((await request('POST', restore, plain)).statusCode).toBe(200);
+    plain.data.projects[0].name = 'Changed';
+    plain.sha256 = crypto.createHash('sha256').update(JSON.stringify(plain.data)).digest('hex');
+    expect((await request('POST', restore, plain)).statusCode).toBe(400);
+    const encrypted = await request('GET', backup + '?format=encrypted');
+    expect(encrypted.headers['cache-control']).toContain('no-store');
+    expect(encrypted.body).not.toContain('harbourline.example');
+    const sealed = encrypted.json();
+    expect((await request('POST', restore, sealed)).statusCode).toBe(200);
+    const wrongKey = await buildApiServer({ db: db.db, masterKey: crypto.randomBytes(32).toString('hex') });
+    try {
+      const response = await wrongKey.inject({
+        method: 'POST', url: restore, headers: { cookie, 'x-signal-tenant': tenantId, 'x-requested-with': 'signal' }, payload: sealed,
+      });
+      expect(response.statusCode).toBe(400);
+      expect(response.body).not.toContain('harbourline');
+    } finally { await wrongKey.close(); }
+    sealed.authTag = sealed.authTag.slice(0, 8);
+    expect((await request('POST', restore, sealed)).statusCode).toBe(400);
+  });
+
+  it('supports encrypted snapshots above the global body cap and refuses non-restorable sizes', async () => {
+    const addReports = async (first: number, last: number) => {
+      await db.execRaw(`INSERT INTO generated_reports(id, tenant_id, report_type, format, title, created_by, payload_text)
+        SELECT 'report-size-' || n, 'tenant_demo', 'executive', 'html', 'Report', 'owner', repeat('x', 262144)
+        FROM generate_series(${first}, ${last}) n`);
+    };
+    await addReports(1, 8);
+    try {
+      const snapshot = await request('GET', '/api/admin/backup?format=encrypted');
+      expect(snapshot.statusCode).toBe(200);
+      expect(snapshot.body.length).toBeGreaterThan(2 * 1024 * 1024);
+      expect((await request('POST', '/api/admin/restore', snapshot.json())).statusCode).toBe(200);
+      await addReports(9, 68);
+      expect((await request('GET', '/api/admin/backup')).statusCode).toBe(413);
+    } finally {
+      await db.execRaw("DELETE FROM generated_reports WHERE id LIKE 'report-size-%'");
+    }
+  });
 });
