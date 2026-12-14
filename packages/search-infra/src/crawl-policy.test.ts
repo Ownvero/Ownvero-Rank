@@ -38,6 +38,22 @@ describe('multi-page crawl boundaries', () => {
     expect(result.orphanUrls).toEqual([origin + '/private/public', origin + '/Private', origin + '/a.zip?download=1']);
   });
 
+  it('checks response and HTML indexing directives together and flags conflicting canonicals', async () => {
+    const result = await runMultiPageSiteCrawl({
+      seedUrl, requestDelayMs, maxPages: 2,
+      fetchPage: async url => {
+        if (url.endsWith('.txt') || url.endsWith('.xml')) return reply(url, '', 404);
+        if (url === seedUrl) return { ...reply(url,
+          '<meta name="robots" content="index"><link rel="canonical" href="/"><link rel="canonical" href="/other"><a href="/page">Read</a>'),
+          headers: { 'x-robots-tag': 'noindex, nofollow' } };
+        return reply(url, '<meta name="robots" content="follow"><meta name="googlebot" content="none">');
+      },
+    });
+    expect(result.pages[0]?.metaRobots).toContain('noindex');
+    expect(result.pages[0]?.defects.map(d => d.code)).toContain('CANONICAL_MULTIPLE');
+    expect(result.groupedIssues.find(issue => issue.code === 'META_ROBOTS_NOINDEX')?.affectedCount).toBe(2);
+  });
+
   it('checks redirects, sitemaps, port and robots scope before opening a socket', async () => {
     const seen: string[] = [];
     let root = '';

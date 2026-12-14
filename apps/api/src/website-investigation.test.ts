@@ -106,6 +106,38 @@ describe('Website investigation', () => {
     expect(last.json().window).toMatchObject({ page: 3, hasNext: false, size: 1 });
     expect(last.json().audits).toEqual([expect.objectContaining({ id: 'big-now99', url: seedUrl + '100' })]);
     expect((await get(investigate + '?crawl=big-now&page=-1')).statusCode).toBe(400);
+    const matched = await get(investigate + '?crawl=big-now&url=095');
+    expect(matched.json().audits).toHaveLength(3);
+    expect((await get(investigate + '?crawl=big-now&url=%25')).json().audits).toHaveLength(0);
+  });
+
+  it('previews scoped URL changes without copying private URLs, replacing policy or publishing', async () => {
+    const target = seedUrl + 'café&tea';
+    const scopeUrl = new URL(target).href;
+    const title = 'Editorial </script><script>sample';
+    const basePage = { ...scope, url: target, finalUrl: target, statusCode: 200,
+      contentHash: 'fixture', responseTimeMs: 4, readinessScore: 80, title, canonicalUrl: scopeUrl };
+    await handle.db.insert(pageAudits).values([
+      { ...basePage, id: 'preview-ok' },
+      { ...basePage, id: 'preview-redirect', url: seedUrl + 'old', defects: [{ code: 'REDIRECT_CHAIN' }] },
+      { ...basePage, id: 'preview-noindex', metaRobots: 'noindex, follow' },
+      { ...basePage, id: 'preview-private', url: seedUrl + '?token=private' },
+      { ...basePage, id: 'preview-external', finalUrl: 'https://different.example/' },
+      { ...basePage, id: 'preview-wrong', canonicalUrl: seedUrl + 'different' },
+      { ...basePage, id: 'preview-failed', statusCode: 404 },
+      { ...basePage, id: 'preview-schema', structuredDataTypes: ['WebPage'] },
+    ]);
+    const previews = async (id: string) => (await get(base + '/audits/preview-' + id + '/evidence')).json().previews;
+    const ok = await previews('ok');
+    expect(ok.sitemap).toContain('<loc>https://www.example.org/caf%C3%A9&amp;tea</loc>');
+    expect(ok.robots).toBe('Sitemap: https://www.example.org/sitemap.xml');
+    expect(ok.schema).not.toContain('<');
+    expect(JSON.parse(ok.schema)).toMatchObject({ '@type': 'WebPage', url: scopeUrl, name: title });
+    expect(ok.redirect).toBeUndefined();
+    expect((await previews('schema')).schema).toBeUndefined();
+    expect(JSON.parse((await previews('redirect')).redirect)).toEqual({ from: seedUrl + 'old', to: scopeUrl, status: 301 });
+    for (const id of ['private', 'noindex', 'wrong', 'external', 'failed']) expect(await previews(id)).toBeNull();
+    expect((await get(base + '/audits/preview-ok/evidence', other)).statusCode).toBe(404);
   });
 
   it('compares pasted HTML only with previous independent snapshots of the same URL', async () => {

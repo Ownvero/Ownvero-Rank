@@ -28,6 +28,12 @@ describe('Technical findings', () => {
     expect(compareFindings([page('a', [])], [page('b', [])], [], [], [site]).rows[0]?.change).toBe('unverified');
     expect(compareFindings([before]).rows[0]?.change).toBe('observed');
   });
+  it('does not report retired word-count checks as verified fixes', () => {
+    const old = page('old', [], { defects: [finding('THIN_CONTENT', 'high'), finding('EXTRACTABILITY_LOW_STRUCTURE', 'low')] });
+    const after = page('new', [], { defects: [finding('THIN_CONTENT', 'info')] });
+    expect(compareFindings([after], [old]).rows.map(row => row.change)).toEqual(['unverified', 'unverified']);
+    expect(compareFindings([page('later', [])], [after]).rows[0]?.change).toBe('resolved');
+  });
   it('sorts open issues by severity, tracks deterioration, and retains partial resolution evidence', () => {
     const current = page('a', [], { defects: [finding('fresh'), finding('title', 'critical')] });
     const old = page('b', ['title']);

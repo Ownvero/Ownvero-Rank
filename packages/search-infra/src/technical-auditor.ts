@@ -16,6 +16,7 @@ export interface AuditHtmlInput {
   html: string;
   responseTimeMs: number;
   redirectHops?: number;
+  xRobotsTag?: string;
   dataOrigin?: DataOrigin;
 }
 
@@ -228,21 +229,36 @@ export function auditHtmlDocument(input: AuditHtmlInput): PageAuditResult {
   }
 
   // 6. Meta robots noindex
-  const metaRobots = $('meta[name="robots"], meta[name="googlebot"]').first().attr('content')?.trim() || null;
-  if (metaRobots && /\bnoindex\b/i.test(metaRobots)) {
+  const htmlRules = $('meta[name="robots" i], meta[name="googlebot" i]')
+    .map((_, node) => $(node).attr('content')?.trim() || '').get().filter(Boolean);
+  const rules = [...new Set(htmlRules)];
+  if (input.xRobotsTag?.trim()) rules.push('X-Robots-Tag: ' + input.xRobotsTag.trim());
+  const metaRobots = rules.join(', ') || null;
+  const deniesIndexing = Boolean(metaRobots && /\b(?:noindex|none)\b/i.test(metaRobots));
+  if (deniesIndexing) {
     defects.push({
       code: 'META_ROBOTS_NOINDEX',
       category: 'indexability',
       severity: 'critical',
       url,
-      message: 'Page blocks indexing via meta robots noindex',
-      evidence: `<meta name="robots" content="${metaRobots}">`,
-      recommendation: 'Remove noindex if this URL is intended to earn organic or AI search visibility.',
+      message: 'A robots directive restricts indexing',
+      evidence: String(metaRobots),
+      recommendation: 'Check which crawler the directive applies to and whether the restriction is intentional.',
     });
   }
 
   // 7. Canonical validation
-  const canonicalUrl = $('link[rel="canonical"]').first().attr('href')?.trim() || null;
+  const canonicalLinks = $('link[rel~="canonical" i]').map((_, node) => $(node).attr('href')?.trim() || '').get().filter(Boolean);
+  const canonicalUrl = canonicalLinks[0] ?? null;
+  const destinations = new Set(canonicalLinks.map(link => URL.canParse(link, finalUrl) ? new URL(link, finalUrl).href : link));
+  if (destinations.size > 1) {
+    defects.push({
+      code: 'CANONICAL_MULTIPLE', category: 'canonical', severity: 'high', url,
+      message: 'Conflicting canonical destinations',
+      evidence: [...destinations].slice(0, 3).map(link => link.slice(0, 2048)).join(' · '),
+      recommendation: 'Confirm the preferred URL and keep a single canonical destination.',
+    });
+  }
   if (!canonicalUrl) {
     defects.push({
       code: 'CANONICAL_MISSING',
@@ -267,7 +283,7 @@ export function auditHtmlDocument(input: AuditHtmlInput): PageAuditResult {
           recommendation: 'Verify cross-domain syndication intent or point canonical to the primary host.',
         });
       }
-      if (metaRobots && /\bnoindex\b/i.test(metaRobots) && resolvedCanon !== finalUrl) {
+      if (deniesIndexing && resolvedCanon !== finalUrl) {
         defects.push({
           code: 'CANONICAL_NOINDEX_CONFLICT',
           category: 'canonical',
@@ -544,6 +560,7 @@ export async function crawlLiveUrl(rawUrl: string, timeoutMs = 10_000): Promise<
     html: res.body,
     responseTimeMs: res.elapsedMs,
     redirectHops: res.redirectHops,
+    xRobotsTag: res.headers['x-robots-tag'],
     dataOrigin: 'live_observed',
   });
 }

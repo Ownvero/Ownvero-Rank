@@ -11,6 +11,7 @@ import { Selector } from '@astryxdesign/core/Selector';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Table, proportional, type TableColumn } from '@astryxdesign/core/Table';
 import { Text } from '@astryxdesign/core/Text';
+import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Token } from '@astryxdesign/core/Token';
 import { apiFetch, type OverviewResponse } from '../api.js';
@@ -140,6 +141,7 @@ export function WebsiteInvestigation({ data, onAudit }: Props) {
   const search = (term: string) => filter({ focus: term.trim(), page: '', issue: '', crawl: current?.id }, true);
   const rows = comparison.rows;
   const active = rows.filter(row => !['resolved', 'unverified'].includes(row.change));
+  const rules = totals?.length ?? groupFindings(active).length;
   const q = typeof f.q === 'string' ? f.q : '';
   const change = changeKeys.find(c => c === f.change);
   const visible = rows.filter(item => (!change || item.change === change) &&
@@ -201,7 +203,7 @@ export function WebsiteInvestigation({ data, onAudit }: Props) {
       <Metric title="Pages checked" value={current?.pagesCrawled ?? pages.length} note={current ? current.pagesDiscovered + ' discovered' : 'Recent sample'} />
       <Metric title="Readiness" value={score == null ? '—' : Math.round(score) + '/100'} note="Mean across pages" />
       <Metric title="Open findings" value={totals?.reduce((sum, group) => sum + group.affectedCount, 0) ?? active.length}
-        note={(totals?.length ?? groupFindings(active).length) + ' distinct rules'} />
+        note={rules + (rules === 1 ? ' distinct rule' : ' distinct rules')} />
       <Metric title="High priority" value={totals
         ? totals.filter(group => ['critical', 'high'].includes(group.severity)).reduce((sum, group) => sum + group.affectedCount, 0)
         : active.filter(row => ['critical', 'high'].includes(row.finding.severity)).length} note="Critical or high severity" />
@@ -216,7 +218,7 @@ export function WebsiteInvestigation({ data, onAudit }: Props) {
         <Text size="sm" hasTabularNumbers>Page {view.page}</Text>
         <Button size="sm" label="Next URLs" isDisabled={!view.hasNext} onClick={() => move(view.page + 1)} />
       </Stack>
-      <Text size="sm" color="secondary">Totals cover the whole crawl. Findings and changes below cover {view.size} URLs on this page. Site checks show sample evidence.</Text>
+      <Text size="sm" color="secondary">Totals cover the whole crawl. Findings and changes below cover {view.size} {view.size === 1 ? 'URL' : 'URLs'} on this page. Site checks show sample evidence.</Text>
     </Stack>}
     {prior && <Text color="secondary" size="sm">{comparison.matched} URLs returned successful responses at the same destination in both runs. Missing URLs and earlier site checks stay unverified.</Text>}
     <Divider />
@@ -270,9 +272,28 @@ export function WebsiteInvestigation({ data, onAudit }: Props) {
   </Stack>;
 }
 
+type ChangePreviews = { sitemap: string; robots: string; schema?: string; redirect?: string };
+
+function ChangePreviewsPanel({ previews }: { previews: ChangePreviews }) {
+  const [visible, setVisible] = useState(false);
+  return <Stack gap={2}>
+    <Button size="sm" label={visible ? 'Hide change previews' : 'Preview SEO changes'} onClick={() => setVisible(!visible)} />
+    {visible && <>
+      <Text size="sm" color="secondary">Drafts for this recorded page only. Confirm indexability and get approval before making changes. Nothing has been published.</Text>
+      <TextArea label="Single URL sitemap" isReadOnly rows={5} value={previews.sitemap} onChange={() => {}} />
+      <TextArea label="Robots.txt addition" description="Only add this line if the sitemap is served at that address. Keep existing rules."
+        isReadOnly rows={2} value={previews.robots} onChange={() => {}} />
+      {previews.schema && <TextArea label="WebPage JSON-LD" description="Check the name against the visible page and review any existing markup."
+        isReadOnly rows={6} value={previews.schema} onChange={() => {}} />}
+      {previews.redirect && <TextArea label="Redirect mapping" description="Check the final destination and confirm the move is permanent."
+        isReadOnly rows={5} value={previews.redirect} onChange={() => {}} />}
+    </>}
+  </Stack>;
+}
+
 export function AuditEvidence({ data, id, onAudit }: Props & { id: string }) {
   const { filter } = useNavigation();
-  const { value, error, retry } = useEvidence<{ audit: Audit; prior: Audit[] }>(
+  const { value, error, retry } = useEvidence<{ audit: Audit; prior: Audit[]; previews?: ChangePreviews | null }>(
     '/api/projects/' + encodeURIComponent(data.project.id) + '/audits/' + encodeURIComponent(id) + '/evidence', id);
   const close = () => filter({ audit: '' });
   const page = value?.audit;
@@ -308,6 +329,7 @@ export function AuditEvidence({ data, id, onAudit }: Props & { id: string }) {
             <Text size="sm">H1 headings · {page.h1Count ?? '—'} · Images without alt text · {page.imagesWithoutAlt ?? '—'}</Text>
             <Text size="sm" wordBreak="break-word">Structured data · {page.structuredDataTypes.join(', ') || 'None detected'}</Text>
           </Stack>
+          {value?.previews && <ChangePreviewsPanel key={page.id} previews={value.previews} />}
           <Text weight="semibold">{before ? 'Compared with ' + stamp(before.fetchedAt) : 'Audit findings'}</Text>
           {!findings.length && <Text size="sm">No defects reported for this page.</Text>}
           {findings.map(item => <Stack key={item.finding.code} gap={1.5}>

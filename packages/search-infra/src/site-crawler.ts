@@ -471,6 +471,7 @@ export async function openCrawlSession(params: CrawlOptions) {
       html: res.body,
       responseTimeMs: res.elapsedMs,
       redirectHops: res.redirectHops,
+      xRobotsTag: res.headers['x-robots-tag'],
       dataOrigin: 'live_observed',
     });
     const extraDefects = html ? auditExtendedHtmlRules(nextUrl, res.body) : [];

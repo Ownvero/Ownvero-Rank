@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { crawlPreviews } from './crawl-previews.js';
 import {
   and, asc, crawlRuns, desc, eq, inArray, isNull, lte, pageAudits, projects, sql, type SignalDb,
 } from '@signal/db';
@@ -150,6 +151,6 @@ export function registerWebsiteInvestigation(app: FastifyInstance, db: SignalDb)
       pages, isNull(pageAudits.crawlRunId), eq(pageAudits.url, audit.url), eq(pageAudits.dataOrigin, audit.dataOrigin),
       sql`${pageAudits.fetchedAt} < ${audit.fetchedAt.toISOString()}::timestamptz`,
     )).orderBy(desc(pageAudits.fetchedAt), desc(pageAudits.id)).limit(2);
-    return { audit, prior };
+    return { audit, prior, previews: crawlPreviews(audit) };
   });
 }

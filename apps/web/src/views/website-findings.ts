@@ -80,7 +80,10 @@ export function compareFindings(
       if (!a) add('unverified', 'This URL was missing from the later crawl.');
       else if (!b) add('observed', 'No previous audit of this URL in the selected scope.');
       else if (!sameDestination(a, b)) add('unverified', 'The final URL or evidence source changed.');
-      else if (!code.startsWith('HTTP_') && (!successful(a) || !successful(b))) {
+      else if (before && (code === 'EXTRACTABILITY_LOW_STRUCTURE' ||
+        (code === 'THIN_CONTENT' && before.severity !== 'info' && finding?.severity !== before.severity))) {
+        add('unverified', 'This earlier check used a retired word-count rule. Repeat the audit with the same rules.');
+      } else if (!code.startsWith('HTTP_') && (!successful(a) || !successful(b))) {
         add('unverified', 'A failed HTTP response cannot verify a page change.');
       } else if (!finding) {
         if (successful(a)) add('resolved', 'The later audit checked this URL and no longer reported this rule.');

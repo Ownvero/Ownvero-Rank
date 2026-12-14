@@ -60,6 +60,15 @@ with sync_playwright() as playwright:
             return page.get_by_role("button", name=name, exact=True)
 
         page.goto(start, wait_until="networkidle")
+        budget = page.get_by_label("Max pages (1–100,000)", exact=True)
+        budget.fill("100001")
+        expect(button("Queue crawl")).to_be_disabled()
+        budget.fill("100000")
+        expect(button("Queue crawl")).to_be_enabled()
+        expect(button("Run now")).to_be_disabled()
+        expect(page.get_by_text("Use the queue for more than 25 pages.", exact=False)).to_be_visible()
+        budget.fill("25")
+        expect(button("Run now")).to_be_enabled()
         button("Audit pasted HTML").click()
         page.get_by_label("Page URL", exact=True).fill(target)
         for index, html in enumerate(fixtures):
@@ -82,6 +91,13 @@ with sync_playwright() as playwright:
                 page.reload(wait_until="networkidle")
                 expect(drawer.get_by_text("Resolved", exact=True)).to_have_count(2)
                 page.screenshot(path=str(out / "website-audit-comparison.png"))
+                button("Preview SEO changes").click()
+                sitemap = drawer.get_by_label("Single URL sitemap")
+                assert sitemap.is_editable() is False and "<loc>" + target + "</loc>" in sitemap.input_value()
+                assert drawer.get_by_label("Robots.txt addition").input_value() == "Sitemap: https://harbourline.example/sitemap.xml"
+                schema = json.loads(drawer.get_by_label("WebPage JSON-LD").input_value())
+                assert schema["url"] == target and schema["name"] == "Drainage survey guide for property owners"
+                page.screenshot(path=str(out / "website-change-previews.png"))
                 button("Close inspection").click()
         page.goto(start, wait_until="networkidle")
         if page.get_by_text("Recent page findings", exact=True).count():
@@ -96,6 +112,6 @@ with sync_playwright() as playwright:
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         assert len(seen) == 2 and not errors, errors
         print(json.dumps({"source": "imported", "snapshots": len(seen), "resolved_rules": 2,
-                          "deep_link": "passed", "mobile_width": 390, "errors": errors}))
+                          "deep_link": "passed", "previews": 3, "queue_budget": "passed", "mobile_width": 390, "errors": errors}))
     finally:
         browser.close()
