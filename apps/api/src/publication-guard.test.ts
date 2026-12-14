@@ -141,4 +141,42 @@ describe('Version-bound external publication', () => {
     expect((await post(rollback)).statusCode).toBe(409);
     expect(calls).toHaveLength(1);
   });
+
+  it('refuses a rotated key for another endpoint on the approved host, including on rollback', async () => {
+    const rotate = (destination: string) => post('/api/secrets', {
+      provider: 'webhook', keyName: 'signing_secret', value: crypto.randomBytes(32).toString('hex'),
+      projectId: 'proj_demo_drainage', destination,
+    });
+    const { publish, rollback, docId } = await review();
+    const wrong = 'https://cms.example/other';
+    const right = 'https://cms.example/publish';
+    expect((await rotate(wrong)).statusCode).toBe(201);
+    expect((await post(publish)).statusCode).toBe(409);
+    expect(calls).toHaveLength(0);
+    await rotate(right);
+    expect((await post(publish)).json().receipt.confirmation).toBe('webhook_acknowledged');
+    const [doc] = await handle.db.select().from(contentDocuments).where(eq(contentDocuments.id, docId));
+    expect(doc).toMatchObject({ status: 'submitted', publishedAt: null });
+    await rotate(wrong);
+    expect((await post(rollback)).statusCode).toBe(409);
+    expect(calls).toHaveLength(1);
+    await rotate(right);
+  });
+
+  it('requires a real webhook receipt and a documented, version-bound manual check to unlock a failed dispatch', async () => {
+    const { publish, approval, edit, docId } = await review();
+    respond = async () => new Response(null, { status: 204 });
+    expect((await post(publish)).statusCode).toBe(424);
+    expect((await patch(edit, { bodyMarkdown: 'New copy', expectedVersion: 2 })).statusCode).toBe(409);
+    const reconcile = approval + '/reconcile';
+    const input = { expectedVersion: 2, originalStateVerified: true, evidence: 'Receiver log ticket F-101 confirms no delivery' };
+    expect((await post(reconcile, { ...input, evidence: '' })).statusCode).toBe(400);
+    expect((await post(reconcile, { ...input, expectedVersion: 1 })).statusCode).toBe(409);
+    const attempts = await Promise.all([post(reconcile, input), post(reconcile, input)]);
+    expect(attempts.map(r => r.statusCode).sort()).toEqual([200, 409]);
+    expect((await post(publish)).statusCode).toBe(409);
+    expect(calls).toHaveLength(1);
+    const [doc] = await handle.db.select().from(contentDocuments).where(eq(contentDocuments.id, docId));
+    expect(doc).toMatchObject({ status: 'draft', version: 3, publishedAt: null });
+  });
 });

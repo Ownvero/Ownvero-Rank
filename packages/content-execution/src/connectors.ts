@@ -33,6 +33,7 @@ export interface ExternalPublishReceipt {
   externalId: string;
   externalUrl: string;
   verified: boolean;
+  confirmation: 'wordpress_published' | 'pull_request_opened' | 'webhook_acknowledged' | 'unconfirmed';
   verifiedAt: string;
   factualGate: FactualFidelityReport;
   rollbackMetadata: Record<string, unknown>;
@@ -61,7 +62,7 @@ export async function publishViaConnector(params: {
   if (params.approvalStatus !== 'approved') {
     throw new Error('APPROVAL_REQUIRED: Publishing requires an explicit approved decision');
   }
-  if (params.approvedContentVersion !== null && params.approvedContentVersion !== params.documentVersion) {
+  if (params.approvedContentVersion !== params.documentVersion) {
     throw new Error(
       `VERSION_MISMATCH: Approval was granted for v${params.approvedContentVersion}, but document is now v${params.documentVersion}. Re-approval is required.`,
     );
@@ -139,7 +140,8 @@ export async function publishViaConnector(params: {
       externalId: extId,
       externalUrl: extUrl,
       verified,
-      verifiedAt: now,
+      confirmation: verified ? 'wordpress_published' : 'unconfirmed',
+      verifiedAt: new Date().toISOString(),
       factualGate,
       rollbackMetadata: { siteUrl: base, postType, postId: created.id },
     };
@@ -222,12 +224,17 @@ export async function publishViaConnector(params: {
     if (!prResp.ok) throw new Error(`GitHub PR creation failed: HTTP ${prResp.status}`);
     const prJson = (await prResp.json()) as { number?: number; html_url?: string };
 
+    const url = `https://github.com/${owner}/${repo}/pull/${prJson.number}`;
+    if (!Number.isSafeInteger(prJson.number) || prJson.number! < 1 || prJson.html_url?.toLowerCase() !== url.toLowerCase()) {
+      throw new Error('GitHub did not confirm the requested repository and pull number');
+    }
     return {
       connectorKind: 'github_pr',
-      externalId: String(prJson.number ?? branchName),
-      externalUrl: prJson.html_url ?? `https://github.com/${owner}/${repo}/pull/${prJson.number}`,
-      verified: Boolean(prJson.html_url),
-      verifiedAt: now,
+      externalId: String(prJson.number),
+      externalUrl: url,
+      verified: true,
+      confirmation: 'pull_request_opened',
+      verifiedAt: new Date().toISOString(),
       factualGate,
       rollbackMetadata: { owner, repo, pullNumber: prJson.number, branchName, filePath, previousSha: existingSha },
     };
@@ -257,12 +264,14 @@ export async function publishViaConnector(params: {
     body: payloadStr,
   });
   if (!resp.ok) throw new Error(`Webhook publish failed: HTTP ${resp.status}`);
-  const receiptId = resp.headers.get('x-request-id') ?? `wh_${Date.now()}`;
+  const receiptId = resp.headers.get('x-request-id')?.trim();
+  if (!receiptId || receiptId.length > 256) throw new Error('Webhook did not acknowledge the operation with a request ID');
 
   return {
     connectorKind: 'webhook',
     externalId: receiptId,
     externalUrl: safeUrl,
+    confirmation: 'webhook_acknowledged',
     verified: true,
     verifiedAt: now,
     factualGate,
@@ -355,11 +364,12 @@ export async function rollbackViaConnector(params: {
     body,
   });
   if (!resp.ok) throw new Error(`Webhook rollback failed: HTTP ${resp.status}`);
+  if (!resp.headers.get('x-request-id')?.trim()) throw new Error('Missing webhook rollback acknowledgement');
   return {
     connectorKind: 'webhook',
     rolledBack: true,
     externalId: String(params.rollbackMetadata.receiptId ?? ''),
     verifiedAt: now,
-    details: 'Dispatched signed rollback webhook and verified 2xx receipt',
+    details: 'The receiver acknowledged the signed rollback request. Check the page independently.',
   };
 }

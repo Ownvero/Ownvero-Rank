@@ -11,7 +11,7 @@ import { assertSafeOutboundUrl } from '@signal/contracts';
 export interface ConnectionTestResult {
   provider: string;
   ok: boolean;
-  status: 'connected' | 'not_configured' | 'auth_failed' | 'network_error';
+  status: 'connected' | 'not_configured' | 'auth_failed' | 'network_error' | 'unverified';
   httpStatus?: number;
   latencyMs: number;
   message: string;
@@ -66,24 +66,10 @@ export async function testProviderConnection(params: {
       url = 'https://api.openai.com/v1/models';
       headers.Authorization = `Bearer ${secret}`;
     } else if (provider === 'perplexity') {
-      url = 'https://api.perplexity.ai/chat/completions';
-      // Lightweight auth check via HEAD/OPTIONS isn't universal; use minimal invalid/empty or models check
-      headers.Authorization = `Bearer ${secret}`;
-      headers['Content-Type'] = 'application/json';
-      const res = await fetchFn(url, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ model: 'sonar', messages: [{ role: 'user', content: 'ping' }], max_tokens: 1 }),
-        signal: AbortSignal.timeout(10_000),
-      });
-      const ok = res.ok;
+      // A one-token completion can still incur a request or tool charge.
       return {
-        provider,
-        ok,
-        status: ok ? 'connected' : 'auth_failed',
-        httpStatus: res.status,
-        latencyMs: Date.now() - started,
-        message: ok ? 'Perplexity Sonar API authenticated.' : `Perplexity rejected credentials (HTTP ${res.status}).`,
+        provider, ok: false, status: 'unverified', latencyMs: Date.now() - started,
+        message: 'Key stored. Authentication is unverified because a generation request may incur charges.',
       };
     } else if (provider === 'anthropic') {
       url = 'https://api.anthropic.com/v1/models';
@@ -172,13 +158,13 @@ export async function testProviderConnection(params: {
       latencyMs: Date.now() - started,
       message: ok ? `${provider} connection verified (HTTP ${res.status}).` : `${provider} rejected request (HTTP ${res.status}).`,
     };
-  } catch (err) {
+  } catch {
     return {
       provider,
       ok: false,
       status: 'network_error',
       latencyMs: Date.now() - started,
-      message: err instanceof Error ? err.message : 'Unable to reach provider endpoint.',
+      message: 'Unable to reach or validate the configured provider endpoint.',
     };
   }
 }

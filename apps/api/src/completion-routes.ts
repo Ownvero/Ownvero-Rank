@@ -72,6 +72,7 @@ import {
   type SpecialistAgentId,
 } from '@signal/content-execution';
 import { credentialScope, vaultKey } from './credential-scope.js';
+import { registerPublicationRecovery } from './publication-recovery.js';
 import { registerResearchGrid } from './research-grid.js';
 import { waitForCrawlSlot } from './crawl-slot.js';
 import { legacyCrawlDiff } from './website-investigation.js';
@@ -258,6 +259,7 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
   });
 
   registerResearchGrid(app, db);
+  registerPublicationRecovery(app, db);
 
   // 2. Search Intelligence: ALL paid DataForSEO operations routed through atomic budget reservation + idempotency
   app.post('/api/projects/:projectId/research/keywords', async (req, reply) => {
@@ -1031,7 +1033,7 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
     const result = await db.transaction(async (tx) => {
       const [doc] = await tx.select().from(contentDocuments).where(scope).for('update');
       if (!doc) return { code: 404, error: 'Document not found' };
-      if (doc.status === 'publishing' || doc.status === 'rolling_back' ||
+      if (doc.status === 'publishing' || doc.status === 'rolling_back' || doc.status === 'verification_required' ||
         (body.expectedVersion !== undefined && doc.version !== body.expectedVersion) ||
         (body.expectedStatus !== undefined && doc.status !== body.expectedStatus) ||
         (body.autosave && doc.status !== 'draft')) {
@@ -1249,7 +1251,7 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
       const docScope = and(eq(contentDocuments.id, appr.entityId), eq(contentDocuments.tenantId, tenantId),
         eq(contentDocuments.projectId, appr.projectId), eq(contentDocuments.version, appr.contentVersion));
       const [doc] = await tx.select().from(contentDocuments).where(docScope).for('update');
-      if (!project || !doc || doc.status !== (rollback ? 'published' : 'approved')
+      if (!project || !doc || (rollback ? !['published', 'submitted'].includes(doc.status) : doc.status !== 'approved')
         || doc.bodyMarkdown !== appr.afterSnapshot?.bodyMarkdown || !doc.previousBodyMarkdown
         || doc.previousBodyMarkdown !== appr.beforeSnapshot?.bodyMarkdown) {
         throw httpError(409, 'The approved revision is no longer current. Review the latest revision.');
@@ -1293,7 +1295,7 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
       const credential = decryptSecret(key, vaultKey(masterKey, key));
       if (!credential.trim()) throw httpError(409, 'A publication credential is required.');
       await tx.update(approvals).set({ status: pending }).where(scope);
-      await tx.update(contentDocuments).set({ status: pending }).where(docScope);
+      await tx.update(contentDocuments).set({ status: pending, updatedAt: new Date() }).where(docScope);
       await tx.insert(auditLogs).values(audit('content.' + pending));
       return { doc, docScope, config, credential, evidence, signature, metadata, brandName: project.name };
     });
@@ -1332,10 +1334,13 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
           bodyMarkdown: doc.previousBodyMarkdown!, previousBodyMarkdown: doc.bodyMarkdown,
           status: 'rolled_back', version: doc.version + 1, publishedAt: null,
           factualGateReport: { passed: false, issues: ['Revalidate the restored document before publishing.'] },
-        } : { status: 'published', publishedAt: new Date() }),
+        } : receipt?.confirmation === 'wordpress_published'
+          ? { status: 'published', publishedAt: new Date() }
+          : { status: 'submitted', publishedAt: null }),
       }).where(and(docScope, eq(contentDocuments.status, pending))).returning();
       if (!saved || !updated) throw httpError(409, 'Publication state changed. Verify the destination manually.');
-      const action = rollback ? 'content.rolled_back_external' : 'content.published_external';
+      const action = rollback ? 'content.rolled_back_external'
+        : receipt?.confirmation === 'wordpress_published' ? 'content.published_external' : 'content.submitted_external';
       await tx.insert(auditLogs).values({
         ...audit(verified ? action : 'content.verification_required'),
         metadata: { connector: config.kind, version: doc.version, operation: pending },
