@@ -168,16 +168,6 @@ export function evaluateFactualFidelity(params: {
     }
   }
 
-  // 5. Minimum factual substance check
-  if (words.length < 40) {
-    issues.push({
-      code: 'INSUFFICIENT_SUBSTANCE',
-      severity: 'warning',
-      message: `Draft is too brief (${words.length} words) to establish clear factual context`,
-      excerpt: text.slice(0, 80),
-    });
-  }
-
   const errorCount = issues.filter((i) => i.severity === 'error').length;
   const warnCount = issues.filter((i) => i.severity === 'warning').length;
   const score = Math.max(0, 100 - errorCount * 30 - warnCount * 8);

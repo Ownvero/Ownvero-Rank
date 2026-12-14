@@ -50,6 +50,15 @@ const STRATEGIES: StrategyRecord[] = [
 ];
 
 describe('@signal/intelligence', () => {
+  it('checks evidence even for short answers and gives no score advantage to padding', () => {
+    const check = (candidateText: string) => evaluateFactualFidelity({
+      candidateText, sourceEvidenceText: 'The standard tier covers inspections. Completion rate 42%.', brandName: 'Acme',
+    });
+    expect(check('Inspections are covered.')).toMatchObject({ score: 100, passed: true, issues: [] });
+    expect(check('Completion rate 42%.')).toMatchObject({ score: 100, passed: true });
+    expect(check('Completion rate 53%.').passed).toBe(false);
+  });
+
   it('builds Search Knowledge Graph, traverses paths, and finds citation gaps', () => {
     const g = new SearchKnowledgeGraph();
     g.upsertNode({ id: 'q1', type: 'query', label: 'cctv drain survey cost uk' });
