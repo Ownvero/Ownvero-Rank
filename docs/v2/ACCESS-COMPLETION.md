@@ -18,7 +18,7 @@
 1. Sign in with an administrator or owner session for a project. Only an owner may erase a workspace. Use TLS and include the normal workspace selector and CSRF header.
 2. Send `POST /api/admin/deletion-approvals` with JSON fields `resourceType` (project or tenant), `resourceId` (the exact target) and `password` (the signed-in operator's current password). Keep the returned `approvalToken` out of command history and logs.
 3. Review the returned resource and expiry. To proceed, send `DELETE /api/projects/:projectId` with that `approvalToken` in the JSON body. For `DELETE /api/admin/tenant` also supply the original `confirmTenantId`. Use the same session within five minutes. Let the approval expire to cancel.
-4. Stop workers and reconcile unsettled writes before erasure. A running job or unresolved publication triggers HTTP 409. A project deletion leaves an audit entry. Workspace erasure also removes that workspace's audit trail. Export any required records before erasure.
+4. Stop workers and reconcile unsettled writes before erasure. A running job, failed job awaiting billing reconciliation or unresolved publication triggers HTTP 409. A project deletion leaves an audit entry. Workspace erasure also removes that workspace's audit trail. Export any required records before erasure.
 
 **PARTIAL** for segregation of duties. This is operator reauthentication and approval by the same person. An owner may still approve their own deletion. The control covers project and tenant erasure. Revocation and narrower record removals retain their existing permission checks.
 

@@ -1,6 +1,8 @@
 # SIGNAL V2 · Search intelligence
 
-**Draft integration branch.** See the [execution ledger](docs/v2/LEDGER.md), [requirement coverage](docs/v2/COVERAGE.md), [architecture and upgrade guide](docs/v2/ARCHITECTURE.md) and [security findings](docs/v2/security_best_practices_report.md) before deploying or enabling external writes. The prior release notes describe V1. Commercial approval is outstanding.
+**14 December 2026 · Internal evaluation only.** Read the [completion decision](docs/v2/COMPLETION.md), [installation and upgrade guide through 0014](docs/v2/INTERNAL-TESTING.md), [verification results](docs/v2/VERIFICATION.md) and [founder checklist](docs/v2/FOUNDER-ACCEPTANCE.md) first. Commercial release remains on hold.
+
+**Integration history.** See the [execution ledger](docs/v2/LEDGER.md), [requirement coverage](docs/v2/COVERAGE.md), [architecture and upgrade guide](docs/v2/ARCHITECTURE.md) and [security findings](docs/v2/security_best_practices_report.md) before deploying or enabling external writes. The prior release notes describe V1. Commercial approval is outstanding.
 
 SIGNAL connects site audits, search terms, AI answers and conversion events with evidence, owner assignments and reviewed editorial work. The self-hosted stack uses React 19 with SIGNAL light and dark themes built on Astryx, Fastify, PostgreSQL and a durable worker. Provider-backed operations are optional.
 
