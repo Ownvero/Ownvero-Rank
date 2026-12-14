@@ -86,6 +86,31 @@ describe('Content revisions', () => {
     expect((await save({ expectedPlanVersion: 2 })).statusCode).toBe(409);
   });
 
+  it('uses only matching page, query and answer evidence in a generated brief', async () => {
+    const generate = async (targetQuery: string, targetUrl: string) => {
+      const response = await app.inject({ method: 'POST', url: base + '/generate-brief', headers: headers(),
+        payload: { targetQuery, targetUrl } });
+      expect(response.statusCode).toBe(200);
+      return response.json().draft;
+    };
+    const missing = await generate('parts warranty', 'https://harbourline.example/unseen');
+    expect(missing.title).toContain('parts warranty');
+    expect(missing.sourceEvidenceText).not.toContain('audit_drain_1');
+    expect(missing.sourceEvidenceText).toContain('No matching page audit');
+    expect(missing.brief.competitorsToBeat).toEqual([]);
+    expect(missing.bodyMarkdown).not.toMatch(/verified project|verified Harbourline|CCTV/i);
+    const result = await generate('how much does a CCTV drain survey cost in the UK',
+      'https://harbourline.example/guides/cctv-drain-survey-cost');
+    expect(result.sourceEvidenceText).toContain('audit_drain_1');
+    expect(result.sourceEvidenceText).toContain('demo_seed');
+    expect(result.sourceEvidenceText).toMatch(/\d{4}-\d{2}-\d{2}T/);
+    expect(result.sourceEvidenceText).toContain('obs_drain_2');
+    expect(result.sourceEvidenceText).not.toContain('obs_drain_1');
+    expect(result.sourceEvidenceText).toContain('META_DESCRIPTION_MISSING');
+    expect(result.sourceEvidenceText).toContain('cctv drain survey cost uk');
+    expect(result.brief.competitorsToBeat).toContain('rapidflow.example');
+  });
+
   it('serializes concurrent writes and keeps restore history across reload', async () => {
     const id = await createDraft();
     const wrongProject = await app.inject({

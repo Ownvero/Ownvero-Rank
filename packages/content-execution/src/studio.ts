@@ -13,7 +13,7 @@ export interface EvidenceLedBrief {
   targetQuery: string;
   targetUrl: string;
   intent: string;
-  /** @deprecated Legacy display hint retained for V1 clients. Never score or gate on length. */
+  /** @deprecated V1 tuple retained for compatibility. [0, 0] means no length target. */
   recommendedWordRange: [number, number];
   requiredSections: string[];
   requiredEntities: string[];
@@ -34,7 +34,7 @@ export function generateEvidenceLedBrief(params: {
     targetQuery: params.targetQuery,
     targetUrl: params.targetUrl,
     intent: params.intent,
-    recommendedWordRange: isCommercial ? [800, 1400] : [1100, 1900],
+    recommendedWordRange: [0, 0],
     requiredSections: isCommercial
       ? [
           'Answer the buyer’s question directly and cite the source for any unit range',

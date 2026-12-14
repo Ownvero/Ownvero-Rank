@@ -75,6 +75,7 @@ describe('@signal/content-execution', () => {
       brandName: 'SWDR',
       competitorDomains: ['dyno.com'],
     });
+    expect(brief.recommendedWordRange).toEqual([0, 0]); // No target for legacy clients.
     expect(brief.requiredSchemaTypes).toContain('Offer');
     expect(brief.requiredSections.join(' ')).not.toMatch(/\d+\s+words/i);
 

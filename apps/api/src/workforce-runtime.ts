@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import {
   and,
+  sql,
   approvals,
   automationTasks,
   backlinks,
@@ -22,6 +23,7 @@ import {
 } from '@signal/db';
 import {
   hasPermission,
+  hostMatchesDomain,
   sanitizeUntrustedContent,
   type EngineId,
   type PageAuditResult,
@@ -192,85 +194,83 @@ export async function generateSubstantiveContentDraft(params: {
     .where(and(eq(projects.id, projectId), eq(projects.tenantId, tenantId)));
   if (!project) throw new Error('Project not found');
 
-  const [auditRows, kwRows, obsRows, oppRows] = await Promise.all([
-    db.select().from(pageAudits).where(and(eq(pageAudits.tenantId, tenantId), eq(pageAudits.projectId, projectId))).orderBy(desc(pageAudits.fetchedAt)).limit(10),
-    db.select().from(keywords).where(and(eq(keywords.tenantId, tenantId), eq(keywords.projectId, projectId))),
-    db.select().from(visibilityObservations).where(and(eq(visibilityObservations.tenantId, tenantId), eq(visibilityObservations.projectId, projectId))).orderBy(desc(visibilityObservations.observedAt)).limit(30),
-    db.select().from(opportunities).where(and(eq(opportunities.tenantId, tenantId), eq(opportunities.projectId, projectId))).orderBy(desc(opportunities.priorityScore)),
+  // Never pair an explicit target with the highest-priority unrelated opportunity.
+  const targetQuery = params.targetQuery?.trim();
+  const targetUrl = params.targetUrl?.trim();
+  const [linkedOpp] = params.opportunityId || (!targetQuery && !targetUrl)
+    ? await db.select().from(opportunities).where(and(
+        eq(opportunities.tenantId, tenantId), eq(opportunities.projectId, projectId),
+        params.opportunityId ? eq(opportunities.id, params.opportunityId) : eq(opportunities.status, 'open'),
+        targetQuery ? eq(opportunities.targetQuery, targetQuery) : undefined,
+        targetUrl ? eq(opportunities.targetUrl, targetUrl) : undefined,
+      )).orderBy(desc(opportunities.priorityScore), opportunities.id).limit(1)
+    : [];
+  const requestedQuery = targetQuery || linkedOpp?.targetQuery;
+  const requestedUrl = targetUrl || linkedOpp?.targetUrl;
+  const keywordScope = and(eq(keywords.tenantId, tenantId), eq(keywords.projectId, projectId),
+    eq(keywords.market, project.market), sql`${keywords.dataOrigin} <> 'simulated'`);
+  const [focus] = await db.select().from(keywords).where(and(
+    keywordScope, requestedQuery ? eq(keywords.term, requestedQuery) : undefined,
+    requestedUrl ? eq(keywords.targetUrl, requestedUrl) : undefined,
+  )).orderBy(desc(keywords.updatedAt), keywords.id).limit(1);
+  const query = requestedQuery || focus?.term || project.name;
+  const url = requestedUrl || focus?.targetUrl || `https://${project.primaryDomain}/`;
+  const [[targetAudit], related, answers] = await Promise.all([
+    db.select().from(pageAudits).where(and(eq(pageAudits.tenantId, tenantId), eq(pageAudits.projectId, projectId),
+      eq(pageAudits.url, url), sql`${pageAudits.dataOrigin} <> 'simulated'`))
+      .orderBy(desc(pageAudits.fetchedAt), pageAudits.id).limit(1),
+    db.select().from(keywords).where(and(keywordScope, eq(keywords.targetUrl, url)))
+      .orderBy(desc(keywords.updatedAt), keywords.id).limit(8),
+    db.select().from(visibilityObservations).where(and(
+      eq(visibilityObservations.tenantId, tenantId), eq(visibilityObservations.projectId, projectId),
+      eq(visibilityObservations.query, query), eq(visibilityObservations.market, project.market),
+      eq(visibilityObservations.language, project.language),
+      sql`${visibilityObservations.engine} NOT IN ('google_organic','bing_organic')`,
+      sql`${visibilityObservations.dataOrigin} <> 'simulated'`,
+    )).orderBy(desc(visibilityObservations.observedAt), visibilityObservations.id).limit(10),
   ]);
 
-  const linkedOpp = params.opportunityId
-    ? oppRows.find((o) => o.id === params.opportunityId)
-    : oppRows[0];
-
-  const query = params.targetQuery?.trim() || linkedOpp?.targetQuery || kwRows[0]?.term || `${project.name} core service guide`;
-  const url = params.targetUrl?.trim() || linkedOpp?.targetUrl || auditRows[0]?.url || `https://${project.primaryDomain}/`;
-
-  const targetAudit = auditRows.find((a) => a.url === url) ?? auditRows[0];
-  const defects = ((targetAudit?.defects as Array<{ code: string; message: string; recommendation: string }>) ?? []).slice(0, 4);
-  const relatedKws = kwRows
-    .filter((k) => k.term.toLowerCase().includes(query.toLowerCase().split(' ')[0] ?? '') || k.cluster === kwRows[0]?.cluster)
-    .slice(0, 6);
-  const displacing = Array.from(
-    new Set(
-      obsRows.flatMap((o) =>
-        ((o.citations as Array<{ normalizedDomain?: string; belongsToBrand?: boolean }>) ?? [])
-          .filter((c) => !c.belongsToBrand && c.normalizedDomain)
-          .map((c) => c.normalizedDomain!),
-      ),
-    ),
-  ).slice(0, 4);
-
-  const brief = generateEvidenceLedBrief({
-    brandName: project.name,
-    targetQuery: query,
-    targetUrl: url,
-    intent: classifyKeywordIntent(query, project.brandAliases),
-    competitorDomains: displacing,
-  });
-
-  const profile = (project.businessProfile as { description?: string | null; offerings?: string[]; audiences?: string[] } | null) ?? null;
-  const offeringsLine = profile?.offerings?.length
-    ? profile.offerings.join(', ')
-    : project.name;
-  const audienceLine = profile?.audiences?.length
-    ? profile.audiences.join(', ')
-    : `${project.market} buyers`;
-
-  const evidenceBullets: string[] = [
-    `Brand entity: ${project.name} (${project.primaryDomain}) operating in ${project.market} (${project.language}).`,
-    `Confirmed offerings: ${offeringsLine}. Target audiences: ${audienceLine}.`,
+  const evidence = [
+    `Project · ${project.name} · ${project.market} · ${project.language} · ${project.dataOrigin}`,
+    `Target · ${url}`,
   ];
   if (targetAudit) {
-    evidenceBullets.push(`Audited page ${targetAudit.url} currently scores ${targetAudit.readinessScore}/100 with ${targetAudit.wordCount} words and schema types: ${targetAudit.structuredDataTypes.join(', ') || 'none'}.`);
+    evidence.push(`Audit · ${targetAudit.id} · ${targetAudit.fetchedAt.toISOString()} · ${targetAudit.dataOrigin} · HTTP ${targetAudit.statusCode}`);
+    for (const issue of targetAudit.defects.slice(0, 5)) {
+      evidence.push(`${issue.code} · ${issue.message} · ${issue.recommendation}`);
+    }
+  } else {
+    evidence.push('No matching page audit. Audit the target before making technical changes.');
   }
-  for (const d of defects) {
-    evidenceBullets.push(`Observed defect ${d.code}: ${d.message}. Remediation: ${d.recommendation}`);
+  for (const term of related) {
+    evidence.push(`Mapped term · ${term.term} · ${term.intent} · ${term.source || 'keyword record'} · ${term.dataOrigin} · ${term.updatedAt.toISOString()} · ${term.id}`);
   }
-  if (displacing.length > 0) {
-    evidenceBullets.push(`Observed AI citation competitors on related queries: ${displacing.join(', ')}.`);
+  const competitors = new Set<string>();
+  for (const answer of answers) {
+    const sources = answer.citations.flatMap(citation => {
+      if (typeof citation.url !== 'string' || !/^https?:\/\//i.test(citation.url)) return [];
+      const competitor = project.competitors.find(other => hostMatchesDomain(citation.url as string, other.domain));
+      if (competitor && !citation.belongsToBrand) competitors.add(competitor.domain);
+      return [citation.url];
+    });
+    evidence.push(`Answer · ${answer.engine} · ${answer.collectionMethod} · ${answer.observedAt.toISOString()} · ${answer.dataOrigin} · ${answer.id} · ${sources.slice(0, 5).join(', ') || 'No recorded citations'}`);
   }
-  const sourceEvidenceText = evidenceBullets.join('\n');
-
+  const brief = generateEvidenceLedBrief({
+    brandName: project.name, targetQuery: query, targetUrl: url,
+    intent: focus?.intent ?? classifyKeywordIntent(query, project.brandAliases),
+    competitorDomains: [...competitors],
+  });
+  const sourceEvidenceText = evidence.join('\n');
+  const questions = related.filter(term => /^(how|what|when|where|who|why|which|can|do|does|is|are)\s|\?$/i.test(term.term));
+  const profile = project.businessProfile;
+  const audiences = Array.isArray(profile?.audiences) ? profile.audiences.filter(a => typeof a === 'string') : [];
   const markdownLines = [
     `# ${query.charAt(0).toUpperCase() + query.slice(1)}`,
     '',
-    `${project.name} (${project.primaryDomain}) serves ${audienceLine} in ${project.market} across ${offeringsLine}. This evidence-led draft addresses observed technical and citation gaps on ${url}.`,
+    audiences.length ? `Audience · ${audiences.join(', ')}` : 'Identify the intended reader and their decision.',
     '',
-    '## Direct answer and scope',
-    profile?.description || `${project.name} delivers verified ${offeringsLine} tailored for ${audienceLine}. Replace any unverified commercial pricing or SLA figures with confirmed first-party records before publication.`,
-    '',
-    '## Technical and citation remediations addressed',
-    ...(defects.length > 0
-      ? defects.map((d) => `- **${d.code}**: ${d.recommendation}`)
-      : ['- Confirm unique meta description, single H1, canonical URL, and validated Service/FAQ JSON-LD.']),
-    '',
-    '## Target query coverage',
-    ...(relatedKws.length > 0
-      ? relatedKws.map((k) => `- ${k.term} (intent: ${k.intent}${k.currentRank ? `, current rank #${k.currentRank}` : ''})`)
-      : [`- ${query}`]),
-    '',
-    '> Evidence provenance: Grounded strictly in verified project profile, page audit findings, and observed citation data. No unverified claims or fabricated statistics included.',
+    ...brief.requiredSections.flatMap(section => [`## ${section}`, '', '']),
+    ...(questions.length ? ['## Questions from mapped terms', ...questions.map(item => `### ${item.term}`)] : []),
   ];
   const bodyMarkdown = markdownLines.join('\n');
   const factualGate = evaluateFactualFidelity({
@@ -285,7 +285,7 @@ export async function generateSubstantiveContentDraft(params: {
     targetQuery: query,
     bodyMarkdown,
     sourceEvidenceText,
-    brief,
+    brief: { ...brief, researchNotes: sourceEvidenceText },
     factualGate,
   };
 }
@@ -631,7 +631,7 @@ export async function executeWorkforceOrchestration(params: {
             entityType: 'content_publish',
             entityId: docId,
             title: `Approve evidence-led draft "${draft.title}" (v1)`,
-            summary: `Generated by Content Strategist from verified project audits and citation telemetry. Factual Fidelity: ${draft.factualGate.score}/100.`,
+            summary: `Generated outline. Check research notes and supply independent evidence before publication. Factual Fidelity: ${draft.factualGate.score}/100.`,
             beforeSnapshot: { version: 0, bodyMarkdown: '' },
             afterSnapshot: { version: 1, bodyMarkdown: draft.bodyMarkdown, sourceEvidenceText: draft.sourceEvidenceText },
             contentVersion: 1,
