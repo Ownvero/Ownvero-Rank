@@ -44,6 +44,8 @@ Separate Queries, Pages and Dates tables cannot tell you which query reached whi
 
 ## Read the results
 
+See [Weekly outlook and portfolio comparisons](ANALYTICS-COMPLETION.md) to inspect the arithmetic behind a change, find landing pages declining across three windows and start a page review. Weekly estimates and retrospective checks require 112 consecutive reporting dates.
+
 - **Coverage.** The latest imported reporting date anchors the current window. The prior window covers the same number of days immediately before it. Comparisons require a record on every date in both windows, also within each compared query or page. Missing rows remain unknown. A completely absent current query cannot appear as a measured loss. Selecting **All dates** disables period comparison. The chart covers at most 90 calendar days.
 - **Totals.** Clicks and impressions are sums of the imported rows. CTR divides total clicks by total impressions. Average position divides the sum of each position times its impressions by total impressions. A query appearing against two URLs contributes both page rows. Table filters leave the project totals unchanged.
 - **Biggest declines.** The largest absolute click losses appear first. Review impression changes alongside position and CTR before attributing a decline.

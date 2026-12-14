@@ -1,0 +1,14 @@
+
+ RUN  v3.2.7 /workspace/Seo-Signal
+
+ ✓ apps/api/src/search-performance.test.ts (8 tests) 8838ms
+   ✓ Imported Search Console evidence > isolates projects, denies foreign or read-only writes and leaves absent history unknown  427ms
+   ✓ Imported Search Console evidence > rejects incorrect grains, conflicts, invalid dates, hosts, malformed quotes and oversized files atomically  572ms
+   ✓ Imported Search Console evidence > explains click declines, stable-position CTR losses, recurring page overlap and paged source evidence  600ms
+   ✓ Imported Search Console evidence > replaces corrected rows without adding observations and round-trips JSON backups, including pre-0008 bundles  1029ms
+   ✓ Imported Search Console evidence > traces sustained page declines to three full periods and an exact project page  739ms
+
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+   Start at  22:51:30
+   Duration  27.68s (transform 6.27s, setup 0ms, collect 15.35s, tests 8.84s, environment 8ms, prepare 671ms)

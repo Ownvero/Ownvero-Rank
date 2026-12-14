@@ -1,0 +1,13 @@
+
+ RUN  v3.2.7 /workspace/Seo-Signal
+
+ ✓ apps/api/src/search-performance.test.ts (7 tests) 20902ms
+   ✓ Imported Search Console evidence > imports once across concurrent calls, preserves row identity and audits only counts and dates  335ms
+   ✓ Imported Search Console evidence > weights by impressions, separates date windows and withholds incomplete comparisons  329ms
+   ✓ Imported Search Console evidence > replaces corrected rows without adding observations and round-trips JSON backups, including pre-0008 bundles  1110ms
+   ✓ Imported Search Console evidence > traces sustained page declines to three full periods and an exact project page  594ms
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  22:45:40
+   Duration  35.31s (transform 5.70s, setup 0ms, collect 13.20s, tests 20.90s, environment 0ms, prepare 286ms)
