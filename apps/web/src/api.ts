@@ -239,7 +239,7 @@ export interface OverviewResponse {
     decisionNotes: string | null;
     contentVersion?: number | null;
     connectorId?: string | null;
-    externalVerification?: { externalUrl?: string; verified?: boolean; connectorKind?: string } | null;
+    externalVerification?: { externalUrl?: string; verified?: boolean; connectorKind?: string; confirmation?: string; externalId?: string } | null;
     beforeSnapshot: Record<string, unknown> | null;
     afterSnapshot: Record<string, unknown> | null;
     createdAt: string;
@@ -430,6 +430,9 @@ export type IntegrationStatusItem = {
   keyName: string;
   howTo: string;
   configured: boolean;
+  projectId?: string | null;
+  storedKeyName?: string | null;
+  needsRotation?: boolean;
   updatedAt: string | null;
 };
 
@@ -473,14 +476,16 @@ export const signalApi = {
     }>('/api/tenant'),
   updateBranding: (payload: { brandName: string; accentHex?: string; reportFooter: string }) =>
     apiFetch('/api/tenant/branding', { method: 'PATCH', body: JSON.stringify(payload) }),
-  getIntegrationsStatus: () => apiFetch<{ integrations: IntegrationStatusItem[] }>('/api/integrations/status'),
-  testIntegration: (provider: string, endpointUrl?: string) =>
+  getIntegrationsStatus: (projectId?: string) => apiFetch<{ integrations: IntegrationStatusItem[] }>(
+    '/api/integrations/status' + (projectId ? '?projectId=' + encodeURIComponent(projectId) : '')),
+  testIntegration: (provider: string, endpointUrl?: string, projectId?: string) =>
     apiFetch<{ provider: string; ok: boolean; status: string; httpStatus?: number; latencyMs: number; message: string }>(
       `/api/integrations/${provider}/test`,
-      { method: 'POST', body: JSON.stringify({ endpointUrl }) },
+      { method: 'POST', body: JSON.stringify({ endpointUrl, projectId }) },
     ),
-  revokeSecret: (provider: string, keyName: string) =>
-    apiFetch<{ revoked: boolean }>(`/api/secrets/${provider}/${keyName}`, { method: 'DELETE' }),
+  revokeSecret: (provider: string, keyName: string, projectId?: string) =>
+    apiFetch<{ revoked: boolean }>(`/api/secrets/${provider}/${keyName}` +
+      (projectId ? '?projectId=' + encodeURIComponent(projectId) : ''), { method: 'DELETE' }),
   listProjects: () => apiFetch<{ projects: ProjectRecord[] }>('/api/projects'),
   createProject: (payload: { name: string; primaryDomain: string; market: string; monthlyBudgetCents: number; benchmarkOptIn: boolean }) =>
     apiFetch<{ project: ProjectRecord }>('/api/projects', { method: 'POST', body: JSON.stringify(payload) }),
@@ -627,7 +632,11 @@ export const signalApi = {
   decideApproval: (approvalId: string, decision: 'approved' | 'rejected' | 'rolled_back', notes: string) =>
     apiFetch(`/api/approvals/${approvalId}/decide`, { method: 'POST', body: JSON.stringify({ decision, notes }) }),
   publishApprovalExternal: (approvalId: string, payload: { connectorId?: string; sourceEvidenceText?: string }) =>
-    apiFetch<{ receipt: { externalUrl: string; verified: boolean; details: string } }>(`/api/approvals/${approvalId}/publish`, { method: 'POST', body: JSON.stringify(payload) }),
+    apiFetch<{ receipt: { externalUrl: string; verified: boolean; confirmation: string } }>(`/api/approvals/${approvalId}/publish`, { method: 'POST', body: JSON.stringify(payload) }),
+  reconcileApproval: (approvalId: string, expectedVersion: number, evidence: string) =>
+    apiFetch(`/api/approvals/${approvalId}/reconcile`, {
+      method: 'POST', body: JSON.stringify({ expectedVersion, evidence, originalStateVerified: true }),
+    }),
   rollbackApprovalExternal: (approvalId: string) =>
     apiFetch<{ rollback: { rolledBack: boolean; details: string } }>(`/api/approvals/${approvalId}/rollback-external`, { method: 'POST', body: JSON.stringify({}) }),
 
@@ -748,7 +757,7 @@ export const signalApi = {
     apiFetch<{ savedView: SavedViewRecord }>('/api/saved-views', { method: 'POST', body: JSON.stringify(payload) }),
   deleteSavedView: (viewId: string) => apiFetch<{ deleted: boolean }>(`/api/saved-views/${viewId}`, { method: 'DELETE' }),
   listSecrets: () => apiFetch<{ secrets: Array<{ id: string; provider: string; keyName: string; updatedAt: string }> }>('/api/secrets'),
-  storeSecret: (payload: { provider: string; keyName: string; value: string }) =>
+  storeSecret: (payload: { provider: string; keyName: string; value: string; projectId?: string; destination?: string }) =>
     apiFetch('/api/secrets', { method: 'POST', body: JSON.stringify(payload) }),
   activateLicense: (licenseKey: string) =>
     apiFetch<{ license: { tier: string; maxProjects: number; maxMembers: number; valid: boolean; verificationMode?: string; costSeparationNotice?: string; reason?: string } }>(

@@ -111,12 +111,13 @@ export function App({ session, signOut }: SessionContextValue) {
       generation.current++;
       setLoading(true);
       setOverview(null);
+      setIntegrations([]);
       setContentPrefill(null);
       setLabPrefill(null);
       setOnboardingNotice(null);
       if (next.tenant !== before.tenant) {
         setActiveTenant(next.tenant);
-        setProjects([]); setIntegrations([]); setSavedViews([]);
+        setProjects([]); setSavedViews([]);
       }
     }
     setSaved(''); setSaveName(null); setAlerts(false); setPalette(false);
@@ -152,9 +153,9 @@ export function App({ session, signOut }: SessionContextValue) {
   }
 
   async function loadAuxiliary() {
-    if (active.current.tenant !== activeTenantId) return;
-    const [integrations, views] = await Promise.allSettled([signalApi.getIntegrationsStatus(), signalApi.listSavedViews()]);
-    if (active.current.tenant !== activeTenantId) return;
+    if (active.current.tenant !== activeTenantId || active.current.project !== activeProjectId) return;
+    const [integrations, views] = await Promise.allSettled([signalApi.getIntegrationsStatus(activeProjectId), signalApi.listSavedViews()]);
+    if (active.current.tenant !== activeTenantId || active.current.project !== activeProjectId) return;
     if (integrations.status === 'fulfilled') setIntegrations(integrations.value.integrations);
     if (views.status === 'fulfilled') setSavedViews(views.value.savedViews);
     else setError('Could not refresh saved views.');
@@ -375,6 +376,7 @@ export function App({ session, signOut }: SessionContextValue) {
               key={activeTenantId + activeProjectId}
               projects={projects}
               activeProjectId={activeProjectId}
+              membershipRole={currentMembership?.role}
               integrations={integrations}
               savedViews={savedViews}
               onSelectProject={(id) => void handleSelectProject(id)}
@@ -468,6 +470,7 @@ export function App({ session, signOut }: SessionContextValue) {
               )}
               {activeSection === 'automation' && (
                 <AutomationSection
+                  membershipRole={currentMembership?.role}
                   data={overview}
                   labPrefill={labPrefill}
                   onRefresh={() => loadAll(activeProjectId)}

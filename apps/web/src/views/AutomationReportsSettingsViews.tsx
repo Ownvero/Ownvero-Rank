@@ -1,4 +1,4 @@
-import { useTab } from '../navigation.js';
+import { useMedia, useTab } from '../navigation.js';
 import React, { useEffect, useState } from 'react';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
@@ -19,6 +19,7 @@ import {
   formatCostPence,
   signalApi,
   type IntegrationStatusItem,
+  type MembershipRecord,
   type OverviewResponse,
   type ProjectRecord,
   type SavedViewRecord,
@@ -32,12 +33,14 @@ import { OriginToken, StatMetric } from '../components/SignalPrimitives.js';
 type AutomationTab = 'workforce' | 'approvals' | 'lab' | 'schedules' | 'memory';
 
 export function AutomationSection({
+  membershipRole,
   data,
   labPrefill,
   onRefresh,
   onNavigate,
 }: {
   data: OverviewResponse;
+  membershipRole?: MembershipRecord['role'];
   labPrefill?: { query: string; baselineText?: string } | null;
   onRefresh: () => Promise<void>;
   onNavigate: (section: string) => void;
@@ -1061,6 +1064,7 @@ type SettingsTab = 'integrations' | 'members' | 'tokens' | 'branding' | 'workspa
 
 export function SettingsSection({
   projects,
+  membershipRole,
   activeProjectId,
   integrations,
   savedViews,
@@ -1071,6 +1075,7 @@ export function SettingsSection({
   onRefreshSavedViews,
 }: {
   projects: ProjectRecord[];
+  membershipRole?: MembershipRecord['role'];
   activeProjectId: string;
   integrations: IntegrationStatusItem[];
   savedViews: SavedViewRecord[];
@@ -1087,6 +1092,19 @@ export function SettingsSection({
   // Integration vault form
   const [selectedProvider, setSelectedProvider] = useState('openai');
   const [secretValue, setSecretValue] = useState('');
+  const [destination, setDestination] = useState('');
+  const [workspaceDefault, setWorkspaceDefault] = useState(false);
+  const compact = useMedia('(max-width: 52rem)');
+  const canManage = membershipRole === 'admin' || membershipRole === 'owner';
+  const projectName = projects.find(p => p.id === activeProjectId)?.name;
+  function selectProvider(provider: string) {
+    setSelectedProvider(provider);
+    setDestination('');
+    setSecretValue('');
+    setWorkspaceDefault(false);
+    setNotice(null);
+    document.getElementById('credential-heading')?.scrollIntoView({ block: 'start' });
+  }
 
   // Connector form & list
   const [connKind, setConnKind] = useState<'wordpress' | 'github_pr' | 'webhook'>('wordpress');
@@ -1184,8 +1202,11 @@ export function SettingsSection({
         provider: selectedProvider,
         keyName: meta?.keyName ?? 'api_key',
         value: secretValue.trim(),
+        projectId: !publishing && workspaceDefault ? undefined : activeProjectId || undefined,
+        destination: publishing ? destination.trim() : undefined,
       });
       setSecretValue('');
+      setDestination('');
       setNotice({ status: 'info', text: `Encrypted and saved ${selectedProvider} credential in the AES-256-GCM vault.` });
       await onRefreshIntegrations();
     } catch (err) {
@@ -1199,9 +1220,9 @@ export function SettingsSection({
     setBusy(true);
     setNotice(null);
     try {
-      const res = await signalApi.testIntegration(provider);
+      const res = await signalApi.testIntegration(provider, undefined, activeProjectId || undefined);
       setNotice({
-        status: res.ok ? 'info' : 'error',
+        status: res.ok || res.status === 'unverified' ? 'info' : 'error',
         text: `${provider}: ${res.message} (${res.latencyMs}ms)`,
       });
     } catch (err) {
@@ -1211,11 +1232,15 @@ export function SettingsSection({
     }
   }
 
-  async function handleRevokeSecret(provider: string, keyName: string) {
+  async function handleRevokeSecret(item: IntegrationStatusItem) {
+    const { provider, storedKeyName, keyName, projectId } = item;
+    const scope = projectId ? 'this project' : 'the entire workspace';
+    if (!window.confirm(`Revoke the ${provider} credential for ${scope}?` +
+      (projectId ? ' An available workspace default will take effect.' : ''))) return;
     setBusy(true);
     setNotice(null);
     try {
-      await signalApi.revokeSecret(provider, keyName);
+      await signalApi.revokeSecret(provider, storedKeyName ?? keyName, projectId ?? undefined);
       setNotice({ status: 'info', text: `Revoked encrypted credential for ${provider}.` });
       await onRefreshIntegrations();
     } catch (err) {
@@ -1230,11 +1255,13 @@ export function SettingsSection({
     setBusy(true);
     setNotice(null);
     try {
+      const [owner, repo, extra] = connTarget.trim().split('/');
+      if (connKind === 'github_pr' && (!owner || !repo || extra !== undefined)) throw new Error('Enter the repository as owner/repository.');
       const config =
         connKind === 'wordpress'
           ? { siteUrl: connTarget.trim() }
           : connKind === 'github_pr'
-            ? { repo: connTarget.trim(), baseBranch: 'main', filePath: 'content/signal-update.md' }
+            ? { owner, repo, baseBranch: 'main', filePath: 'content/signal-update.md' }
             : { endpointUrl: connTarget.trim() };
       await signalApi.createConnector(activeProjectId, { kind: connKind, name: connName.trim(), config });
       setConnName('');
@@ -1321,6 +1348,35 @@ export function SettingsSection({
   }
 
   const activeProviderMeta = integrations.find((i) => i.provider === selectedProvider);
+  const publishing = activeProviderMeta?.category === 'publishing';
+  const scopeLabel = (item: IntegrationStatusItem) => item.needsRotation
+    ? 'Rotate key' : !item.configured ? 'No key' : item.projectId ? 'Project' : 'Workspace';
+  const columns: TableColumn<IntegrationStatusItem>[] = [
+    { key: 'name', header: 'Provider', renderCell: item => (
+      <Stack direction="vertical" gap={0.5}>
+        <Text size="sm" weight="medium">{item.name}</Text>
+        <Text size="xsm" color="secondary">
+          {compact ? scopeLabel(item) : item.category.replace(/_/g, ' ')}
+        </Text>
+      </Stack>
+    ) },
+  ];
+  if (!compact) columns.push(
+    { key: 'scope', header: 'Credential', renderCell: scopeLabel },
+    { key: 'updatedAt', header: 'Saved', renderCell: item => item.updatedAt ?
+      new Date(item.updatedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—' },
+  );
+  if (canManage) columns.push({
+    key: 'actions', header: 'Actions', renderCell: item => (
+      <Stack direction="horizontal" gap={1.5} wrap="wrap">
+        <Button label={item.configured ? 'Replace' : 'Configure'} variant="ghost" size="sm"
+          isDisabled={busy} onClick={() => selectProvider(item.provider)} />
+        <Button label="Test" variant="secondary" size="sm" isDisabled={busy} onClick={() => void handleTestIntegration(item.provider)} />
+        {(item.configured || item.needsRotation) && <Button label="Revoke" variant="ghost" size="sm"
+          isDisabled={busy} onClick={() => void handleRevokeSecret(item)} />}
+      </Stack>
+    ),
+  });
 
   return (
     <Stack direction="vertical" gap={5}>
@@ -1342,36 +1398,50 @@ export function SettingsSection({
 
       {tab === 'integrations' && (
         <Stack direction="vertical" gap={4}>
+          {!canManage ? <Text size="sm" color="secondary">Only workspace owners and admins can change credentials or test connections.</Text> :
           <Grid columns={{ minWidth: 280, max: 2 }} gap={4}>
             <Card padding={4}>
               <Stack direction="vertical" gap={3}>
-                <Text type="large" size="base" weight="medium">Encrypted BYOK credential vault (AES-256-GCM)</Text>
+                <Text type="large" size="base" id="credential-heading" weight="semibold">Encrypted BYOK credential vault</Text>
                 <Selector
                   label="Provider"
                   value={selectedProvider}
-                  onChange={(v) => { if (typeof v === 'string') setSelectedProvider(v); }}
+                  onChange={(v) => { if (typeof v === 'string') selectProvider(v); }}
                   options={integrations.map((i) => ({
                     value: i.provider,
-                    label: `${i.name} (${i.configured ? 'Configured' : 'Not configured'})`,
+                    label: i.name,
                   }))}
                 />
+                {publishing ? (
+                  <TextInput label={selectedProvider === 'github' ? 'Approved repository' : 'Approved HTTPS destination'}
+                    description={'For ' + (projectName ?? 'this project') + ' only. Match the connector destination exactly.'}
+                    value={destination} onChange={setDestination} isRequired
+                    placeholder={selectedProvider === 'github' ? 'owner/repository' : 'https://example.co.uk'} />
+                ) : activeProjectId ? (
+                  <Selector label="Credential scope" value={workspaceDefault ? 'workspace' : 'project'}
+                    onChange={value => { setWorkspaceDefault(value === 'workspace'); setSecretValue(''); }}
+                    options={[
+                      { value: 'project', label: projectName ?? 'This project' },
+                      { value: 'workspace', label: 'Workspace default for all projects' },
+                    ]} />
+                ) : <Text size="sm" color="secondary">This credential will be the workspace default.</Text>}
                 {activeProviderMeta && (
                   <Text type="supporting" size="xsm" color="secondary">{activeProviderMeta.howTo}</Text>
                 )}
                 <TextInput
-                  label="API key, token, or login:password"
+                  label="API key or credential"
                   type="password"
                   value={secretValue}
                   onChange={setSecretValue}
-                  placeholder="Stored encrypted; never returned in plaintext"
+                  placeholder="Encrypted with AES-256-GCM"
                 />
-                <Button label={busy ? 'Encrypting…' : 'Save credential'} variant="primary" isDisabled={busy || !secretValue.trim()} onClick={() => void handleStoreSecret()} />
+                <Button label={busy ? 'Encrypting…' : 'Save credential'} variant="primary" isDisabled={busy || !secretValue.trim() || !activeProviderMeta || (publishing && (!activeProjectId || !destination.trim()))} onClick={() => void handleStoreSecret()} />
               </Stack>
             </Card>
 
             <Card padding={4}>
               <Stack direction="vertical" gap={3}>
-                <Text type="large" size="base" weight="medium">Publishing connectors (WordPress, GitHub PR, Webhook)</Text>
+                <Text type="large" size="base" weight="semibold">Publishing connectors</Text>
                 <Selector
                   label="Connector type"
                   value={connKind}
@@ -1389,6 +1459,7 @@ export function SettingsSection({
                   onChange={setConnTarget}
                   placeholder={connKind === 'github_pr' ? 'org/marketing-site' : 'https://example.co.uk'}
                 />
+                <Text size="xsm" color="secondary">Save the matching project credential before publishing. Keep secrets out of URLs.</Text>
                 <Button
                   label="Add connector to active project"
                   variant="secondary"
@@ -1428,50 +1499,14 @@ export function SettingsSection({
                 )}
               </Stack>
             </Card>
-          </Grid>
+          </Grid>}
 
           <Card padding={4}>
             <Stack direction="vertical" gap={2}>
-              <Text type="large" size="base" weight="medium">All supported integrations ({integrations.length})</Text>
-              <Divider />
-              <Grid columns={{ minWidth: 240, max: 3 }} gap={2}>
-                {integrations.map((item) => (
-                  <Card key={item.provider} padding={3}>
-                    <Stack direction="vertical" gap={2}>
-                      <Stack direction="horizontal" justify="between" align="center" gap={1}>
-                        <Text type="body" size="sm" weight="semibold">{item.name}</Text>
-                        <Token label={item.configured ? 'Configured' : 'Unset'} size="sm" />
-                      </Stack>
-                      <Text type="supporting" size="xsm" color="secondary">{item.category.replace(/_/g, ' ')}</Text>
-                      <Stack direction="horizontal" gap={1.5} wrap="wrap">
-                        <Button
-                          label={item.configured ? 'Reconnect' : 'Configure'}
-                          variant="ghost"
-                          size="sm"
-                          isDisabled={busy}
-                          onClick={() => setSelectedProvider(item.provider)}
-                        />
-                        <Button
-                          label="Test"
-                          variant="secondary"
-                          size="sm"
-                          isDisabled={busy}
-                          onClick={() => void handleTestIntegration(item.provider)}
-                        />
-                        {item.configured && (
-                          <Button
-                            label="Revoke"
-                            variant="ghost"
-                            size="sm"
-                            isDisabled={busy}
-                            onClick={() => void handleRevokeSecret(item.provider, item.keyName)}
-                          />
-                        )}
-                      </Stack>
-                    </Stack>
-                  </Card>
-                ))}
-              </Grid>
+              <Text type="large" size="base" weight="semibold">Integrations · {integrations.length}</Text>
+              <Text size="sm" color="secondary">A project key takes precedence over a workspace default. Saved keys still need verification.</Text>
+              <Table data={integrations} idKey="provider" columns={columns} density="compact" textOverflow="wrap"
+                emptyState={<EmptyState title="Integration status unavailable" description="Refresh the workspace to try again." />} />
             </Stack>
           </Card>
         </Stack>
