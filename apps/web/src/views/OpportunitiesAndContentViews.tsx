@@ -796,7 +796,7 @@ export function ContentSection({
             />
             {(data.connectors?.length ?? 0) === 0 && (
               <Button
-                label="Add WordPress / GitHub PR / Webhook connector"
+                label="Add publishing connector"
                 variant="ghost"
                 size="sm"
                 isDisabled={locked}
