@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { and, auditLogs, desc, eq, projects, researchSnapshots as store, sql, type SignalDb } from '@signal/db';
 import { hasPermission } from '@signal/contracts';
 import { parseCsvRows } from '@signal/search-infra';
+import { workbook, workbookMime } from './workbook.js';
 import { httpError, requirePermission } from './auth.js';
 
 type Row = Record<string, string>;
@@ -153,6 +154,22 @@ export function registerSnapshots(app: FastifyInstance, db: SignalDb) {
     const items = await db.select(meta).from(store).where(and(scope(tenantId,projectId),eq(store.kind,req.query.kind)))
       .orderBy(desc(store.day),desc(store.createdAt)).limit(100);
     return reply.header('Cache-Control','private, no-store').send({items,columns:columns[req.query.kind],canEdit:hasPermission(role,'research:run')});
+  });
+
+  app.get<{Params:Params}>(prefix+'/:id/export.xlsx',{config:{rateLimit:{max:10,timeWindow:'1 minute'}}},async (req,reply) => {
+    requirePermission(req,'workspace:read');
+    const {tenantId,userId} = req.tenantCtx;
+    const {id,projectId} = req.params;
+    const [snapshot] = await db.select().from(store).where(and(scope(tenantId,projectId),eq(store.id,id)));
+    if (!snapshot) throw httpError(404,'Snapshot not found.');
+    const fields = columns[snapshot.kind as Kind];
+    const bytes = await workbook('Imported '+snapshot.kind,
+      ['Source','Scope','Observed','Coverage','Digest',...fields],
+      snapshot.records.map(r => [snapshot.source,snapshot.cohort,snapshot.day,snapshot.coverage,snapshot.digest,...fields.map(k=>r[k])]));
+    await db.insert(auditLogs).values({id:randomUUID(),tenantId,actorId:userId,action:'research.snapshot_exported',
+      resourceType:'research_snapshot',resourceId:id,metadata:{projectId,digest:snapshot.digest}});
+    return reply.header('Cache-Control','private, no-store').header('Content-Disposition','attachment; filename="observations.xlsx"')
+      .type(workbookMime).send(bytes);
   });
 
   app.get<{Params:Params}>(prefix+'/:id',async (req,reply) => {

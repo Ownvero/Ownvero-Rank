@@ -68,4 +68,19 @@ describe('Authorised research snapshots', () => {
     }
     expect((await save('2026-02-01',links+a,{authorised:false})).statusCode).toBe(400);
   });
+  it('exports branded workbooks through the report archive and source snapshots through project scope', async () => {
+    const submission = await save('2026-02-10', links+a);
+    const url = base+'/'+submission.json().id+'/export.xlsx';
+    const file = await app.inject({method:'GET',url,headers:headers()});
+    expect(file.headers['content-type']).toContain('spreadsheetml.sheet');
+    expect(file.rawPayload.subarray(0,4)).toEqual(Buffer.from([80,75,3,4]));
+    expect((await app.inject({method:'GET',url,headers:headers(other)})).statusCode).toBe(404);
+    const report = await app.inject({method:'POST',url:'/api/projects/proj_demo_drainage/reports/generate',headers:headers(),
+      payload:{format:'xlsx',dataset:'keywords'}});
+    expect(report.statusCode,report.body).toBe(201);
+    expect(report.json().report.format).toBe('xlsx');
+    const download = await app.inject({method:'GET',url:report.json().downloadUrl,headers:headers()});
+    expect(download.headers['content-type']).toContain('spreadsheetml.sheet');
+    expect(download.rawPayload.subarray(0,4)).toEqual(Buffer.from([80,75,3,4]));
+  });
 });

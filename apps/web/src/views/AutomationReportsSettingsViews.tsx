@@ -831,13 +831,14 @@ export function ReportsSection({
     }
   }
 
-  async function handleExportCsv() {
+  async function handleExportCsv(format: 'csv'|'xlsx' = 'csv') {
     setBusy(true);
     setNotice(null);
     try {
-      const res = await signalApi.generateReport(data.project.id, { format: 'csv', dataset: csvDataset });
-      downloadFile(`${data.project.slug}-${csvDataset}.csv`, res.payloadText ?? '', 'text/csv;charset=utf-8');
-      setNotice({ status: 'info', text: `Exported ${csvDataset} dataset as CSV.` });
+      const res = await signalApi.generateReport(data.project.id, { format, dataset: csvDataset });
+      if (format === 'xlsx') await signalApi.downloadReport(res.report.id,`${data.project.slug}-${csvDataset}.xlsx`);
+      else downloadFile(`${data.project.slug}-${csvDataset}.csv`, res.payloadText ?? '', 'text/csv;charset=utf-8');
+      setNotice({ status: 'info', text: `Exported ${csvDataset} dataset as ${format.toUpperCase()}.` });
       await loadReports();
     } catch (err) {
       setNotice({ status: 'error', text: err instanceof Error ? err.message : 'Unable to export CSV.' });
@@ -939,7 +940,7 @@ export function ReportsSection({
 
         <Card padding={4}>
           <Stack direction="vertical" gap={3}>
-            <Text type="large" size="base" weight="medium">CSV data export</Text>
+            <Text type="large" size="base" weight="medium">Data export</Text>
             <Selector
               label="Dataset"
               value={csvDataset}
@@ -956,6 +957,8 @@ export function ReportsSection({
                 { value: 'revenue', label: 'OVELIO revenue events' },
               ]}
             />
+            <Button label="Download XLSX" variant="secondary" isDisabled={busy} onClick={() => void handleExportCsv('xlsx')} />
+            <Text size="sm" color="secondary">Excel workbooks support up to 10,000 rows.</Text>
             <Button label={busy ? 'Exporting…' : 'Download CSV'} variant="secondary" isDisabled={busy} onClick={() => void handleExportCsv()} />
           </Stack>
         </Card>

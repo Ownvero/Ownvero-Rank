@@ -73,6 +73,7 @@ import {
 } from '@signal/content-execution';
 import { credentialScope, vaultKey } from './credential-scope.js';
 import { registerPublicationRecovery } from './publication-recovery.js';
+import { workbook, workbookLimit, workbookMime } from './workbook.js';
 import { registerResearchGrid } from './research-grid.js';
 import { waitForCrawlSlot } from './crawl-slot.js';
 import { legacyCrawlDiff } from './website-investigation.js';
@@ -1515,6 +1516,11 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
       .where(and(eq(generatedReports.id, reportId), eq(generatedReports.tenantId, req.tenantCtx.tenantId)));
     if (!rep) return reply.code(404).send({ error: 'Report not found' });
 
+    reply.header('Cache-Control', 'private, no-store');
+    if (rep.format === 'xlsx') {
+      return reply.type(workbookMime).header('Content-Disposition', `attachment; filename="${rep.id}.xlsx"`)
+        .send(Buffer.from(rep.payloadText,'base64'));
+    }
     if (rep.format === 'pdf') {
       const pdfBytes = Buffer.from(rep.payloadText, 'base64');
       return reply
@@ -1536,34 +1542,39 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
     const project = await getScopedProject(req.tenantCtx.tenantId, projectId);
     if (!project) return reply.code(404).send({ error: 'Project not found' });
 
-    const body = req.body as { format?: 'html' | 'csv' | 'pdf'; dataset?: 'executive' | 'keywords' | 'audits' | 'visibility' | 'opportunities' | 'revenue' };
-    const format = body?.format === 'csv' ? 'csv' : body?.format === 'pdf' ? 'pdf' : 'html';
+    const body = req.body as { format?: 'html' | 'csv' | 'pdf' | 'xlsx'; dataset?: 'executive' | 'keywords' | 'audits' | 'visibility' | 'opportunities' | 'revenue' };
+    const format = body?.format === 'xlsx' ? 'xlsx' : body?.format === 'csv' ? 'csv' : body?.format === 'pdf' ? 'pdf' : 'html';
     const dataset = body?.dataset ?? 'executive';
 
     const currency = /^[A-Z]{3}$/.test(project.currency) ? project.currency : 'project currency';
     const [tenantRow] = await db.select().from(tenants).where(eq(tenants.id, req.tenantCtx.tenantId));
-    // Read only the requested CSV dataset. Legacy CSV with no dataset uses opportunities.
-    const executive = format !== 'csv';
+    // CSV and XLSX share one data projection. Refuse excess rows before workbook generation.
+    const executive = format === 'html' || format === 'pdf';
+    if (format === 'xlsx' && !['keywords','audits','visibility','opportunities','revenue'].includes(dataset))
+      throw httpError(400,'Select a supported export dataset.');
+    const cap = format === 'xlsx' ? workbookLimit+1 : 2147483647;
     const [kwRows, auditRows, crawlRows, obsRows, oppRows, revRows] = await Promise.all([
-      format === 'csv' && dataset === 'keywords' ? db.select().from(keywords).where(and(eq(keywords.tenantId, req.tenantCtx.tenantId), eq(keywords.projectId, projectId))) : [],
+      !executive && dataset === 'keywords' ? db.select().from(keywords).where(and(eq(keywords.tenantId, req.tenantCtx.tenantId), eq(keywords.projectId, projectId))).limit(cap) : [],
       executive || dataset === 'audits'
-        ? db.select().from(pageAudits).where(and(eq(pageAudits.tenantId, req.tenantCtx.tenantId), eq(pageAudits.projectId, projectId))) : [],
+        ? db.select().from(pageAudits).where(and(eq(pageAudits.tenantId, req.tenantCtx.tenantId), eq(pageAudits.projectId, projectId))).limit(cap) : [],
       executive
         ? db.select().from(crawlRuns).where(and(eq(crawlRuns.tenantId, req.tenantCtx.tenantId), eq(crawlRuns.projectId, projectId))).orderBy(desc(crawlRuns.startedAt)).limit(1) : [],
       executive || dataset === 'visibility'
-        ? db.select().from(visibilityObservations).where(and(eq(visibilityObservations.tenantId, req.tenantCtx.tenantId), eq(visibilityObservations.projectId, projectId))) : [],
+        ? db.select().from(visibilityObservations).where(and(eq(visibilityObservations.tenantId, req.tenantCtx.tenantId), eq(visibilityObservations.projectId, projectId))).limit(cap) : [],
       executive || !['keywords', 'audits', 'visibility', 'revenue'].includes(dataset)
-        ? db.select().from(opportunities).where(and(eq(opportunities.tenantId, req.tenantCtx.tenantId), eq(opportunities.projectId, projectId))).orderBy(desc(opportunities.priorityScore)) : [],
+        ? db.select().from(opportunities).where(and(eq(opportunities.tenantId, req.tenantCtx.tenantId), eq(opportunities.projectId, projectId))).orderBy(desc(opportunities.priorityScore)).limit(cap) : [],
       executive || dataset === 'revenue'
-        ? db.select().from(revenueEvents).where(and(eq(revenueEvents.tenantId, req.tenantCtx.tenantId), eq(revenueEvents.projectId, projectId))) : [],
+        ? db.select().from(revenueEvents).where(and(eq(revenueEvents.tenantId, req.tenantCtx.tenantId), eq(revenueEvents.projectId, projectId))).limit(cap) : [],
     ]);
 
     let payloadText = '';
     let title = `${project.name} — ${dataset} report`;
 
-    if (format === 'csv') {
+    if (!executive) {
+      const tabular = async (headers: string[], rows: unknown[][]) => format === 'csv' ? buildCsvExport(headers,rows)
+        : (await workbook([tenantRow?.whiteLabelBrand?.brandName || 'SIGNAL',title].join(' · '),headers,rows)).toString('base64');
       if (dataset === 'keywords') {
-        payloadText = buildCsvExport(
+        payloadText = await tabular(
           ['Term', 'Cluster', 'Intent', 'Volume', 'Difficulty', 'Rank', 'CPC (minor units)', 'AI Overview', 'Origin', 'CPC Currency', 'Source'],
           kwRows.map((k) => [k.term, k.cluster, k.intent, k.monthlyVolume, k.difficulty, k.currentRank, k.cpcPence, k.aiOverviewPresent || null,
             k.source === 'dataforseo' ? 'provider_estimate' : k.dataOrigin,
@@ -1571,22 +1582,22 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
               : k.source === 'csv_eur' ? 'EUR' : null, k.source]),
         );
       } else if (dataset === 'audits') {
-        payloadText = buildCsvExport(
+        payloadText = await tabular(
           ['URL', 'HTTP Status', 'Readiness', 'Word Count', 'Defects', 'Schema Types', 'Origin'],
           auditRows.map((a) => [a.url, a.statusCode, a.readinessScore, a.wordCount, a.defects.length, a.structuredDataTypes.join('; '), a.dataOrigin]),
         );
       } else if (dataset === 'visibility') {
-        payloadText = buildCsvExport(
+        payloadText = await tabular(
           ['Prompt', 'Engine', 'Mentioned', 'Recommended', 'Cited', 'Sentiment', 'Cost (cents)', 'Origin', 'Observed At'],
           obsRows.map((o) => [o.query, o.engine, o.mentioned, o.recommended, o.cited, o.sentiment, o.costCents, o.dataOrigin, o.observedAt.toISOString()]),
         );
       } else if (dataset === 'revenue') {
-        payloadText = buildCsvExport(
+        payloadText = await tabular(
           ['External Ref', 'Channel', 'Event', 'Landing URL', `Value (${currency})`, 'Origin', 'Occurred At'],
           revRows.map((r) => [r.externalRef, r.sourceChannel, r.eventType, r.landingUrl, r.valueCents / 100, r.dataOrigin, r.occurredAt.toISOString()]),
         );
       } else {
-        payloadText = buildCsvExport(
+        payloadText = await tabular(
           ['Priority', 'Title', 'Category', `Est Value (${currency}/mo)`, 'Effort', 'Status', 'Proposed Solution', 'Success Criteria', 'Origin'],
           oppRows.map((o) => [o.priorityScore, o.title, o.category, o.estimatedMonthlyValueCents / 100, o.effortLevel, o.status, o.proposedSolution, o.successCriteria, o.dataOrigin]),
         );
@@ -1628,7 +1639,7 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
 
     return reply.code(201).send({
       report: { id: saved!.id, title: saved!.title, format: saved!.format, reportType: saved!.reportType, createdAt: saved!.createdAt },
-      payloadText: format === 'pdf' ? undefined : payloadText,
+      payloadText: format === 'pdf' || format === 'xlsx' ? undefined : payloadText,
       downloadUrl: `/api/reports/${saved!.id}/download`,
     });
   });

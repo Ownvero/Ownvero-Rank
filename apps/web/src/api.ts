@@ -711,7 +711,7 @@ export const signalApi = {
   // Reports & Revenue
   listReports: (projectId: string) =>
     apiFetch<{ reports: Array<{ id: string; reportType: string; format: string; title: string; targetUrl: string | null; createdAt: string }> }>(`/api/projects/${projectId}/reports`),
-  generateReport: (projectId: string, payload: { format: 'html' | 'csv' | 'pdf'; dataset: 'executive' | 'keywords' | 'audits' | 'visibility' | 'opportunities' | 'revenue' }) =>
+  generateReport: (projectId: string, payload: { format: 'html' | 'csv' | 'pdf' | 'xlsx'; dataset: 'executive' | 'keywords' | 'audits' | 'visibility' | 'opportunities' | 'revenue' }) =>
     apiFetch<{ report: { id: string; title: string; format: string; reportType: string; createdAt: string }; payloadText?: string; downloadUrl: string }>(
       `/api/projects/${projectId}/reports/generate`,
       { method: 'POST', body: JSON.stringify(payload) },

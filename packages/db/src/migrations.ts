@@ -608,6 +608,11 @@ export const MIGRATIONS: readonly Migration[] = [
   accessMigration,
   credentialsMigration,
   researchMigration,
+  { id: '0014_workbook_reports', sql: `
+    ALTER TABLE generated_reports DROP CONSTRAINT generated_reports_format_check;
+    ALTER TABLE generated_reports ADD CONSTRAINT generated_reports_format_check
+      CHECK (format IN ('html', 'csv', 'json', 'pdf', 'xlsx'));
+  ` },
 ];
 
 export const MIGRATION_LOCK_KEY = 7_420_118_003;
