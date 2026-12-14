@@ -1,11 +1,13 @@
 import crypto from 'node:crypto';
 import {
+  assertStandardSerpQuery, dataForSeoLocation, reportedUsdCents,
   estimateOperationCostCents,
   sanitizeUntrustedContent,
   type DataOrigin,
   type EngineId,
   type VisibilityObservation,
 } from '@signal/contracts';
+import { recordedAnswer } from './recorded-answer.js';
 import { detectBrandInText } from './brand-detector.js';
 import { extractCitations } from './citation-extractor.js';
 
@@ -27,6 +29,7 @@ export interface ProviderProbeRequest {
   /** User-supplied answer text (e.g. pasted from a consumer app). Stored as `imported`, never `live_observed`. */
   replayResponse?: {
     text: string;
+    format?: 'text' | 'json';
     structuredCitations?: Array<{ url: string; title?: string }>;
     providerVersion?: string;
     dataOrigin?: DataOrigin;
@@ -40,19 +43,21 @@ export interface EngineCapability {
   collectionMethod: VisibilityObservation['collectionMethod'];
   requiredSecretKey: 'openai' | 'anthropic' | 'google' | 'perplexity' | 'xai' | 'dataforseo';
   supportsGroundedCitations: boolean;
+  importOnlyReason?: string;
 }
 
 export const ENGINE_CAPABILITIES: Readonly<Record<EngineId, EngineCapability>> = {
   chatgpt: {
     engine: 'chatgpt',
-    displayName: 'ChatGPT (OpenAI Search)',
-    pricingKey: 'openai:gpt-4.1-mini',
+    displayName: 'OpenAI Responses API (web search)',
+    pricingKey: 'openai:gpt-6-luna',
     collectionMethod: 'api_grounded',
     requiredSecretKey: 'openai',
     supportsGroundedCitations: true,
   },
   gemini: {
     engine: 'gemini',
+    importOnlyReason: 'Google does not expose all billable searches or a per-request search cap.',
     displayName: 'Gemini (Google Search Grounding)',
     pricingKey: 'google:gemini-2.5-flash',
     collectionMethod: 'api_grounded',
@@ -62,14 +67,15 @@ export const ENGINE_CAPABILITIES: Readonly<Record<EngineId, EngineCapability>> =
   claude: {
     engine: 'claude',
     displayName: 'Claude (Web Search Tool)',
-    pricingKey: 'anthropic:claude-3-5-haiku',
+    pricingKey: 'anthropic:claude-haiku-4-5-20251001',
     collectionMethod: 'api_grounded',
     requiredSecretKey: 'anthropic',
     supportsGroundedCitations: true,
   },
   perplexity: {
     engine: 'perplexity',
-    displayName: 'Perplexity Sonar',
+    importOnlyReason: 'The Agent API limits research rounds but can bill multiple searches in each round.',
+    displayName: 'Perplexity',
     pricingKey: 'perplexity:sonar',
     collectionMethod: 'api_grounded',
     requiredSecretKey: 'perplexity',
@@ -77,6 +83,7 @@ export const ENGINE_CAPABILITIES: Readonly<Record<EngineId, EngineCapability>> =
   },
   grok: {
     engine: 'grok',
+    importOnlyReason: 'The legacy Grok search tariff and call limits are unverified.',
     displayName: 'Grok Search',
     pricingKey: 'xai:grok-3-mini',
     collectionMethod: 'api_grounded',
@@ -85,7 +92,8 @@ export const ENGINE_CAPABILITIES: Readonly<Record<EngineId, EngineCapability>> =
   },
   copilot: {
     engine: 'copilot',
-    displayName: 'Microsoft Copilot (Bing Grounded)',
+    importOnlyReason: 'A Bing organic result cannot establish what Copilot showed.',
+    displayName: 'Microsoft Copilot',
     pricingKey: 'dataforseo:serp_live',
     collectionMethod: 'consumer_provider',
     requiredSecretKey: 'dataforseo',
@@ -102,7 +110,7 @@ export const ENGINE_CAPABILITIES: Readonly<Record<EngineId, EngineCapability>> =
   google_ai_mode: {
     engine: 'google_ai_mode',
     displayName: 'Google AI Mode',
-    pricingKey: 'dataforseo:serp_live',
+    pricingKey: 'dataforseo:ai_mode_live',
     collectionMethod: 'serp_snapshot',
     requiredSecretKey: 'dataforseo',
     supportsGroundedCitations: true,
@@ -125,19 +133,9 @@ export const ENGINE_CAPABILITIES: Readonly<Record<EngineId, EngineCapability>> =
   },
 };
 
-/** All AI & SERP surfaces backed by implemented live provider adapters. */
-export const LIVE_ENGINES: ReadonlySet<EngineId> = new Set<EngineId>([
-  'perplexity',
-  'chatgpt',
-  'gemini',
-  'claude',
-  'grok',
-  'google_ai_overviews',
-  'google_ai_mode',
-  'copilot',
-  'google_organic',
-  'bing_organic',
-]);
+export const LIVE_ENGINES: ReadonlySet<EngineId> = new Set(
+  Object.values(ENGINE_CAPABILITIES).filter(e => !e.importOnlyReason).map(e => e.engine),
+);
 
 export class ProviderUnavailableError extends Error {
   readonly code = 'PROVIDER_UNAVAILABLE';
@@ -147,6 +145,41 @@ export class ProviderUnavailableError extends Error {
   ) {
     super(message);
   }
+}
+
+const MAX_OUTPUT = 1024;
+const MAX_SEARCHES = 1;
+
+export interface ProbeBilling {
+  currency: 'USD';
+  pricingKey: string;
+  basis: 'usage_estimate' | 'provider_reported';
+  searchCalls: number;
+  cacheReadTokens: number;
+  cacheWriteTokens: number;
+}
+
+export function probeReservationCents(engine: EngineId): number {
+  const { pricingKey } = ENGINE_CAPABILITIES[engine];
+  if (engine === 'chatgpt') {
+    const tokensIn = 1_050_000 * (1 + MAX_SEARCHES);
+    return estimateOperationCostCents({ pricingKey, tokensIn, cacheWriteTokens: tokensIn, tokensOut: MAX_OUTPUT, searchCalls: MAX_SEARCHES });
+  }
+  if (engine === 'claude') {
+    // One complete context for the initial turn and one after a tool result.
+    return estimateOperationCostCents({ pricingKey, tokensIn: 200_000 * (1 + MAX_SEARCHES), tokensOut: MAX_OUTPUT, searchCalls: MAX_SEARCHES });
+  }
+  if (LIVE_ENGINES.has(engine) && ENGINE_CAPABILITIES[engine].requiredSecretKey === 'dataforseo') {
+    return estimateOperationCostCents({ pricingKey, tokensIn: 0, tokensOut: 0, searchCalls: 1 });
+  }
+  throw new ProviderUnavailableError('No bounded tariff for this surface.', 'Import an authorised answer.');
+}
+
+function usageUnits(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) {
+    throw new Error('Missing or invalid provider usage.');
+  }
+  return value;
 }
 
 /** Reports whether a live probe can run, and if not, exactly why and how to fix it. */
@@ -159,7 +192,7 @@ export function probeAvailability(
   if (!LIVE_ENGINES.has(engine)) {
     return {
       available: false,
-      reason: `${cap.displayName} has no live adapter yet`,
+      reason: cap.importOnlyReason ?? `${cap.displayName} has no live adapter yet`,
       remediation: 'Import answers you collected manually, or monitor a supported engine.',
     };
   }
@@ -179,15 +212,13 @@ function dataForSeoAuth(raw: string): string {
   return t.startsWith('Basic ') ? t : `Basic ${t}`;
 }
 
-const DFS_LOCATIONS: Record<string, number> = {
-  UK: 2826,
-  GB: 2826,
-  US: 2840,
-  CA: 2124,
-  AU: 2036,
-  DE: 2276,
-  FR: 2250,
-};
+export function validateProbeTarget(engine: EngineId, query: string, market: string) {
+  if (!query.trim() || query.length > 1000) throw new RangeError('Enter a question up to 1,000 characters.');
+  if (ENGINE_CAPABILITIES[engine].requiredSecretKey === 'dataforseo') {
+    dataForSeoLocation(market);
+    assertStandardSerpQuery(query);
+  }
+}
 
 // A tariff key or requested alias does not identify the model that answered.
 // Keep the exact provider value for comparison cohorts, including snapshot dates.
@@ -204,7 +235,7 @@ function reportedModel(value: unknown): string {
  */
 export async function executeVisibilityProbe(
   req: ProviderProbeRequest,
-): Promise<VisibilityObservation> {
+): Promise<VisibilityObservation & { billing?: ProbeBilling }> {
   const cap = ENGINE_CAPABILITIES[req.engine];
   const fetchFn = req.fetchImpl ?? fetch;
   let rawText = '';
@@ -212,75 +243,54 @@ export async function executeVisibilityProbe(
   let tokensIn = 0;
   let tokensOut = 0;
   let searchCalls = 0;
+  let cacheReadTokens = 0;
+  let cacheWriteTokens = 0;
   let providerVersion = 'unknown';
   let hasAnswer = true;
+  let supplierCents: number | undefined;
   let dataOrigin: DataOrigin = 'simulated';
   let collectionMethod: VisibilityObservation['collectionMethod'] = 'simulation';
 
   if (req.replayResponse) {
-    rawText = req.replayResponse.text;
-    structuredCitations = req.replayResponse.structuredCitations ?? [];
-    const declared = reportedModel(req.replayResponse.providerVersion);
+    const saved = req.replayResponse.format === 'json' ? recordedAnswer(req.engine, req.replayResponse.text) : null;
+    rawText = saved?.text ?? req.replayResponse.text;
+    structuredCitations = saved?.citations ?? req.replayResponse.structuredCitations ?? [];
+    const declared = reportedModel(saved?.model ?? req.replayResponse.providerVersion);
     if (declared !== 'unknown') providerVersion = `declared:${declared}`;
     const origin = req.replayResponse.dataOrigin;
     dataOrigin = origin === 'simulated' || origin === 'demo_seed' ? origin : 'imported';
     collectionMethod = dataOrigin === 'simulated' ? 'simulation' : 'manual_import';
-    tokensIn = Math.ceil(req.query.length / 4) + 120;
-    tokensOut = Math.ceil(rawText.length / 4);
+
   } else {
     const availability = probeAvailability(req.engine, req.apiKeys);
     if (!availability.available && !req.allowSimulation) {
       throw new ProviderUnavailableError(availability.reason, availability.remediation);
     }
-    const apiKey = req.apiKeys?.[cap.requiredSecretKey];
-    if (apiKey && req.engine === 'perplexity') {
-      const resp = await fetchFn('https://api.perplexity.ai/chat/completions', {
-        method: 'POST',
-        signal: AbortSignal.timeout(45_000),
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          model: 'sonar',
-          messages: [
-            { role: 'system', content: `Answer accurately for market ${req.market} (${req.language}) with source URLs.` },
-            { role: 'user', content: req.query },
-          ],
-        }),
-      });
-      if (!resp.ok) throw new Error(`Perplexity API error: HTTP ${resp.status}`);
-      const data = (await resp.json()) as {
-        model?: string;
-        choices?: Array<{ message?: { content?: string } }>;
-        citations?: string[];
-        usage?: { prompt_tokens?: number; completion_tokens?: number };
-      };
-      providerVersion = reportedModel(data.model);
-      rawText = data.choices?.[0]?.message?.content ?? '';
-      structuredCitations = (data.citations ?? []).map((u) => ({ url: u }));
-      tokensIn = data.usage?.prompt_tokens ?? 0;
-      tokensOut = data.usage?.completion_tokens ?? 0;
-      searchCalls = 1;
-      dataOrigin = 'live_observed';
-      collectionMethod = 'api_grounded';
-    } else if (apiKey && req.engine === 'chatgpt') {
+    const apiKey = availability.available && !req.allowSimulation ? req.apiKeys?.[cap.requiredSecretKey] : undefined;
+    if (apiKey) validateProbeTarget(req.engine, req.query, req.market);
+    if (apiKey && req.engine === 'chatgpt') {
       const resp = await fetchFn('https://api.openai.com/v1/responses', {
-        method: 'POST',
+        method: 'POST', redirect: 'error',
         signal: AbortSignal.timeout(45_000),
         headers: {
           Authorization: `Bearer ${apiKey}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          model: 'gpt-4.1-mini',
-          tools: [{ type: 'web_search_preview' }],
-          input: req.query,
+          model: 'gpt-6-luna',
+          tools: [{ type: 'web_search' }],
+          max_tool_calls: MAX_SEARCHES,
+          max_output_tokens: MAX_OUTPUT,
+          service_tier: 'default',
+          store: false,
+          input: `${req.query} (Market: ${req.market}, language: ${req.language})`,
         }),
       });
       if (!resp.ok) throw new Error(`OpenAI API error: HTTP ${resp.status}`);
       const data = (await resp.json()) as {
         model?: string;
+        status?: string;
+        service_tier?: string;
         output_text?: string;
         output?: Array<{
           type?: string;
@@ -290,7 +300,9 @@ export async function executeVisibilityProbe(
             annotations?: Array<{ type?: string; url?: string; title?: string }>;
           }>;
         }>;
-        usage?: { input_tokens?: number; output_tokens?: number };
+        usage?: { input_tokens?: number; output_tokens?: number;
+          input_tokens_details?: { cached_tokens?: number; cache_write_tokens?: number };
+        };
       };
       providerVersion = reportedModel(data.model);
       // The HTTP wire format nests answer text under message output items.
@@ -307,59 +319,21 @@ export async function executeVisibilityProbe(
         }
       }
       rawText = textParts.join('\n').trim() || data.output_text || '';
-      tokensIn = data.usage?.input_tokens ?? 0;
-      tokensOut = data.usage?.output_tokens ?? 0;
-      searchCalls = 1;
-      dataOrigin = 'live_observed';
-      collectionMethod = 'api_grounded';
-    } else if (apiKey && req.engine === 'gemini') {
-      const resp = await fetchFn(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-        {
-          method: 'POST',
-          signal: AbortSignal.timeout(45_000),
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: `${req.query} (Market: ${req.market}, language: ${req.language})` }] }],
-            tools: [{ google_search: {} }],
-          }),
-        },
-      );
-      if (!resp.ok) throw new Error(`Gemini API error: HTTP ${resp.status}`);
-      const data = (await resp.json()) as {
-        modelVersion?: string;
-        candidates?: Array<{
-          content?: { parts?: Array<{ text?: string; thought?: boolean }> };
-          groundingMetadata?: {
-            groundingSupports?: Array<{ groundingChunkIndices?: number[]; segment?: { partIndex?: number } }>;
-            groundingChunks?: Array<{ web?: { uri?: string; title?: string } }>;
-          };
-        }>;
-        usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
-      };
-      providerVersion = reportedModel(data.modelVersion);
-      const cand = data.candidates?.[0];
-      const parts = cand?.content?.parts ?? [];
-      rawText = parts.filter((p) => !p.thought).map((p) => p.text ?? '').join('\n').trim();
-      const metadata = cand?.groundingMetadata;
-      // Chunk indices associate a retrieved page with a claim in the answer.
-      for (const support of metadata?.groundingSupports ?? []) {
-        const part = parts[support.segment?.partIndex ?? 0];
-        if (!part?.text || part.thought) continue;
-        for (const index of support.groundingChunkIndices ?? []) {
-          if (!Number.isInteger(index) || index < 0) continue;
-          const web = metadata?.groundingChunks?.[index]?.web;
-          if (web?.uri) structuredCitations.push({ url: web.uri, title: web.title });
-        }
+      if (!rawText.trim()) throw new ProviderUnavailableError('OpenAI returned no answer.', 'Review the response status.');
+      tokensIn = usageUnits(data.usage?.input_tokens);
+      tokensOut = usageUnits(data.usage?.output_tokens);
+      cacheReadTokens = usageUnits(data.usage?.input_tokens_details?.cached_tokens ?? 0);
+      cacheWriteTokens = usageUnits(data.usage?.input_tokens_details?.cache_write_tokens ?? 0);
+      searchCalls = (data.output ?? []).filter(item => item.type === 'web_search_call').length;
+      if (providerVersion !== 'gpt-6-luna' || data.status !== 'completed' || !Array.isArray(data.output)
+        || (data.service_tier && data.service_tier !== 'default') || tokensOut > MAX_OUTPUT || searchCalls > MAX_SEARCHES) {
+        throw new Error('Unexpected OpenAI model, response status or billing details.');
       }
-      tokensIn = data.usageMetadata?.promptTokenCount ?? 0;
-      tokensOut = data.usageMetadata?.candidatesTokenCount ?? 0;
-      searchCalls = 1;
       dataOrigin = 'live_observed';
       collectionMethod = 'api_grounded';
     } else if (apiKey && req.engine === 'claude') {
       const resp = await fetchFn('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
+        method: 'POST', redirect: 'error',
         signal: AbortSignal.timeout(45_000),
         headers: {
           'x-api-key': apiKey,
@@ -367,9 +341,9 @@ export async function executeVisibilityProbe(
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          model: 'claude-3-5-haiku-latest',
-          max_tokens: 1024,
-          tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 3 }],
+          model: 'claude-haiku-4-5-20251001',
+          max_tokens: MAX_OUTPUT,
+          tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: MAX_SEARCHES }],
           messages: [{ role: 'user', content: `${req.query} (Market: ${req.market})` }],
         }),
       });
@@ -381,7 +355,13 @@ export async function executeVisibilityProbe(
           text?: string;
           citations?: Array<{ url?: string; title?: string }>;
         }>;
-        usage?: { input_tokens?: number; output_tokens?: number };
+        usage?: {
+          input_tokens?: number;
+          output_tokens?: number;
+          cache_creation_input_tokens?: number;
+          cache_read_input_tokens?: number;
+          server_tool_use?: { web_search_requests?: number };
+        };
       };
       providerVersion = reportedModel(data.model);
       const textParts: string[] = [];
@@ -394,71 +374,43 @@ export async function executeVisibilityProbe(
         }
       }
       rawText = textParts.join('\n').trim();
-      tokensIn = data.usage?.input_tokens ?? 0;
-      tokensOut = data.usage?.output_tokens ?? 0;
-      searchCalls = 1;
-      dataOrigin = 'live_observed';
-      collectionMethod = 'api_grounded';
-    } else if (apiKey && req.engine === 'grok') {
-      const resp = await fetchFn('https://api.x.ai/v1/chat/completions', {
-        method: 'POST',
-        signal: AbortSignal.timeout(45_000),
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          model: 'grok-3-mini',
-          search_parameters: { mode: 'on', return_citations: true },
-          messages: [
-            { role: 'system', content: `Answer accurately for market ${req.market} (${req.language}).` },
-            { role: 'user', content: req.query },
-          ],
-        }),
-      });
-      if (!resp.ok) throw new Error(`xAI Grok API error: HTTP ${resp.status}`);
-      const data = (await resp.json()) as {
-        model?: string;
-        choices?: Array<{ message?: { content?: string } }>;
-        citations?: string[];
-        usage?: { prompt_tokens?: number; completion_tokens?: number };
-      };
-      providerVersion = reportedModel(data.model);
-      rawText = data.choices?.[0]?.message?.content ?? '';
-      structuredCitations = (data.citations ?? []).map((u) => ({ url: u }));
-      tokensIn = data.usage?.prompt_tokens ?? 0;
-      tokensOut = data.usage?.completion_tokens ?? 0;
-      searchCalls = 1;
+      tokensIn = usageUnits(data.usage?.input_tokens);
+      tokensOut = usageUnits(data.usage?.output_tokens);
+      searchCalls = usageUnits(data.usage?.server_tool_use?.web_search_requests);
+      if (providerVersion !== 'claude-haiku-4-5-20251001' || data.usage?.cache_creation_input_tokens
+        || data.usage?.cache_read_input_tokens || tokensOut > MAX_OUTPUT || searchCalls > MAX_SEARCHES) {
+        throw new Error('Unexpected Claude model or billing details.');
+      }
       dataOrigin = 'live_observed';
       collectionMethod = 'api_grounded';
     } else if (
       apiKey &&
       (req.engine === 'google_ai_overviews' ||
         req.engine === 'google_ai_mode' ||
-        req.engine === 'copilot' ||
         req.engine === 'google_organic' ||
         req.engine === 'bing_organic')
     ) {
-      const loc = DFS_LOCATIONS[req.market.toUpperCase()] ?? 2826;
+      const loc = dataForSeoLocation(req.market);
       const lang = (req.language.split('-')[0] || 'en').toLowerCase();
       const endpoint =
         req.engine === 'google_ai_mode'
           ? 'https://api.dataforseo.com/v3/serp/google/ai_mode/live/advanced'
-          : req.engine === 'copilot' || req.engine === 'bing_organic'
+          : req.engine === 'bing_organic'
             ? 'https://api.dataforseo.com/v3/serp/bing/organic/live/advanced'
             : 'https://api.dataforseo.com/v3/serp/google/organic/live/advanced';
       const resp = await fetchFn(endpoint, {
-        method: 'POST',
+        method: 'POST', redirect: 'error',
         signal: AbortSignal.timeout(45_000),
         headers: {
           Authorization: dataForSeoAuth(apiKey),
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify([{ keyword: req.query, location_code: loc, language_code: lang, depth: 15 }]),
+        body: JSON.stringify([{ keyword: req.query, location_code: loc, language_code: lang, ...(req.engine === 'google_ai_mode' ? {} : { depth: 10 }) }]),
       });
       if (!resp.ok) throw new Error(`DataForSEO ${req.engine} HTTP ${resp.status}`);
       const data = (await resp.json()) as {
         status_code?: number;
+        cost?: number;
         tasks?: Array<{
           status_code?: number;
           result?: Array<{
@@ -480,11 +432,10 @@ export async function executeVisibilityProbe(
       if (!Array.isArray(items) || [data.status_code, task?.status_code].some((code) => code != null && code !== 20000)) {
         throw new ProviderUnavailableError('DataForSEO returned no usable result.', 'Check task status and account access.');
       }
+      supplierCents = reportedUsdCents(data.cost);
       const isOrganicEngine = req.engine === 'google_organic' || req.engine === 'bing_organic';
       const aiItem = !isOrganicEngine
-        ? items.find((i) => req.engine === 'copilot'
-          ? i.type === 'copilot'
-          : i.type === 'ai_overview' || (req.engine === 'google_ai_mode' && i.type === 'ai_mode'))
+        ? items.find((i) => i.type === 'ai_overview' || (req.engine === 'google_ai_mode' && i.type === 'ai_mode'))
         : undefined;
       if (aiItem) {
         rawText = aiItem.markdown?.trim() || aiItem.text?.trim()
@@ -513,6 +464,7 @@ export async function executeVisibilityProbe(
       dataOrigin = 'live_observed';
       collectionMethod = cap.collectionMethod;
     } else {
+      if (!req.allowSimulation) throw new ProviderUnavailableError('No supported live route.', 'Import an answer.');
       // Explicitly requested simulation only (allowSimulation). Labelled simulated, zero cost.
       const comp = req.competitors[0];
       rawText =
@@ -534,7 +486,7 @@ export async function executeVisibilityProbe(
   const sanitized = sanitizeUntrustedContent(rawText).sanitizedText;
   // Prose links are useful in imports and simulations. A generated URL alone
   // is not proof of a provider citation, even if it matches a tracked domain.
-  const citations = extractCitations(dataOrigin === 'live_observed' ? '' : sanitized, {
+  const citations = extractCitations(dataOrigin === 'live_observed' || req.replayResponse?.format === 'json' ? '' : sanitized, {
     brandDomains: req.brandDomains,
     competitors: req.competitors,
     structuredCitations,
@@ -548,14 +500,17 @@ export async function executeVisibilityProbe(
 
   const costCents =
     dataOrigin === 'live_observed'
-      ? estimateOperationCostCents({
+      ? supplierCents ?? estimateOperationCostCents({
           pricingKey: cap.pricingKey,
           tokensIn,
           tokensOut,
-          searchCalls,
+          searchCalls, cacheReadTokens, cacheWriteTokens,
         })
       : 0;
 
+  if (dataOrigin === 'live_observed' && costCents > probeReservationCents(req.engine)) {
+    throw new Error('Provider usage exceeds the reviewed tariff.');
+  }
   return {
     id: `obs_${crypto.randomUUID().slice(0, 12)}`,
     projectId: req.projectId,
@@ -571,6 +526,10 @@ export async function executeVisibilityProbe(
     brandDetection,
     citations,
     costCents,
+    billing: dataOrigin === 'live_observed' ? {
+      currency: 'USD', pricingKey: cap.pricingKey, searchCalls, cacheReadTokens, cacheWriteTokens,
+      basis: supplierCents == null ? 'usage_estimate' : 'provider_reported',
+    } : undefined,
     tokensIn,
     tokensOut,
   };

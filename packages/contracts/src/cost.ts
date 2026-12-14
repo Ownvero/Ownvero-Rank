@@ -14,6 +14,13 @@ export interface ModelPricing {
 }
 
 export const MODEL_PRICING_REGISTRY: Readonly<Record<string, ModelPricing>> = {
+  'openai:gpt-6-luna': {
+    provider: 'openai',
+    model: 'gpt-6-luna',
+    inputPer1MTokensCents: 10,
+    outputPer1MTokensCents: 50,
+    webSearchCallCents: 1,
+  },
   'openai:gpt-4.1-mini': {
     provider: 'openai',
     model: 'gpt-4.1-mini',
@@ -34,6 +41,13 @@ export const MODEL_PRICING_REGISTRY: Readonly<Record<string, ModelPricing>> = {
     inputPer1MTokensCents: 15,
     outputPer1MTokensCents: 60,
     webSearchCallCents: 3.5,
+  },
+  'anthropic:claude-haiku-4-5-20251001': {
+    provider: 'anthropic',
+    model: 'claude-haiku-4-5-20251001',
+    inputPer1MTokensCents: 100,
+    outputPer1MTokensCents: 500,
+    webSearchCallCents: 1,
   },
   'anthropic:claude-3-5-haiku': {
     provider: 'anthropic',
@@ -56,6 +70,13 @@ export const MODEL_PRICING_REGISTRY: Readonly<Record<string, ModelPricing>> = {
     outputPer1MTokensCents: 50,
     webSearchCallCents: 1.0,
   },
+  'dataforseo:ai_mode_live': {
+    provider: 'dataforseo',
+    model: 'ai_mode_live',
+    inputPer1MTokensCents: 0,
+    outputPer1MTokensCents: 0,
+    webSearchCallCents: 0.4,
+  },
   'dataforseo:serp_live': {
     provider: 'dataforseo',
     model: 'serp_live',
@@ -77,17 +98,26 @@ export function estimateOperationCostCents(params: {
   tokensIn: number;
   tokensOut: number;
   searchCalls?: number;
+  cacheReadTokens?: number;
+  cacheWriteTokens?: number;
 }): number {
   if (!Object.hasOwn(MODEL_PRICING_REGISTRY, params.pricingKey)) {
     throw new Error('Unknown model tariff. Paid execution is unavailable.');
   }
   const pricing = MODEL_PRICING_REGISTRY[params.pricingKey]!;
   const calls = params.searchCalls === undefined ? 0 : params.searchCalls;
-  if ([params.tokensIn, params.tokensOut, calls].some(n => !Number.isSafeInteger(n) || n < 0)) {
+  const reads = params.cacheReadTokens ?? 0;
+  const writes = params.cacheWriteTokens ?? 0;
+  if ([params.tokensIn, params.tokensOut, calls, reads, writes].some(n => !Number.isSafeInteger(n) || n < 0)) {
     throw new RangeError('Token and tool usage must be non-negative whole numbers.');
   }
-  const microCents = params.tokensIn * pricing.inputPer1MTokensCents
-    + params.tokensOut * pricing.outputPer1MTokensCents
+  const luna = params.pricingKey === 'openai:gpt-6-luna';
+  if ((!luna && (reads || writes)) || reads + writes > params.tokensIn) throw new Error('Unsupported cache tariff.');
+  const longContext = luna && params.tokensIn > 272_000;
+  // Standard processing, default 30-minute cache. Round up fractional micro-cents.
+  const input = (params.tokensIn - reads - writes) * pricing.inputPer1MTokensCents + reads + writes * 12.5;
+  const microCents = Math.ceil(input * (longContext ? 2 : 1))
+    + params.tokensOut * pricing.outputPer1MTokensCents * (longContext ? 1.5 : 1)
     + calls * Math.round(pricing.webSearchCallCents * 1_000_000);
   if (!Number.isSafeInteger(microCents)) throw new RangeError('Usage exceeds the supported tariff range.');
   return microCents / 1_000_000;
@@ -124,4 +154,29 @@ export function checkProjectBudget(params: {
     remainingCents: Math.max(0, params.monthlyBudgetCents - projected),
     projectedSpendCents: projected,
   };
+}
+
+const locations = new Map(Object.entries({
+  UK: 2826, GB: 2826, US: 2840, CA: 2124, AU: 2036, DE: 2276, FR: 2250, IE: 2372, NL: 2528,
+}));
+
+export function dataForSeoLocation(market: string): number {
+  const code = locations.get(market.trim().toUpperCase());
+  if (!code) throw new RangeError('Unsupported DataForSEO market. Select a supported market before collecting evidence.');
+  return code;
+}
+
+/** Advanced operators can multiply the SERP charge for every occurrence. */
+export function assertStandardSerpQuery(term: string): void {
+  if (!term.trim() || term.length > 700 || /%[0-9a-f]{2}|(?:site|inurl|intitle|intext|filetype|link|define|id|info|inanchor)\s*:/i.test(term.normalize('NFKC'))) {
+    throw new RangeError('Use a plain search query up to 700 characters without encoded text or paid search operators.');
+  }
+}
+
+export function reportedUsdCents(usd: unknown): number {
+  if (typeof usd !== 'number' || !Number.isFinite(usd) || usd < 0 || usd > Number.MAX_SAFE_INTEGER / 1e8) {
+    throw new Error('Missing or invalid provider charge.');
+  }
+  // The receipt is in USD. Keep fractional cents until display.
+  return Math.round(usd * 1e8) / 1e6;
 }

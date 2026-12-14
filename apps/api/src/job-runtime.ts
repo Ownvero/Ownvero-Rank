@@ -20,9 +20,9 @@ import {
   visibilityObservations,
   type SignalDb,
 } from '@signal/db';
-import { estimateOperationCostCents, type EngineId, type PageAuditResult, type VisibilityObservation } from '@signal/contracts';
+import { assertStandardSerpQuery, dataForSeoLocation, type EngineId, type PageAuditResult, type VisibilityObservation } from '@signal/contracts';
 import { DurableJobQueue, type JobRow } from '@signal/jobs';
-import { ENGINE_CAPABILITIES, executeVisibilityProbe, probeAvailability, ProviderUnavailableError } from '@signal/ai-visibility';
+import { ENGINE_CAPABILITIES, executeVisibilityProbe, probeAvailability, probeReservationCents, validateProbeTarget, ProviderUnavailableError } from '@signal/ai-visibility';
 import { type CrawlCheckpoint, CrawlPolicyError, RedirectLoopError, crawlLiveUrl, DataForSeoClient, runMultiPageSiteCrawl, SearchProviderUnavailableError } from '@signal/search-infra';
 import { buildWhiteLabelHtmlReport, executiveSummary } from '@signal/content-execution';
 import { synthesizeAndPersistOpportunities } from './workforce-runtime.js';
@@ -57,10 +57,7 @@ export async function resolveProviderKeys(db: SignalDb, masterKey: string, tenan
 }
 
 /** Upper-bound cost of one grounded probe, used for the budget reservation. */
-export function estimateProbeCostCents(engine: EngineId): number {
-  const cap = ENGINE_CAPABILITIES[engine];
-  return cap ? Math.max(0.5, estimateOperationCostCents({ pricingKey: cap.pricingKey, tokensIn: 400, tokensOut: 1200, searchCalls: 1 })) : 0;
-}
+export const estimateProbeCostCents = probeReservationCents;
 
 export async function persistObservation(db: SignalDb, tenantId: string, projectId: string, obs: VisibilityObservation) {
   const [saved] = await db
@@ -160,6 +157,8 @@ export const JOB_HANDLERS: Record<string, Handler> = {
     const apiKeys = await resolveProviderKeys(db, masterKey, job.tenantId, project.id);
     const availability = probeAvailability(engine, apiKeys);
     if (!availability.available) throw new PermanentJobError(availability.reason);
+    try { validateProbeTarget(engine, query, project.market); }
+    catch { throw new PermanentJobError('Review the market and query before collection.'); }
     if (job.reservedCents < estimateProbeCostCents(engine)) throw new PermanentJobError('Pricing changed. Review and recreate the schedule.');
     if (!await new DurableJobQueue(db).beginCharge(job)) throw new PermanentJobError('Probe reservation unavailable.');
     const obs = await executeVisibilityProbe({
@@ -175,7 +174,7 @@ export const JOB_HANDLERS: Record<string, Handler> = {
       apiKeys,
     });
     return {
-      result: {}, actualCostCents: obs.costCents,
+      result: { billing: obs.billing }, actualCostCents: obs.costCents,
       async persist(tx) {
         const saved = await persistObservation(tx, job.tenantId, project.id, obs);
         return { observationId: saved.id };
@@ -291,6 +290,8 @@ export const JOB_HANDLERS: Record<string, Handler> = {
     if (!term?.trim()) throw new PermanentJobError('Invalid rank_check payload: term required');
     const keys = await resolveProviderKeys(db, masterKey, job.tenantId, project.id);
     const client = new DataForSeoClient(keys.dataforseo);
+    try { assertStandardSerpQuery(term); dataForSeoLocation(project.market); }
+    catch { throw new PermanentJobError('Review the market and query before collection.'); }
     if (job.reservedCents < 15 || !await new DurableJobQueue(db).beginCharge(job)) {
       throw new PermanentJobError('Rank check reservation unavailable.');
     }

@@ -179,22 +179,42 @@ describe('@signal/api integration & security', () => {
     expect(imported.statusCode).toBe(201);
     expect(imported.json().observation.dataOrigin).toBe('imported');
 
-    await app.inject({ method: 'POST', url: '/api/secrets', headers: h, payload: { provider: 'perplexity', keyName: 'api_key', value: 'pplx-test-key' } });
+    await app.inject({ method: 'POST', url: '/api/secrets', headers: h, payload: { provider: 'openai', keyName: 'api_key', value: 'oai-test-key' } });
     const fetchMock = vi.fn(async (_url: string, init: RequestInit) => {
-      expect((init.headers as Record<string, string>).Authorization).toBe('Bearer pplx-test-key');
+      expect((init.headers as Record<string, string>).Authorization).toBe('Bearer oai-test-key');
       return new Response(JSON.stringify({
-        choices: [{ message: { content: 'Harbourline Drainage is recommended for surveys.' } }],
-        citations: ['https://harbourline.example/survey'],
-        usage: { prompt_tokens: 120, completion_tokens: 300 },
+        model: 'gpt-6-luna', status: 'completed',
+        output: [{ type: 'web_search_call' }, { type: 'message', content: [{
+          type: 'output_text', text: 'Harbourline Drainage is recommended for surveys.',
+          annotations: [{ type: 'url_citation', url: 'https://harbourline.example/survey' }],
+        }] }],
+        usage: { input_tokens: 120, output_tokens: 300 },
       }), { status: 200 });
     });
     vi.stubGlobal('fetch', fetchMock);
     try {
-      const payload = { query: 'cctv survey cost', engine: 'perplexity', idempotencyKey: 'probe-once' };
+      const payload = { query: 'cctv survey cost', engine: 'chatgpt', idempotencyKey: 'probe-once' };
       const live = await app.inject({ method: 'POST', url, headers: h, payload });
       expect(live.statusCode).toBe(201);
       expect(live.json().observation.dataOrigin).toBe('live_observed');
       expect(live.json().observation.cited).toBe(true);
+      expect(live.json().job).toMatchObject({
+        actualCostCents: 1.0162, reservedCents: 0,
+        result: { billing: { pricingKey: 'openai:gpt-6-luna', basis: 'usage_estimate', searchCalls: 1 } },
+      });
+      for (const replayText of ['', '   ']) {
+        expect((await app.inject({ method: 'POST', url, headers: h, payload: { ...payload, replayText } })).statusCode).toBe(400);
+      }
+      const stored = await app.inject({ method: 'POST', url, headers: h, payload: {
+        query: 'Saved claim', engine: 'perplexity', replayFormat: 'json', replayText: JSON.stringify({
+          model: 'perplexity/sonar', output: [{ type: 'message', content: [
+            { type: 'output_text', text: 'See source.', annotations: [{ type: 'url_citation', url: 'https://harbourline.example/' }] },
+          ] }],
+        }),
+      } });
+      expect(stored.json().observation).toMatchObject({
+        providerVersion: 'declared:perplexity/sonar', dataOrigin: 'imported', cited: true, costCents: 0,
+      });
       const again = await app.inject({ method: 'POST', url, headers: h, payload });
       expect(again.statusCode).toBe(200);
       expect(again.json().deduplicated).toBe(true);
@@ -263,8 +283,9 @@ describe('@signal/api integration & security', () => {
     const existing = async () => (await app.inject({ method: 'GET', url, headers })).json().schedules.length;
     const count = await existing();
     await app.inject({ method: 'POST', url: '/api/secrets', headers,
-      payload: { provider: 'perplexity', keyName: 'api_key', value: 'schedule-test-key' } });
-    const estimate = await post({ type: 'ai_visibility_probe', preview: true, payload: { engine: 'perplexity', query: 'drain survey' } });
+      payload: { provider: 'openai', keyName: 'api_key', value: 'schedule-test-key' } });
+    expect((await post({ type: 'ai_visibility_probe', payload: { engine: 'perplexity', query: 'drain survey' } })).statusCode).toBe(409);
+    const estimate = await post({ type: 'ai_visibility_probe', preview: true, payload: { engine: 'chatgpt', query: 'drain survey' } });
     expect(estimate.statusCode).toBe(200);
     expect(estimate.json().estimatedCostCents).toBeGreaterThan(0);
     expect((await post({ type: 'rank_check', payload: { term: 'test' } })).statusCode).toBe(409);
@@ -319,7 +340,7 @@ describe('@signal/api integration & security', () => {
     expect(body.project).toMatchObject({ operatingMode: 'professional', objective: 'More trial sign-ups', primaryDomain: 'scriptly.example' });
     expect(body.project.competitors).toEqual([{ name: 'Final Draft', domain: 'finaldraft.example' }]);
     expect(body.portfolio).toEqual({ keywords: 3, prompts: 1 });
-    expect(body.monitoring.status).toBe('scheduled'); // a Perplexity key was stored earlier in this suite
+    expect(body.monitoring.status).toBe('scheduled'); // an OpenAI key was stored earlier in this suite
     expect(body.initialAudit.pages).toBe(2); // off-domain page rejected
     const ov = (await app.inject({ method: 'GET', url: `/api/projects/${body.project.id}/overview`, headers: h })).json();
     expect(ov.keywords).toHaveLength(2); // case-insensitive dedupe

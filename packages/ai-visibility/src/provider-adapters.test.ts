@@ -17,13 +17,13 @@ describe('@signal/ai-visibility multi-engine contract adapters', () => {
     competitors: [{ name: 'Final Draft', domain: 'finaldraft.com' }],
   };
 
-  it('registers all 8 AI + 2 SERP engines as live-capable and fails honestly when keys are missing', async () => {
-    expect(LIVE_ENGINES.has('gemini')).toBe(true);
+  it('limits live routing to bounded models and search snapshots and fails honestly when keys are missing', async () => {
+    expect(LIVE_ENGINES.has('gemini')).toBe(false);
     expect(LIVE_ENGINES.has('claude')).toBe(true);
-    expect(LIVE_ENGINES.has('grok')).toBe(true);
+    expect(LIVE_ENGINES.has('grok')).toBe(false);
     expect(LIVE_ENGINES.has('google_ai_overviews')).toBe(true);
     expect(LIVE_ENGINES.has('google_ai_mode')).toBe(true);
-    expect(LIVE_ENGINES.has('copilot')).toBe(true);
+    expect(LIVE_ENGINES.has('copilot')).toBe(false);
 
     await expect(executeVisibilityProbe({ ...baseReq, engine: 'gemini', apiKeys: {} })).rejects.toThrow(
       ProviderUnavailableError,
@@ -34,9 +34,7 @@ describe('@signal/ai-visibility multi-engine contract adapters', () => {
     const gem = await executeVisibilityProbe({
       ...baseReq,
       engine: 'gemini',
-      apiKeys: { google: 'gkey' },
-      fetchImpl: async () =>
-        jsonResp({
+      replayResponse: { format: 'json', text: JSON.stringify({
           candidates: [{
             content: { parts: [{ text: 'UK TV writers often recommend Acme Scripts alongside Final Draft.' }] },
             groundingMetadata: {
@@ -45,12 +43,12 @@ describe('@signal/ai-visibility multi-engine contract adapters', () => {
             },
           }],
           usageMetadata: { promptTokenCount: 220, candidatesTokenCount: 140 },
-        }),
+        }) },
     });
-    expect(gem.dataOrigin).toBe('live_observed');
+    expect(gem.dataOrigin).toBe('imported');
     expect(gem.brandDetection.mentioned).toBe(true);
     expect(gem.citations[0]?.belongsToBrand).toBe(true);
-    expect(gem.costCents).toBeGreaterThan(0);
+    expect(gem.costCents).toBe(0);
 
     const claude = await executeVisibilityProbe({
       ...baseReq,
@@ -63,7 +61,8 @@ describe('@signal/ai-visibility multi-engine contract adapters', () => {
             text: 'Acme Scripts is recommended for BBC script formatting.',
             citations: [{ url: 'https://acme-scripts.example/bbc-format', title: 'BBC Format' }],
           }],
-          usage: { input_tokens: 300, output_tokens: 180 },
+          model: 'claude-haiku-4-5-20251001',
+          usage: { input_tokens: 300, output_tokens: 180, server_tool_use: { web_search_requests: 1 } },
         }),
     });
     expect(claude.dataOrigin).toBe('live_observed');
@@ -72,13 +71,11 @@ describe('@signal/ai-visibility multi-engine contract adapters', () => {
     const grok = await executeVisibilityProbe({
       ...baseReq,
       engine: 'grok',
-      apiKeys: { xai: 'xkey' },
-      fetchImpl: async () =>
-        jsonResp({
+      replayResponse: { format: 'json', text: JSON.stringify({
           choices: [{ message: { content: 'Writers compare Final Draft and Acme Scripts.' } }],
           citations: ['https://finaldraft.com/', 'https://acme-scripts.example/'],
           usage: { prompt_tokens: 180, completion_tokens: 90 },
-        }),
+        }) },
     });
     expect(grok.citations).toHaveLength(2);
     expect(grok.citations.some((c) => c.belongsToBrand)).toBe(true);
@@ -89,7 +86,7 @@ describe('@signal/ai-visibility multi-engine contract adapters', () => {
       apiKeys: { dataforseo: 'user:pass' },
       fetchImpl: async () =>
         jsonResp({
-          tasks: [{
+          cost: 0.002, tasks: [{
             result: [{
               items: [{
                 type: 'ai_overview',
@@ -111,7 +108,7 @@ describe('@signal/ai-visibility multi-engine contract adapters', () => {
       engine: 'chatgpt',
       apiKeys: { openai: 'fixture' },
       fetchImpl: async () => jsonResp({
-        model: 'gpt-4.1-mini-2025-04-14',
+        model: 'gpt-6-luna', status: 'completed', usage: { input_tokens: 100, output_tokens: 50 },
         output: [
           { type: 'web_search_call', action: { sources: [{ url: 'https://acme-scripts.example/search-hit' }] } },
           { type: 'message', content: [{
@@ -125,7 +122,7 @@ describe('@signal/ai-visibility multi-engine contract adapters', () => {
         ],
       }),
     });
-    expect(observed.providerVersion).toBe('gpt-4.1-mini-2025-04-14');
+    expect(observed.providerVersion).toBe('gpt-6-luna');
     expect(observed.rawResponseText).toContain('Acme Scripts');
     expect(observed.brandDetection.mentioned).toBe(true);
     expect(observed.citations.map((c) => c.url)).toEqual(['https://finaldraft.com/source']);
@@ -135,8 +132,7 @@ describe('@signal/ai-visibility multi-engine contract adapters', () => {
     const observed = await executeVisibilityProbe({
       ...baseReq,
       engine: 'gemini',
-      apiKeys: { google: 'fixture' },
-      fetchImpl: async () => jsonResp({
+      replayResponse: { format: 'json', text: JSON.stringify({
         modelVersion: 'gemini-3.5-flash-lite',
         candidates: [
           {
@@ -154,9 +150,9 @@ describe('@signal/ai-visibility multi-engine contract adapters', () => {
           },
           { content: { parts: [{ text: 'Acme Scripts' }] } },
         ],
-      }),
+      }) },
     });
-    expect(observed.providerVersion).toBe('gemini-3.5-flash-lite');
+    expect(observed.providerVersion).toBe('declared:gemini-3.5-flash-lite');
     expect(observed.rawResponseText).toBe('Final Draft');
     expect(observed.brandDetection.mentioned).toBe(false);
     expect(observed.citations.map((c) => c.url)).toEqual(['https://finaldraft.com/source']);
@@ -166,13 +162,12 @@ describe('@signal/ai-visibility multi-engine contract adapters', () => {
     const gemini = await executeVisibilityProbe({
       ...baseReq,
       engine: 'gemini',
-      apiKeys: { google: 'fixture' },
-      fetchImpl: async () => jsonResp({
+      replayResponse: { format: 'json', text: JSON.stringify({
         candidates: [{
           content: { parts: [{ text: 'Neutral answer.' }] },
           groundingMetadata: { groundingChunks: [{ web: { uri: 'https://acme-scripts.example' } }] },
         }],
-      }),
+      }) },
     });
     expect(gemini).toMatchObject({ providerVersion: 'unknown', citations: [] });
     const claude = await executeVisibilityProbe({
@@ -181,6 +176,7 @@ describe('@signal/ai-visibility multi-engine contract adapters', () => {
       apiKeys: { anthropic: 'fixture' },
       fetchImpl: async () => jsonResp({
         model: 'claude-haiku-4-5-20251001',
+        usage: { input_tokens: 40, output_tokens: 20, server_tool_use: { web_search_requests: 1 } },
         content: [
           { type: 'web_search_tool_result', content: [{ url: 'https://acme-scripts.example/' }] },
           { type: 'text', text: 'Neutral answer.' },
@@ -195,14 +191,13 @@ describe('@signal/ai-visibility multi-engine contract adapters', () => {
       const obs = await executeVisibilityProbe({
         ...baseReq,
         engine,
-        apiKeys: { perplexity: 'fixture', xai: 'fixture' },
-        fetchImpl: async () => jsonResp({
+        replayResponse: { format: 'json', text: JSON.stringify({
           model: 'snapshot-fixture',
           choices: [{ message: { content: 'Answer.' } }],
           search_results: [{ url: 'https://acme-scripts.example/' }],
-        }),
+        }) },
       });
-      expect(obs).toMatchObject({ providerVersion: 'snapshot-fixture', citations: [] });
+      expect(obs).toMatchObject({ providerVersion: 'declared:snapshot-fixture', citations: [] });
     }
   });
 
@@ -229,8 +224,11 @@ describe('@signal/ai-visibility multi-engine contract adapters', () => {
       { type: 'organic', title: 'Acme Scripts', url: 'https://acme-scripts.example' },
       { type: 'ai_overview', items: [{ text: 'Acme Scripts', references: [{ url: 'https://acme-scripts.example/ai' }] }] },
     ];
-    const fetchImpl = async () => jsonResp({ status_code: 20000, tasks: [{ status_code: 20000, result: [{ items }] }] });
-    const absent = await executeVisibilityProbe({ ...request, engine: 'copilot', fetchImpl });
+    const fetchImpl = async () => jsonResp({ status_code: 20000, cost: 0.004, tasks: [{ status_code: 20000, result: [{ items }] }] });
+    await expect(executeVisibilityProbe({ ...request, engine: 'copilot', fetchImpl })).rejects.toThrow(/Bing organic/);
+    const absent = await executeVisibilityProbe({ ...request, engine: 'google_ai_overviews',
+      fetchImpl: async () => jsonResp({ status_code: 20000, cost: 0.002, tasks: [{ status_code: 20000, result: [{ items: items.slice(0, 1) }] }] }),
+    });
     expect(absent).toMatchObject({ citations: [], providerVersion: 'unknown', brandDetection: { mentioned: false } });
     expect(absent.rawResponseText).toContain('No AI answer block');
     const answer = await executeVisibilityProbe({ ...request, engine: 'google_ai_mode', fetchImpl });

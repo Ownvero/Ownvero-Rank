@@ -35,7 +35,7 @@ import {
   type SignalDb,
 } from '@signal/db';
 import {
-  assertSafeOutboundUrl,
+  assertSafeOutboundUrl, assertStandardSerpQuery, dataForSeoLocation,
   evaluateLicense,
   type EngineId,
   type TenantContext,
@@ -74,7 +74,7 @@ import {
 import {
   ENGINE_CAPABILITIES,
   executeVisibilityProbe,
-  probeAvailability,
+  probeAvailability, validateProbeTarget, ProviderUnavailableError,
   summarizeVisibilityObservations,
 } from '@signal/ai-visibility';
 import {
@@ -623,7 +623,9 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
       knowledgeGraph,
       workforce: EXECUTABLE_WORKFORCE,
       canReviewBilling: req.authKind === 'session' && req.tenantCtx.role === 'owner',
-      engines: Object.values(ENGINE_CAPABILITIES),
+      engines: Object.values(ENGINE_CAPABILITIES).map(cap => ({
+        ...cap, reservationCents: cap.importOnlyReason ? null : estimateProbeCostCents(cap.engine),
+      })),
     };
   });
 
@@ -736,6 +738,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
       query?: string;
       engine?: EngineId;
       replayText?: string;
+      replayFormat?: 'text' | 'json';
       idempotencyKey?: string;
     };
     if (typeof body?.query !== 'string' || !body.query.trim() || typeof body?.engine !== 'string'
@@ -757,8 +760,14 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
     };
 
     // Manually supplied answers are stored as imported evidence: no provider call, no spend.
-    if (body.replayText) {
-      const obs = await executeVisibilityProbe({ ...probeBase, replayResponse: { text: body.replayText, dataOrigin: 'imported' } });
+    if (body.replayText !== undefined || body.replayFormat !== undefined) {
+      if (typeof body.replayText !== 'string' || !body.replayText.trim()
+        || (body.replayFormat !== undefined && !['text', 'json'].includes(body.replayFormat))) {
+        throw httpError(400, 'A non-empty answer is required for import.');
+      }
+      const obs = await executeVisibilityProbe({ ...probeBase,
+        replayResponse: { text: body.replayText, format: body.replayFormat, dataOrigin: 'imported' },
+      }).catch(() => { throw httpError(400, 'The saved response does not match this surface or format.'); });
       const saved = await persistObservation(db, req.tenantCtx.tenantId, projectId, obs);
       return reply.code(201).send({ observation: saved, deduplicated: false });
     }
@@ -768,6 +777,9 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
     if (!availability.available) {
       return reply.code(409).send({ error: availability.reason, code: 'PROVIDER_UNAVAILABLE', remediation: availability.remediation });
     }
+
+    try { validateProbeTarget(body.engine, body.query, project.market); }
+    catch (err) { throw httpError(400, (err as Error).message); }
 
     const idemKey = body.idempotencyKey ?? `probe:${projectId}:${body.engine}:${body.query.trim().toLowerCase()}:${new Date().toISOString().slice(0, 13)}`;
     let enq;
@@ -923,8 +935,14 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
     let spec;
     try {
       spec = build(body.payload ?? {});
+      if (body.type === 'ai_visibility_probe') validateProbeTarget(spec.payload.engine as EngineId, String(spec.payload.query), project.market);
+      if (body.type === 'rank_check') {
+        assertStandardSerpQuery(String(spec.payload.term));
+        dataForSeoLocation(project.market);
+      }
       if (body.type === 'site_crawl') checkCrawlHost(String(spec.payload.seedUrl), Number(spec.payload.maxPages), project);
     } catch (err) {
+      if (err instanceof ProviderUnavailableError) return reply.code(409).send({ code: err.code, error: err.message });
       return reply.code(400).send({ error: err instanceof Error ? err.message : 'Invalid payload' });
     }
     const intervalMinutes = Number(body.intervalMinutes ?? 1440);
