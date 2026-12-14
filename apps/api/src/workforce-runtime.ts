@@ -76,7 +76,8 @@ export async function synthesizeAndPersistOpportunities(
 
   const existingTitles = new Set(existingOpps.map((o) => o.title.trim().toLowerCase()));
 
-  const mappedAudits: PageAuditResult[] = auditRows.map((a) => ({
+  const mappedAudits: Array<PageAuditResult & { auditId: string }> = auditRows.map((a) => ({
+    auditId: a.id,
     url: a.url,
     finalUrl: a.finalUrl,
     statusCode: a.statusCode,

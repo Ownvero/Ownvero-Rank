@@ -9,27 +9,34 @@ const statuses = new Set(['open', 'in_progress', 'approved', 'implemented', 'ver
 async function verifyReview(db: Pick<SignalDb, 'select'>, item: Opportunity, when: Date) {
   if (item.category === 'inventory_review') throw httpError(409, 'Verify the follow-up inventory in its original workspace.');
   const capture = item.evidenceRefs.find(ref => ref.type === 'page_review');
-  if (item.category !== 'page_review' || !capture || !item.targetUrl ||
-    !['imported', 'live_observed', 'demo_seed'].includes(capture.ref)) {
+  const generated = item.category === 'technical_seo' && item.evidenceRefs.find(ref => ref.type === 'audit_baseline');
+  const source = generated ? item.dataOrigin : capture?.ref;
+  if ((!generated && (item.category !== 'page_review' || !capture)) || !item.targetUrl || !source ||
+    !['imported', 'live_observed', 'demo_seed'].includes(source)) {
     throw httpError(409, 'This task has no supported verification check. Record the outcome and keep it under review.');
   }
   const implementation = item.evidenceRefs.findLast(ref => ref.type === 'implementation');
   if (item.status !== 'implemented' || !implementation || !Number.isFinite(Date.parse(implementation.detail))) {
     throw httpError(409, 'Record implementation before collecting the follow-up audit.');
   }
-  let original: PageRecord | undefined;
-  try { original = JSON.parse(capture.detail)?.page; } catch { /* unavailable */ }
-  if (!original || original.url !== item.targetUrl) throw httpError(409, 'The original page evidence is unavailable.');
-  // The original advice may concern ranking or citation performance. A clean audit cannot verify those goals.
-  if ((original.status ?? 0) < 400 && (original.losing > 0 || (original.auditId && !original.issues))) {
-    throw httpError(409, 'The original review concerns search performance. A page audit cannot verify that outcome.');
+  let baselineId: string | null;
+  if (generated) {
+    baselineId = generated.ref;
+  } else {
+    let original: PageRecord | undefined;
+    try { original = JSON.parse(capture!.detail)?.page; } catch { /* unavailable */ }
+    if (!original || original.url !== item.targetUrl) throw httpError(409, 'The original page evidence is unavailable.');
+    // A clean audit cannot verify a ranking or citation goal.
+    if ((original.status ?? 0) < 400 && (original.losing > 0 || (original.auditId && !original.issues))) {
+      throw httpError(409, 'The original review concerns search performance. A page audit cannot verify that outcome.');
+    }
+    baselineId = original.auditId;
   }
-
   const scope = and(eq(pageAudits.tenantId, item.tenantId), eq(pageAudits.projectId, item.projectId),
-    eq(pageAudits.url, item.targetUrl), eq(pageAudits.dataOrigin, capture.ref));
-  const [baseline] = original.auditId
-    ? await db.select().from(pageAudits).where(and(scope, eq(pageAudits.id, original.auditId))) : [];
-  if (original.auditId && !baseline) throw httpError(409, 'The original audit is unavailable.');
+    eq(pageAudits.url, item.targetUrl), eq(pageAudits.dataOrigin, source));
+  const [baseline] = baselineId
+    ? await db.select().from(pageAudits).where(and(scope, eq(pageAudits.id, baselineId))) : [];
+  if (baselineId && !baseline) throw httpError(409, 'The original audit is unavailable.');
   const [latest] = await db.select().from(pageAudits).where(scope)
     .orderBy(desc(pageAudits.fetchedAt), desc(pageAudits.id)).limit(1);
   if (!latest || latest.id === baseline?.id || latest.fetchedAt > when ||
@@ -40,12 +47,19 @@ async function verifyReview(db: Pick<SignalDb, 'select'>, item: Opportunity, whe
     (baseline && !!latest.crawlRunId !== !!baseline.crawlRunId)) {
     throw httpError(409, 'The destination or crawl method changed. Repeat the original check.');
   }
-  if (latest.statusCode < 200 || latest.statusCode >= 300 || latest.defects.length) {
-    throw httpError(409, 'The latest audit must return HTTP 2xx with no remaining findings.');
+  if (latest.statusCode < 200 || latest.statusCode >= 300) throw httpError(409, 'The latest audit must return HTTP 2xx.');
+  if (generated) {
+    if (!baseline || latest.readinessScore < 85 || latest.readinessScore <= baseline.readinessScore ||
+      latest.defects.some(d => d.severity === 'critical' || d.severity === 'high')) {
+      throw httpError(409, 'Readiness must improve to at least 85 with no high or critical defects.');
+    }
+  } else if (latest.defects.length) {
+    throw httpError(409, 'The latest audit still reports findings.');
   }
   return { type: 'verification', ref: latest.id, detail: [
-    capture.ref, 'Baseline ' + (baseline?.id ?? 'no previous audit'), 'Follow-up ' + latest.id,
-    latest.fetchedAt.toISOString(), 'HTTP ' + latest.statusCode, 'No remaining findings',
+    source, 'Baseline ' + (baseline?.id ?? 'no previous audit'), 'Follow-up ' + latest.id,
+    latest.fetchedAt.toISOString(), 'HTTP ' + latest.statusCode,
+    generated ? 'Readiness ' + latest.readinessScore + ', no high or critical findings' : 'No remaining findings',
   ].join(' · ') };
 }
 

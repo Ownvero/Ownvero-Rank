@@ -20,7 +20,7 @@ export interface RichOpportunity extends Opportunity {
 export interface OpportunityGenerationInput {
   projectId: string;
   primaryDomain: string;
-  audits: ReadonlyArray<PageAuditResult>;
+  audits: ReadonlyArray<PageAuditResult & { auditId?: string }>;
   latestCrawl?: {
     robots?: RobotsPolicySummary | null;
     groupedIssues?: ReadonlyArray<GroupedCrawlIssue>;
@@ -203,7 +203,10 @@ export function generateOpportunitiesFromEvidence(
         affectedPages: [audit.url],
         proposedSolution: highDefects.map((d) => `${d.code}: ${d.recommendation}`).join(' '),
         successCriteria: `Page readiness on ${audit.url} rises from ${audit.readinessScore}/100 to >= 85/100 with 0 critical/high defects.`,
-        evidenceRefs: highDefects.slice(0, 3).map((d) => ({ type: 'page_audit', ref: d.code, detail: d.evidence })),
+        evidenceRefs: [
+          ...(audit.auditId ? [{ type: 'audit_baseline', ref: audit.auditId, detail: audit.fetchedAt }] : []),
+          ...highDefects.slice(0, 3).map((d) => ({ type: 'page_audit', ref: d.code, detail: d.evidence })),
+        ],
       });
     }
   }

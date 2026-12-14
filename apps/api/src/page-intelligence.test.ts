@@ -99,14 +99,19 @@ describe('Page intelligence', () => {
       return result.json().audit;
     };
     const original = await audit('<html><body>Missing metadata.</body></html>');
+    const overview = await app.inject({ url: '/api/projects/' + id + '/overview', headers: headers() });
+    const generated = overview.json().opportunities.find((row: { targetUrl: string; category: string }) =>
+      row.category === 'technical_seo' && row.targetUrl === url);
+    expect(generated.evidenceRefs).toContainEqual(expect.objectContaining({ type: 'audit_baseline', ref: original.id }));
     const page = (await get('?source=imported&q=repair-check')).json<PageInventory>().rows[0]!;
     const review = await app.inject({ method: 'POST', url: prefix + '/' + page.key + '/review?source=imported', headers: headers() });
-    const change = (status: string) => app.inject({
-      method: 'PATCH', url: '/api/projects/' + id + '/opportunities/' + review.json().id, headers: headers(),
+    const change = (status: string, taskId = review.json().id) => app.inject({
+      method: 'PATCH', url: '/api/projects/' + id + '/opportunities/' + taskId, headers: headers(),
       payload: { status, outcomeNote: 'Metadata updated.' },
     });
     expect((await change('verified')).statusCode).toBe(409);
     expect((await change('implemented')).statusCode).toBe(200);
+    expect((await change('implemented', generated.id)).statusCode).toBe(200);
     expect((await get('/' + page.key + '?source=imported')).json().page.task).toBe(review.json().id);
     expect((await change('verified')).statusCode).toBe(409);
     await audit('<html><body><h1>Metadata still missing.</h1></body></html>');
@@ -116,6 +121,8 @@ describe('Page intelligence', () => {
       <link rel="canonical" href="${url}"><script type="application/ld+json">{"@context":"https://schema.org","@type":"Article"}</script>
       </head><body><main><h1>Inspection checklist</h1><p>Check each joint for leaks.</p></main></body></html>`);
     expect(fixed.defects).toEqual([]);
+    const autoResult = await change('verified', generated.id);
+    expect(autoResult.statusCode, autoResult.body).toBe(200);
     const verified = await change('verified');
     expect(verified.statusCode, verified.body).toBe(200);
     const item = verified.json().opportunity;

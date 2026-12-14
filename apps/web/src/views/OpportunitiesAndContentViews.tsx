@@ -102,9 +102,10 @@ export function OpportunitiesSection({
   const requestedOwner = selected ? owners[selected.id] ?? ownerOf(selected) : '';
   const assignee = team.has(requestedOwner) ? requestedOwner : userId;
   const updates = selected?.evidenceRefs?.filter(r => r.type === 'assignment' || r.type === 'outcome_note') || [];
-  const evidence = selected?.evidenceRefs?.filter(r => !['assignment', 'outcome_note', 'page_review'].includes(String(r.type))) || [];
+  const evidence = selected?.evidenceRefs?.filter(r => !['assignment', 'outcome_note', 'page_review', 'verification', 'implementation'].includes(String(r.type))) || [];
   const manual = selected?.category === 'page_review';
   const baseline = selected && manual ? pageCapture(selected)?.page : null;
+  const generatedAudit = selected?.category === 'technical_seo' && evidence.some(ref => ref.type === 'audit_baseline');
   const auditReview = baseline && ((baseline.status ?? 0) >= 400 ||
     (!baseline.losing && (baseline.issues || !baseline.auditId)));
   const verified = selected?.evidenceRefs?.findLast(ref => ref.type === 'verification');
@@ -268,9 +269,10 @@ export function OpportunitiesSection({
           {selected.successCriteria && <Stack gap={1}><Text weight="semibold">Verification</Text>
             <Text size="sm" wordBreak="break-word">{selected.successCriteria}</Text></Stack>}
           <Divider />
-          {!!auditReview && selected.status !== 'verified' && selected.status !== 'dismissed' && <Stack gap={2}>
+          {(!!auditReview || generatedAudit) && selected.status !== 'verified' && selected.status !== 'dismissed' && <Stack gap={2}>
             <Text size="sm" color="secondary">
-              Mark the repair implemented, then repeat the same audit. Verification requires HTTP 2xx and no findings on the original destination.
+              Mark the repair implemented, then repeat the same audit. Verification requires HTTP 2xx on the original destination
+              {generatedAudit ? ' and the readiness target above.' : ' with no remaining findings.'}
             </Text>
             {selected.status === 'implemented' && <>
               {implemented && <Text size="sm" wordBreak="break-word">Implemented · {person(String(implemented.ref))} · {String(implemented.detail)}</Text>}
