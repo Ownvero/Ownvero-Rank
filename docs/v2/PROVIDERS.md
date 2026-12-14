@@ -1,5 +1,7 @@
 # Visibility provider evidence
 
+For current qualification and invoice handling, see [Provider controls](PROVIDER-COMPLETION.md). The following review covers the earlier baseline.
+
 Reviewed 12 December 2026. The [adapter tests](../../packages/ai-visibility/src/provider-adapters.test.ts) exercise synthetic HTTP responses. No paid probes were sent. Account access, tool support, response formats and invoices remain unverified on live accounts. A provider API response describes that API at capture time. It cannot establish what a signed-in consumer saw.
 
 ## What an observation records
