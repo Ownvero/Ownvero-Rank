@@ -18,4 +18,12 @@ describe('provider tariffs', () => {
     }
     expect(estimateOperationCostCents({ ...input, pricingKey: 'openai:gpt-4.1-mini' })).toBeGreaterThan(0);
   });
+  it('rejects legacy billing keys and quotes current unit rates only for known usage', () => {
+    const price = (pricingKey: string) => estimateOperationCostCents({ pricingKey, tokensIn: 1000, tokensOut: 1000, searchCalls: 2 });
+    for (const key of ['anthropic:claude-3-5-haiku', 'google:gemini-2.5-flash', 'perplexity:sonar', 'xai:grok-3-mini']) {
+      expect(() => price(key)).toThrow(/tariff/i);
+    }
+    expect(price('google:gemini-3.5-flash-lite')).toBeCloseTo(3.08, 6);
+    expect(price('perplexity:agent-sonar')).toBeCloseTo(0.775, 6);
+  });
 });

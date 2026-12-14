@@ -13,6 +13,12 @@ export interface ModelPricing {
   webSearchCallCents: number;
 }
 
+// Historical observations sometimes stored a tariff instead of a model ID.
+// Keep these labels excluded from learning after removing retired prices.
+export const RETIRED_TARIFFS = [
+  'anthropic:claude-3-5-haiku', 'google:gemini-2.5-flash', 'perplexity:sonar', 'xai:grok-3-mini',
+] as const;
+
 export const MODEL_PRICING_REGISTRY: Readonly<Record<string, ModelPricing>> = {
   'openai:gpt-6-luna': {
     provider: 'openai',
@@ -35,12 +41,13 @@ export const MODEL_PRICING_REGISTRY: Readonly<Record<string, ModelPricing>> = {
     outputPer1MTokensCents: 40,
     webSearchCallCents: 2.5,
   },
-  'google:gemini-2.5-flash': {
+  // For known billed units only. A price list does not qualify live routing.
+  'google:gemini-3.5-flash-lite': {
     provider: 'google',
-    model: 'gemini-2.5-flash',
-    inputPer1MTokensCents: 15,
-    outputPer1MTokensCents: 60,
-    webSearchCallCents: 3.5,
+    model: 'gemini-3.5-flash-lite',
+    inputPer1MTokensCents: 30,
+    outputPer1MTokensCents: 250,
+    webSearchCallCents: 1.4,
   },
   'anthropic:claude-haiku-4-5-20251001': {
     provider: 'anthropic',
@@ -49,26 +56,12 @@ export const MODEL_PRICING_REGISTRY: Readonly<Record<string, ModelPricing>> = {
     outputPer1MTokensCents: 500,
     webSearchCallCents: 1,
   },
-  'anthropic:claude-3-5-haiku': {
-    provider: 'anthropic',
-    model: 'claude-3-5-haiku',
-    inputPer1MTokensCents: 80,
-    outputPer1MTokensCents: 400,
-    webSearchCallCents: 1.0,
-  },
-  'perplexity:sonar': {
+  'perplexity:agent-sonar': {
     provider: 'perplexity',
-    model: 'sonar',
-    inputPer1MTokensCents: 100,
-    outputPer1MTokensCents: 100,
-    webSearchCallCents: 0.5,
-  },
-  'xai:grok-3-mini': {
-    provider: 'xai',
-    model: 'grok-3-mini',
-    inputPer1MTokensCents: 30,
-    outputPer1MTokensCents: 50,
-    webSearchCallCents: 1.0,
+    model: 'perplexity/sonar',
+    inputPer1MTokensCents: 25,
+    outputPer1MTokensCents: 250,
+    webSearchCallCents: 0.25,
   },
   'dataforseo:ai_mode_live': {
     provider: 'dataforseo',

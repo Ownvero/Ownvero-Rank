@@ -59,7 +59,7 @@ export const ENGINE_CAPABILITIES: Readonly<Record<EngineId, EngineCapability>> =
     engine: 'gemini',
     importOnlyReason: 'Google does not expose all billable searches or a per-request search cap.',
     displayName: 'Gemini (Google Search Grounding)',
-    pricingKey: 'google:gemini-2.5-flash',
+    pricingKey: 'google:gemini-3.5-flash-lite',
     collectionMethod: 'api_grounded',
     requiredSecretKey: 'google',
     supportsGroundedCitations: true,
@@ -76,7 +76,7 @@ export const ENGINE_CAPABILITIES: Readonly<Record<EngineId, EngineCapability>> =
     engine: 'perplexity',
     importOnlyReason: 'The Agent API limits research rounds but can bill multiple searches in each round.',
     displayName: 'Perplexity',
-    pricingKey: 'perplexity:sonar',
+    pricingKey: 'perplexity:agent-sonar',
     collectionMethod: 'api_grounded',
     requiredSecretKey: 'perplexity',
     supportsGroundedCitations: true,
@@ -260,7 +260,6 @@ export async function executeVisibilityProbe(
     const origin = req.replayResponse.dataOrigin;
     dataOrigin = origin === 'simulated' || origin === 'demo_seed' ? origin : 'imported';
     collectionMethod = dataOrigin === 'simulated' ? 'simulation' : 'manual_import';
-
   } else {
     const availability = probeAvailability(req.engine, req.apiKeys);
     if (!availability.available && !req.allowSimulation) {

@@ -1,4 +1,4 @@
-import { MODEL_PRICING_REGISTRY } from '@signal/contracts';
+import { MODEL_PRICING_REGISTRY, RETIRED_TARIFFS } from '@signal/contracts';
 
 /**
  * Difference in differences on citation rates. The unit of inference is a
@@ -11,7 +11,7 @@ const WEEKS = 4;
 // A conservative floor, not a power guarantee. At 16 queries per arm,
 // the 95% half-width is still about 96 percentage points.
 const MIN_QUERIES = 16;
-const legacyTariffs = new Set(Object.keys(MODEL_PRICING_REGISTRY));
+const legacyTariffs = new Set([...Object.keys(MODEL_PRICING_REGISTRY), ...RETIRED_TARIFFS]);
 const ALPHA = 0.05;
 export const MEASUREMENT_WINDOW_MS = WEEK * WEEKS;
 
