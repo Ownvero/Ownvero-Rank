@@ -3,7 +3,7 @@ import { and, asc, eq, gt, isNull, or, sql } from 'drizzle-orm';
 import { isRole, minRole, type Role, type TenantContext } from '@signal/contracts';
 import type { SignalDb } from './client.js';
 import { hashPassword, verifyPassword } from './crypto.js';
-import { apiTokens, memberships, sessions, tenants, users } from './schema.js';
+import { apiTokens, memberships, projectMemberships, projects, sessions, tenants, users } from './schema.js';
 
 /**
  * Identity, sessions, memberships and API tokens.
@@ -111,11 +111,21 @@ export async function createTenant(db: SignalDb, input: { name: string }): Promi
   return { id, name };
 }
 
-export async function upsertMembership(db: SignalDb, tenantId: string, userId: string, role: Role): Promise<void> {
+export async function upsertMembership(
+  db: SignalDb,
+  tenantId: string,
+  userId: string,
+  role: Role,
+  options?: { projectScoped?: boolean },
+): Promise<void> {
+  const projectScoped = role === 'client' ? true : Boolean(options?.projectScoped);
   await db
     .insert(memberships)
-    .values({ id: newId('mem'), tenantId, userId, role })
-    .onConflictDoUpdate({ target: [memberships.tenantId, memberships.userId], set: { role } });
+    .values({ id: newId('mem'), tenantId, userId, role, projectScoped })
+    .onConflictDoUpdate({
+      target: [memberships.tenantId, memberships.userId],
+      set: options?.projectScoped !== undefined || role === 'client' ? { role, projectScoped } : { role },
+    });
 }
 
 /**
@@ -184,14 +194,43 @@ export async function resolveSessionUser(db: SignalDb, token: string): Promise<A
   return { id: row.id, email: row.email, name: row.name };
 }
 
-export async function listMemberships(db: SignalDb, userId: string): Promise<MembershipSummary[]> {
+export async function listMemberships(db: SignalDb, userId: string): Promise<Array<MembershipSummary & { projectScoped: boolean }>> {
   const rows = await db
-    .select({ tenantId: memberships.tenantId, tenantName: tenants.name, role: memberships.role })
+    .select({
+      tenantId: memberships.tenantId,
+      tenantName: tenants.name,
+      role: memberships.role,
+      projectScoped: memberships.projectScoped,
+    })
     .from(memberships)
     .innerJoin(tenants, eq(tenants.id, memberships.tenantId))
     .where(eq(memberships.userId, userId))
     .orderBy(asc(memberships.createdAt));
   return rows.filter((r) => isRole(r.role)).map((r) => ({ ...r, role: r.role as Role }));
+}
+
+async function resolveProjectScope(
+  db: SignalDb,
+  tenantId: string,
+  userId: string,
+  role: Role,
+  projectScoped: boolean,
+): Promise<{ allowedProjectIds: string[] | null; projectRoles?: Record<string, Role> }> {
+  if (!projectScoped && role !== 'client') {
+    return { allowedProjectIds: null };
+  }
+  const grants = await db
+    .select({ projectId: projectMemberships.projectId, role: projectMemberships.role })
+    .from(projectMemberships)
+    .where(and(eq(projectMemberships.tenantId, tenantId), eq(projectMemberships.userId, userId)));
+  const projectRoles: Record<string, Role> = {};
+  const allowedProjectIds: string[] = [];
+  for (const g of grants) {
+    if (!isRole(g.role)) continue;
+    allowedProjectIds.push(g.projectId);
+    projectRoles[g.projectId] = minRole(g.role, role);
+  }
+  return { allowedProjectIds, projectRoles };
 }
 
 /**
@@ -207,11 +246,14 @@ export async function resolveTenantContext(
   const chosen = requestedTenantId ? all.find((m) => m.tenantId === requestedTenantId) : all[0];
   if (!chosen) return null;
   const [tenant] = await db.select({ licenseTier: tenants.licenseTier }).from(tenants).where(eq(tenants.id, chosen.tenantId));
+  const scope = await resolveProjectScope(db, chosen.tenantId, userId, chosen.role, chosen.projectScoped);
   return {
     tenantId: chosen.tenantId,
     userId,
     role: chosen.role,
     licenseTier: (tenant?.licenseTier ?? 'perpetual_core') as TenantContext['licenseTier'],
+    allowedProjectIds: scope.allowedProjectIds,
+    ...(scope.projectRoles ? { projectRoles: scope.projectRoles } : {}),
   };
 }
 
@@ -244,6 +286,7 @@ export async function resolveApiToken(db: SignalDb, token: string): Promise<Tena
       userId: apiTokens.userId,
       tokenRole: apiTokens.role,
       memberRole: memberships.role,
+      projectScoped: memberships.projectScoped,
       disabledAt: users.disabledAt,
       licenseTier: tenants.licenseTier,
     })
@@ -260,11 +303,15 @@ export async function resolveApiToken(db: SignalDb, token: string): Promise<Tena
     );
   if (!row || row.disabledAt || !isRole(row.tokenRole) || !isRole(row.memberRole)) return null;
   await db.update(apiTokens).set({ lastUsedAt: new Date() }).where(eq(apiTokens.id, row.id));
+  const effectiveRole = minRole(row.tokenRole, row.memberRole);
+  const scope = await resolveProjectScope(db, row.tenantId, row.userId, effectiveRole, row.projectScoped);
   return {
     tenantId: row.tenantId,
     userId: row.userId,
-    role: minRole(row.tokenRole, row.memberRole),
+    role: effectiveRole,
     licenseTier: row.licenseTier as TenantContext['licenseTier'],
+    allowedProjectIds: scope.allowedProjectIds,
+    ...(scope.projectRoles ? { projectRoles: scope.projectRoles } : {}),
   };
 }
 
@@ -297,11 +344,73 @@ export async function revokeApiToken(db: SignalDb, ctx: TenantContext, tokenId: 
 
 export async function listTenantMembers(db: SignalDb, tenantId: string) {
   return db
-    .select({ userId: users.id, email: users.email, name: users.name, role: memberships.role, createdAt: memberships.createdAt })
+    .select({
+      userId: users.id,
+      email: users.email,
+      name: users.name,
+      role: memberships.role,
+      projectScoped: memberships.projectScoped,
+      createdAt: memberships.createdAt,
+    })
     .from(memberships)
     .innerJoin(users, eq(users.id, memberships.userId))
     .where(eq(memberships.tenantId, tenantId))
     .orderBy(asc(memberships.createdAt));
+}
+
+export async function listProjectMemberships(db: SignalDb, tenantId: string, filterUserId?: string) {
+  const cond = filterUserId
+    ? and(eq(projectMemberships.tenantId, tenantId), eq(projectMemberships.userId, filterUserId))
+    : eq(projectMemberships.tenantId, tenantId);
+  return db
+    .select({
+      id: projectMemberships.id,
+      projectId: projectMemberships.projectId,
+      projectName: projects.name,
+      userId: projectMemberships.userId,
+      userEmail: users.email,
+      userName: users.name,
+      role: projectMemberships.role,
+      grantedBy: projectMemberships.grantedBy,
+      createdAt: projectMemberships.createdAt,
+    })
+    .from(projectMemberships)
+    .innerJoin(projects, and(eq(projects.id, projectMemberships.projectId), eq(projects.tenantId, tenantId)))
+    .innerJoin(users, eq(users.id, projectMemberships.userId))
+    .where(cond)
+    .orderBy(asc(projectMemberships.createdAt));
+}
+
+export async function upsertProjectMembership(
+  db: SignalDb,
+  input: { tenantId: string; projectId: string; userId: string; role: Role; grantedBy: string },
+): Promise<void> {
+  const [proj] = await db.select({ id: projects.id }).from(projects).where(and(eq(projects.id, input.projectId), eq(projects.tenantId, input.tenantId)));
+  if (!proj) throw new AuthError('INVALID_INPUT', 'Project not found in this workspace', 404);
+  const [mem] = await db.select({ role: memberships.role }).from(memberships).where(and(eq(memberships.tenantId, input.tenantId), eq(memberships.userId, input.userId)));
+  if (!mem) throw new AuthError('NOT_A_MEMBER', 'User must be a member of this workspace first', 404);
+  await db
+    .insert(projectMemberships)
+    .values({
+      id: newId('pmem'),
+      tenantId: input.tenantId,
+      projectId: input.projectId,
+      userId: input.userId,
+      role: input.role,
+      grantedBy: input.grantedBy,
+    })
+    .onConflictDoUpdate({
+      target: [projectMemberships.tenantId, projectMemberships.projectId, projectMemberships.userId],
+      set: { role: input.role, grantedBy: input.grantedBy },
+    });
+}
+
+export async function removeProjectMembership(db: SignalDb, tenantId: string, projectId: string, userId: string): Promise<void> {
+  await db.delete(projectMemberships).where(and(
+    eq(projectMemberships.tenantId, tenantId),
+    eq(projectMemberships.projectId, projectId),
+    eq(projectMemberships.userId, userId),
+  ));
 }
 
 async function countOwners(db: SignalDb, tenantId: string): Promise<number> {
@@ -330,6 +439,7 @@ export async function assertOwnerRemains(db: SignalDb, tenantId: string, userId:
 
 export async function removeMembership(db: SignalDb, tenantId: string, userId: string): Promise<void> {
   await assertOwnerRemains(db, tenantId, userId, null);
+  await db.delete(projectMemberships).where(and(eq(projectMemberships.tenantId, tenantId), eq(projectMemberships.userId, userId)));
   await db.delete(memberships).where(and(eq(memberships.tenantId, tenantId), eq(memberships.userId, userId)));
   await db.update(apiTokens).set({ revokedAt: new Date() }).where(and(eq(apiTokens.tenantId, tenantId), eq(apiTokens.userId, userId)));
 }

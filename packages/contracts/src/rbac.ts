@@ -14,9 +14,10 @@ export type Permission =
   | 'members:manage' // invite, change roles, remove members
   | 'tenant:admin'; // backup/restore, licensing, destructive tenant operations
 
-export const ROLE_RANK: Record<Role, number> = { viewer: 0, analyst: 1, editor: 2, admin: 3, owner: 4 };
+export const ROLE_RANK: Record<Role, number> = { client: -1, viewer: 0, analyst: 1, editor: 2, admin: 3, owner: 4 };
 
 const ROLE_PERMISSIONS: Record<Role, ReadonlySet<Permission>> = {
+  client: new Set(['workspace:read']),
   viewer: new Set(['workspace:read']),
   analyst: new Set(['workspace:read', 'research:run']),
   editor: new Set(['workspace:read', 'research:run', 'content:write']),
@@ -30,7 +31,7 @@ const ROLE_PERMISSIONS: Record<Role, ReadonlySet<Permission>> = {
   ]),
 };
 
-export const ROLES: readonly Role[] = ['owner', 'admin', 'editor', 'analyst', 'viewer'];
+export const ROLES: readonly Role[] = ['owner', 'admin', 'editor', 'analyst', 'viewer', 'client'];
 
 export function isRole(value: unknown): value is Role {
   return typeof value === 'string' && (ROLES as readonly string[]).includes(value);

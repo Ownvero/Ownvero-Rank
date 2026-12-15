@@ -374,6 +374,10 @@ export async function runClaimedJob(db: SignalDb, queue: DurableJobQueue, master
   if (workerId !== job.leaseOwner) return null;
   const handler = JOB_HANDLERS[job.type];
   if (!handler) return queue.fail(job.id, `No handler for job type ${job.type}`, { workerId, retryable: false });
+  const [tenantStatus] = await db.select({ suspendedAt: tenants.emergencySuspendedAt }).from(tenants).where(eq(tenants.id, job.tenantId));
+  if (tenantStatus?.suspendedAt) {
+    return queue.fail(job.id, 'TENANT_SUSPENDED: Workspace operations are under emergency suspension.', { workerId, retryable: false });
+  }
   try {
     const { result, actualCostCents, persist } = await handler({ db, masterKey, job, deadlineMs });
     if (persist) {

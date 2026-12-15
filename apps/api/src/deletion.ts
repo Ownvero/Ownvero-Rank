@@ -47,6 +47,48 @@ export function registerDeletion(app: FastifyInstance, db: SignalDb) {
     return reply.header('cache-control', 'private, no-store').code(201).send({ approvalToken, expiresAt, resourceType, resourceId });
   });
 
+  app.post('/api/admin/deletion-approvals/cosign', { config: { rateLimit: { max: 5, timeWindow: '1 minute' } } }, async (req) => {
+    const { approvalToken, password } = (req.body ?? {}) as { approvalToken?: string; password?: string };
+    if (req.authKind !== 'session' || !req.authUser) throw httpError(403, 'Sign in to cosign a deletion approval.');
+    if (typeof approvalToken !== 'string' || approvalToken.length !== 43) throw httpError(400, 'Valid approvalToken is required.');
+    if (typeof password !== 'string' || !password || password.length > 1024) throw httpError(400, 'Re-enter your password.');
+    await verifyLogin(db, req.authUser.email, password);
+    const { tenantId, userId } = req.tenantCtx;
+    const updated = await db.transaction(async (tx) => {
+      const lookup = await tx.execute(sql`
+        SELECT d.token_hash, d.project_id, m.user_id AS requester_id
+        FROM deletion_approvals d
+        JOIN memberships m ON m.id = d.membership_id
+        WHERE d.token_hash = ${hashToken(approvalToken)}
+          AND d.tenant_id = ${tenantId}
+          AND d.expires_at > clock_timestamp()
+        FOR UPDATE
+      `);
+      const row = lookup.rows[0] as { project_id: string | null; requester_id: string } | undefined;
+      if (!row) throw httpError(404, 'Deletion approval not found or expired.');
+      checkPermission(req, row.project_id ? 'project' : 'tenant');
+      if (row.requester_id === userId) {
+        throw httpError(409, 'SEPARATION_OF_DUTIES: A second distinct authorised operator must cosign this deletion.');
+      }
+      await tx.execute(sql`
+        UPDATE deletion_approvals
+        SET second_approver_id = ${userId}, second_approved_at = clock_timestamp()
+        WHERE token_hash = ${hashToken(approvalToken)}
+      `);
+      await tx.insert(auditLogs).values({
+        id: 'aud_' + crypto.randomUUID(),
+        tenantId,
+        actorId: userId,
+        action: 'deletion.cosigned',
+        resourceType: row.project_id ? 'project' : 'tenant',
+        resourceId: row.project_id ?? tenantId,
+        metadata: { requesterId: row.requester_id },
+      });
+      return { cosigned: true, resourceType: row.project_id ? 'project' : 'tenant', resourceId: row.project_id ?? tenantId };
+    });
+    return updated;
+  });
+
   async function erase(req: FastifyRequest, type: ResourceType, projectId: string | null) {
     checkPermission(req, type);
     const { approvalToken, confirmTenantId } = (req.body ?? {}) as { approvalToken?: string; confirmTenantId?: string };
@@ -55,6 +97,23 @@ export function registerDeletion(app: FastifyInstance, db: SignalDb) {
     const denied = () => httpError(403, 'Obtain a fresh deletion approval for this resource.');
     if (typeof approvalToken !== 'string' || approvalToken.length !== 43) throw denied();
     return db.transaction(async tx => {
+      const [tenantPolicy] = await tx.select({ requireDualApproval: tenants.requireDualApproval })
+        .from(tenants).where(eq(tenants.id, tenantId));
+      if (tenantPolicy?.requireDualApproval) {
+        const cosignCheck = await tx.execute(sql`
+          SELECT second_approver_id
+          FROM deletion_approvals
+          WHERE token_hash = ${hashToken(approvalToken)}
+            AND tenant_id = ${tenantId}
+            AND expires_at > clock_timestamp()
+          FOR UPDATE
+        `);
+        const second = cosignCheck.rows[0]?.second_approver_id as string | null | undefined;
+        if (cosignCheck.rows.length > 0 && (!second || second === userId)) {
+          throw httpError(409, 'DUAL_APPROVAL_REQUIRED: A second authorised operator must cosign this deletion approval before execution.');
+        }
+      }
+
       // Consume once in the erasure transaction. A concurrent attempt sees no row.
       const claim = await tx.execute(sql`
         DELETE FROM deletion_approvals d USING memberships m, sessions s

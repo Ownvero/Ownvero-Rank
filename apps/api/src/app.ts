@@ -54,10 +54,11 @@ import {
 import { registerClientPortal } from './client-portal.js';
 import { registerBackups } from './backup-routes.js';
 import { registerDeletion } from './deletion.js';
+import { assertTenantNotSuspended, registerGovernanceRoutes } from './governance.js';
 import { readPortfolio } from './portfolio.js';
 import type { EvidenceSource, WindowKey } from '@signal/contracts';
 import { MEASUREMENT_WINDOW_MS, measureExperimentOutcome } from './outcomes.js';
-import { httpError, registerAuth, requirePermission } from './auth.js';
+import { httpError, isProjectAllowed, registerAuth, requirePermission } from './auth.js';
 import { registerSearchPerformance } from './search-performance.js';
 import { registerWebsiteInvestigation } from './website-investigation.js';
 import { registerPageIntelligence } from './page-intelligence.js';
@@ -237,7 +238,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
       .from(projects)
       .where(eq(projects.tenantId, req.tenantCtx.tenantId))
       .orderBy(desc(projects.createdAt));
-    return { projects: rows };
+    return { projects: rows.filter((r) => isProjectAllowed(req, r.id)) };
   });
 
   app.post('/api/projects', async (req, reply) => {
@@ -470,7 +471,8 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
       (source !== undefined && !['live_observed', 'demo_seed', 'imported'].includes(source))) {
       return reply.code(400).send({ error: 'Unsupported date range or evidence source' });
     }
-    return readPortfolio(db, req.tenantCtx.tenantId, range, source);
+    const portfolio = await readPortfolio(db, req.tenantCtx.tenantId, range, source);
+    return { ...portfolio, projects: portfolio.projects.filter((p) => isProjectAllowed(req, p.projectId)) };
   });
 
   // 2. Command Centre unified overview
@@ -1812,7 +1814,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
   });
 
   registerDeletion(app, db);
-
+  registerGovernanceRoutes(app, db);
   registerBackups(app, db, masterKey);
   registerClientPortal(app, db);
 

@@ -28,7 +28,7 @@ export const EngineIdSchema = z.enum([
 ]);
 export type EngineId = z.infer<typeof EngineIdSchema>;
 
-export const RoleSchema = z.enum(['owner', 'admin', 'editor', 'analyst', 'viewer']);
+export const RoleSchema = z.enum(['owner', 'admin', 'editor', 'analyst', 'viewer', 'client']);
 export type Role = z.infer<typeof RoleSchema>;
 
 export const ProjectSchema = z.object({
@@ -55,6 +55,8 @@ export const TenantContextSchema = z.object({
   userId: z.string().min(1),
   role: RoleSchema,
   licenseTier: z.enum(['perpetual_core', 'perpetual_agency', 'hosted_pro']).default('perpetual_agency'),
+  allowedProjectIds: z.array(z.string()).nullable().optional(),
+  projectRoles: z.record(z.string(), RoleSchema).optional(),
 });
 export type TenantContext = z.infer<typeof TenantContextSchema>;
 

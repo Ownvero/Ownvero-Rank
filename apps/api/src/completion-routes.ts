@@ -78,7 +78,8 @@ import { updateOpportunity } from './opportunity-state.js';
 import { registerResearchGrid } from './research-grid.js';
 import { waitForCrawlSlot } from './crawl-slot.js';
 import { legacyCrawlDiff } from './website-investigation.js';
-import { httpError, requirePermission } from './auth.js';
+import { assertProjectAccess, httpError, isProjectAllowed, requirePermission } from './auth.js';
+import { assertTenantNotSuspended } from './governance.js';
 import { persistAudit, resolveProviderKeys } from './job-runtime.js';
 import { BillingReviewRequired, runMeteredOperation } from './metered-execution.js';
 import { testProviderConnection } from './integration-tester.js';
@@ -1178,6 +1179,7 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
   async function executePublication(req: FastifyRequest, rollback: boolean) {
     requirePermission(req, 'content:approve');
     const { tenantId, userId } = req.tenantCtx;
+    await assertTenantNotSuspended(db, tenantId);
     const { approvalId } = req.params as { approvalId: string };
     const body = (req.body ?? {}) as { connectorId?: string; sourceEvidenceText?: string };
     const pending = rollback ? 'rolling_back' : 'publishing';
@@ -1190,6 +1192,7 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
     const claim = await db.transaction(async tx => {
       const [appr] = await tx.select().from(approvals).where(scope).for('update');
       if (!appr) throw httpError(404, 'Approval not found');
+      assertProjectAccess(req, appr.projectId);
       if (appr.entityType !== 'content_publish' || appr.status !== (rollback ? 'executed' : 'approved')
         || !appr.connectorId || !appr.contentVersion || !appr.decidedBy) {
         throw httpError(409, 'This action requires a version and connector bound to the correct approval state.');
@@ -1464,6 +1467,9 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
       .where(and(eq(generatedReports.id, reportId), eq(generatedReports.tenantId, req.tenantCtx.tenantId)));
     if (!rep || (rep.reportType === 'revenue' && !hasPermission(req.tenantCtx.role, 'members:manage'))) {
       return reply.code(404).send({ error: 'Report not found' });
+    }
+    if (rep.projectId && !isProjectAllowed(req, rep.projectId)) {
+      return reply.code(403).send({ error: 'FORBIDDEN: Your account is not authorised for this project.' });
     }
 
     reply.header('Cache-Control', 'private, no-store');

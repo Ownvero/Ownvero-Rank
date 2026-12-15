@@ -119,6 +119,38 @@ function tenantSelector(req: FastifyRequest): string | undefined {
   return typeof raw === 'string' && raw ? raw : undefined;
 }
 
+export function assertProjectAccess(req: FastifyRequest, projectId: string | null | undefined): void {
+  const allowed = req.tenantCtx?.allowedProjectIds;
+  if (allowed === null || allowed === undefined) return;
+  if (!projectId || !allowed.includes(projectId)) {
+    throw httpError(403, 'FORBIDDEN: Your account is not authorised for this project.');
+  }
+}
+
+export function isProjectAllowed(req: FastifyRequest, projectId: string | null | undefined): boolean {
+  const allowed = req.tenantCtx?.allowedProjectIds;
+  if (allowed === null || allowed === undefined) return true;
+  return Boolean(projectId && allowed.includes(projectId));
+}
+
+function applyProjectScope(req: FastifyRequest): string | null {
+  const ctx = req.tenantCtx;
+  if (!ctx || ctx.allowedProjectIds === null || ctx.allowedProjectIds === undefined) return null;
+  const params = (req.params ?? {}) as Record<string, string | undefined>;
+  const query = (req.query ?? {}) as Record<string, string | undefined>;
+  const targetProjectId = params.projectId ?? query.projectId;
+  if (targetProjectId) {
+    if (!ctx.allowedProjectIds.includes(targetProjectId)) {
+      return 'FORBIDDEN: Your account is not authorised for this project.';
+    }
+    const scopedRole = ctx.projectRoles?.[targetProjectId];
+    if (scopedRole) {
+      req.tenantCtx = { ...ctx, role: scopedRole };
+    }
+  }
+  return null;
+}
+
 export async function registerAuth(app: FastifyInstance, options: AuthOptions): Promise<void> {
   const { db, secureCookies } = options;
 
@@ -144,6 +176,8 @@ export async function registerAuth(app: FastifyInstance, options: AuthOptions): 
       if (selector && selector !== ctx.tenantId) return reply.code(403).send({ error: 'Token is bound to a different workspace' });
       req.tenantCtx = ctx;
       req.authKind = 'api_token';
+      const denied = applyProjectScope(req);
+      if (denied) return reply.code(403).send({ error: denied });
       return;
     }
 
@@ -164,6 +198,8 @@ export async function registerAuth(app: FastifyInstance, options: AuthOptions): 
       return reply.code(403).send({ error: 'You are not a member of this workspace' });
     }
     req.tenantCtx = ctx;
+    const denied = applyProjectScope(req);
+    if (denied) return reply.code(403).send({ error: denied });
   });
 
   const setupBlocked = Boolean(options.requireBootstrapToken && !options.bootstrapToken);
@@ -266,13 +302,23 @@ export async function registerAuth(app: FastifyInstance, options: AuthOptions): 
   app.get('/api/members', async (req) => {
     requirePermission(req, 'workspace:read');
     const members = await listTenantMembers(db, req.tenantCtx.tenantId);
+    if (req.tenantCtx.role === 'client') {
+      return { members: members.filter((m) => m.userId === req.tenantCtx.userId) };
+    }
     return { members: hasPermission(req.tenantCtx.role, 'members:manage') ? members : members.map(m => ({ ...m, email: '' })) };
   });
 
   app.post('/api/members', async (req, reply) => {
     requirePermission(req, 'members:manage');
-    const body = (req.body ?? {}) as { email?: string; name?: string; role?: string; temporaryPassword?: string };
-    if (!isRole(body.role)) throw httpError(400, 'role must be one of owner, admin, editor, analyst, viewer');
+    const body = (req.body ?? {}) as {
+      email?: string;
+      name?: string;
+      role?: string;
+      temporaryPassword?: string;
+      projectScoped?: boolean;
+      projectIds?: string[];
+    };
+    if (!isRole(body.role)) throw httpError(400, 'role must be one of owner, admin, editor, analyst, viewer, client');
     if (!canGrantRole(req.tenantCtx.role, body.role)) throw httpError(403, `Your role cannot grant ${body.role}`);
     const [tenant] = await db.select().from(tenants).where(eq(tenants.id, req.tenantCtx.tenantId));
     if (tenant) {
@@ -291,14 +337,27 @@ export async function registerAuth(app: FastifyInstance, options: AuthOptions): 
       user = await createUser(db, { email: String(body.email), name: String(body.name ?? body.email), password: body.temporaryPassword });
     }
     if (await getMembershipRole(db, req.tenantCtx.tenantId, user.id)) throw httpError(409, 'Already a member of this workspace');
-    await upsertMembership(db, req.tenantCtx.tenantId, user.id, body.role);
-    return reply.code(201).send({ member: { userId: user.id, email: user.email, role: body.role } });
+    const projectScoped = body.role === 'client' ? true : Boolean(body.projectScoped || (body.projectIds && body.projectIds.length > 0));
+    await upsertMembership(db, req.tenantCtx.tenantId, user.id, body.role, { projectScoped });
+    if (Array.isArray(body.projectIds) && body.projectIds.length > 0) {
+      const { upsertProjectMembership } = await import('@signal/db');
+      for (const pid of body.projectIds) {
+        await upsertProjectMembership(db, {
+          tenantId: req.tenantCtx.tenantId,
+          projectId: pid,
+          userId: user.id,
+          role: body.role,
+          grantedBy: req.tenantCtx.userId,
+        });
+      }
+    }
+    return reply.code(201).send({ member: { userId: user.id, email: user.email, role: body.role, projectScoped } });
   });
 
   app.patch('/api/members/:userId', async (req) => {
     requirePermission(req, 'members:manage');
     const { userId } = req.params as { userId: string };
-    const body = (req.body ?? {}) as { role?: string };
+    const body = (req.body ?? {}) as { role?: string; projectScoped?: boolean };
     if (!isRole(body.role)) throw httpError(400, 'Invalid role');
     const current = await getMembershipRole(db, req.tenantCtx.tenantId, userId);
     if (!current) throw httpError(404, 'Member not found');
@@ -306,8 +365,9 @@ export async function registerAuth(app: FastifyInstance, options: AuthOptions): 
       throw httpError(403, 'You cannot change a member at or above your own role');
     }
     await assertOwnerRemains(db, req.tenantCtx.tenantId, userId, body.role);
-    await upsertMembership(db, req.tenantCtx.tenantId, userId, body.role);
-    return { member: { userId, role: body.role } };
+    const projectScoped = body.role === 'client' ? true : body.projectScoped;
+    await upsertMembership(db, req.tenantCtx.tenantId, userId, body.role, projectScoped !== undefined ? { projectScoped } : undefined);
+    return { member: { userId, role: body.role, projectScoped: projectScoped ?? false } };
   });
 
   app.delete('/api/members/:userId', async (req) => {

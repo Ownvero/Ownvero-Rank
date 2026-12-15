@@ -279,7 +279,10 @@ export function registerSearchPerformance(app: FastifyInstance, db: SignalDb) {
   }, async (req, reply) => {
     requirePermission(req, 'workspace:read');
     reply.header('Cache-Control', 'private, no-store');
-    return importedPortfolio(db, req.tenantCtx.tenantId, req.query.range ?? '30d');
+    const result = await importedPortfolio(db, req.tenantCtx.tenantId, req.query.range ?? '30d');
+    const allowed = req.tenantCtx.allowedProjectIds;
+    if (allowed === null || allowed === undefined) return result;
+    return { ...result, projects: result.projects.filter((p) => allowed.includes(p.projectId)) };
   });
 
   app.get<{ Params: Params; Querystring: Filters }>(root + '/summary', {
