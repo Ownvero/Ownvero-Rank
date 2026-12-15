@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Search, ListChecks } from 'lucide-react';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
@@ -20,6 +20,15 @@ import type { PageSegment, PageRecord, PageInventory, PageInvestigation } from '
 import { apiFetch, type OverviewResponse } from '../api.js';
 import { evidenceSource, sources, money, dateLabel } from '../evidence.js';
 import { routeQuery, useMedia, useNavigation } from '../navigation.js';
+
+/** When a precomputed inventory is still being prepared or refreshed, how long to wait before asking again. */
+export function refreshDelay(inventory: PageInventory | undefined): number | null {
+  const state = inventory?.freshness?.state;
+  if (state === 'building') return Math.max(1000, inventory?.freshness?.retryAfterMs ?? 2000);
+  if (state === 'stale') return 4000;
+  return null;
+}
+const isBuilding = (inventory: PageInventory | undefined) => inventory?.freshness?.state === 'building';
 
 const segmentLabels = {all:'All pages',fix:'Audit issues',near:'Positions 4–10',declining:'Rank declines',cited:'Cited in AI',converting:'Conversions',unreviewed:'No audit',coverage:'Conversions without an audit',attention:'Conversions with issues or rank losses'};
 const order = {attention:'Needs attention',clicks:'Imported clicks',revenue:'Conversion value',cited:'AI citations',readiness:'Lowest readiness',url:'URL'};
@@ -122,13 +131,22 @@ export function Pages({data,onRefresh}:{data:OverviewResponse;onRefresh:()=>Prom
   const scope='?'+new URLSearchParams({source,range:route.range});
   const list=api+scope+'&'+new URLSearchParams({q,segment,sort,page});
   const detail=api+'/'+encodeURIComponent(key);
+  const shownList=useRef('');
   useEffect(()=>{
     const abort=new AbortController();
-    setInventory(undefined);setProblem('');
+    // A background refresh of the same list keeps the current table on screen.
+    if(shownList.current!==list){setInventory(undefined);shownList.current=list;}
+    setProblem('');
+    let again:ReturnType<typeof setTimeout>|undefined;
     const timer=setTimeout(()=>void apiFetch<PageInventory>(list,{signal:abort.signal})
-      .then(v=>{if(!abort.signal.aborted)setInventory(v);})
+      .then(v=>{
+        if(abort.signal.aborted)return;
+        setInventory(v);
+        const delay=refreshDelay(v);
+        if(delay!==null)again=setTimeout(()=>setRetry(r=>r+1),delay);
+      })
       .catch(e=>{if(!abort.signal.aborted)setProblem(e.message);}),130);
-    return ()=>{abort.abort();clearTimeout(timer);};
+    return ()=>{abort.abort();clearTimeout(timer);if(again)clearTimeout(again);};
   },[list,retry,data]);
   useEffect(()=>{
     setItem(undefined);setDetailError('');
@@ -181,12 +199,12 @@ export function Pages({data,onRefresh}:{data:OverviewResponse;onRefresh:()=>Prom
     </Stack>
     <Card padding={4}><Grid columns={small?2:4} gap={3}>
       {(['all','declining','cited','converting'] as const).map(k=><Stack key={k} align="start" gap={1}>
-        <Text size="2xl" weight="semibold" hasTabularNumbers>{inventory?number(inventory.counts[k]):'—'}</Text>
+        <Text size="2xl" weight="semibold" hasTabularNumbers>{inventory&&!isBuilding(inventory)?number(inventory.counts[k]):'—'}</Text>
         <Button label={k==='all'?'Matching pages':k==='converting'?'With conversions':segmentLabels[k]} variant={segment===k?'secondary':'ghost'} size="sm"
           onClick={()=>change({segment:k})}/>
       </Stack>)}
     </Grid></Card>
-    {inventory&&<ConversionLinks inventory={inventory} open={k=>change({segment:k,sort:'revenue'})}/>}
+    {inventory&&!isBuilding(inventory)&&<ConversionLinks inventory={inventory} open={k=>change({segment:k,sort:'revenue'})}/>}
     <Grid columns={{minWidth:218,max:3}} gap={3} align="end">
       <TextInput label="Find pages" placeholder="URL or title" value={q} type="search" hasClear startIcon={<Icon icon={Search} size="sm"/>} onChange={v=>change({q:v.slice(0,160)})}/>
       <Selector label="Filter by" value={segment} options={Object.entries(segmentLabels).map(([value,label])=>({value,label}))}
@@ -194,7 +212,12 @@ export function Pages({data,onRefresh}:{data:OverviewResponse;onRefresh:()=>Prom
       <Selector label="Order by" value={sort} options={Object.entries(order).map(([value,label])=>({value,label}))} onChange={v=>{if(v)change({sort:v});}}/>
     </Grid>
     {problem?<Banner status="error" title="Unable to read pages" description={problem} endContent={<Button label="Retry" onClick={()=>setRetry(retry+1)}/>}/>:
-      !inventory?<Skeleton height={180}/>:<>
+      !inventory?<Skeleton height={180}/>:isBuilding(inventory)?<Stack gap={3}>
+        <Banner status="info" title="Preparing the page inventory" description="SIGNAL is combining audits, rankings, citations and sales for every URL. Large sites take a few seconds; this view updates by itself."/>
+        <Skeleton height={180}/>
+      </Stack>:<>
+        {inventory.freshness?.state==='stale'&&<Banner status="info" title="Updating with new evidence"
+          description={'Showing the inventory as it stood at '+new Date(inventory.asOf).toLocaleTimeString()+'. New evidence is being added and this view refreshes by itself.'}/>}
         <Table columns={shown} data={inventory.rows} idKey="key" hasHover
           emptyState={<EmptyState title="No matching pages" description="Change the period or source, or run an audit to start collecting page evidence."
             actions={<Button label="Page audits" onClick={()=>go('website',{tab:'audits'})}/>}/>}/>
@@ -228,14 +251,23 @@ export function PageHighlights({data}:{data:OverviewResponse}) {
   const [failed,setFailed]=useState(false);
   const sort=Object.hasOwn(order,String(route.filters.insight))?String(route.filters.insight):'attention';
   const path='/api/projects/'+encodeURIComponent(data.project.id)+'/pages?'+new URLSearchParams({source,range:route.range,sort});
+  const [poll,setPoll]=useState(0);
+  const shownPath=useRef('');
   useEffect(()=>{
     const abort=new AbortController();
-    setInventory(undefined);setFailed(false);
+    if(shownPath.current!==path){setInventory(undefined);shownPath.current=path;}
+    setFailed(false);
+    let again:ReturnType<typeof setTimeout>|undefined;
     void apiFetch<PageInventory>(path,{signal:abort.signal})
-      .then(r=>{if(!abort.signal.aborted)setInventory(r);})
+      .then(r=>{
+        if(abort.signal.aborted)return;
+        setInventory(r);
+        const delay=refreshDelay(r);
+        if(delay!==null)again=setTimeout(()=>setPoll(n=>n+1),delay);
+      })
       .catch(()=>{if(!abort.signal.aborted)setFailed(true);});
-    return ()=>abort.abort();
-  },[data,path]);
+    return ()=>{abort.abort();if(again)clearTimeout(again);};
+  },[data,path,poll]);
   const columns:TableColumn<PageRecord>[]=[
     {key:'url',header:'Page',width:proportional(3,{minWidth:phone?134:216}),renderCell:p=>
       <Link href={routeQuery({...route,section:'pages',filters:{source,sort,pageKey:p.key}})}
@@ -261,7 +293,7 @@ export function PageHighlights({data}:{data:OverviewResponse}) {
         <Button label="All pages" variant="ghost" size="sm" icon={<Icon icon={ArrowUpRight} size="sm"/>} onClick={()=>go('pages',{source,sort})}/>
       </Stack>
     </Stack>
-    {failed?<Text size="sm">Unable to load page performance. Open All pages to retry.</Text>:!inventory?<Skeleton height={120}/>:
+    {failed?<Text size="sm">Unable to load page performance. Open All pages to retry.</Text>:!inventory||isBuilding(inventory)?<Skeleton height={120}/>:
       inventory.rows.length?<><ConversionLinks inventory={inventory} open={segment=>go('pages',{source,sort:'revenue',segment})}/><Table columns={shown} data={inventory.rows.slice(0,5)} idKey="key" hasHover/>
         <Text color="secondary" size="sm">Showing {Math.min(inventory.total,5)} of {number(inventory.total)} {inventory.total===1?'page':'pages'} · Ranks use current snapshots. Value is recorded by landing URL.
           {inventory.latestImport?' Clicks use imports through '+dateLabel(inventory.latestImport)+'.':''}</Text></>:

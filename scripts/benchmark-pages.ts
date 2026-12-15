@@ -10,6 +10,7 @@ import type { PageInventory, PageInvestigation } from '../packages/contracts/src
 
 const hash = (value: string | Buffer) => createHash('sha256').update(value).digest('hex');
 const codeHash = hash(readFileSync(new URL('../apps/api/src/page-intelligence.ts', import.meta.url)));
+const snapshotOptions = { waitMs: Number(process.env.SIGNAL_PAGE_SNAPSHOT_WAIT_MS ?? 600), maxStaleSeconds: Number(process.env.SIGNAL_PAGE_SNAPSHOT_MAX_STALE_SECONDS ?? 900) };
 const round = (x: number) => Math.round(x * 100) / 100;
 const mib = (x: number) => round(x / 2 ** 20);
 const urlFor = (i: number) => 'https://inventory.example/group-' + (i % 10) + '/page-' + i;
@@ -97,11 +98,37 @@ async function run(db: SignalDb) {
       return result;
     }
     const query = '?source=imported&range=30d';
+    const expectedCounts = { all: 100000, declining: 25000, fix: 20000, near: 25000,
+      cited: 10000, converting: 10000, unreviewed: 0, coverage: 0, attention: 10000 };
+    const listUrl = '/api/projects/bench/pages' + query;
+    const pause = (ms: number) => new Promise(r => setTimeout(r, ms));
+
+    // Cold: no snapshot exists. The request must answer within the wait budget (202 while the
+    // background build runs) and the first fresh answer must match the exact counts.
+    const coldStart = performance.now();
+    const coldResponse = await app.inject({ method: 'GET', url: listUrl, headers });
+    const coldMs = round(performance.now() - coldStart);
+    const coldBody: PageInventory = JSON.parse(coldResponse.body);
+    let freshResponse = coldResponse;
+    let polls = 0;
+    while (freshResponse.statusCode === 202) {
+      await pause(250);
+      polls += 1;
+      freshResponse = await app.inject({ method: 'GET', url: listUrl, headers });
+    }
+    const coldToFreshMs = round(performance.now() - coldStart);
+    assert.equal(freshResponse.statusCode, 200);
+    const firstFresh: PageInventory = JSON.parse(freshResponse.body);
+    assert.equal(firstFresh.freshness?.state, 'fresh');
+    assert.deepEqual(firstFresh.counts, expectedCounts);
+    const cold = { status: coldResponse.statusCode, state: coldBody.freshness?.state ?? 'fresh', responseMs: coldMs, coldToFreshMs, polls };
+    console.error('cold', cold);
+
     const overview = await measure('attention', () => query, body => {
       const result: PageInventory = JSON.parse(body);
       assert.equal(result.total, 100000);
-      assert.deepEqual(result.counts, { all: 100000, declining: 25000, fix: 20000, near: 25000,
-        cited: 10000, converting: 10000, unreviewed: 0, coverage: 0, attention: 10000 });
+      assert.equal(result.freshness?.state, 'fresh');
+      assert.deepEqual(result.counts, expectedCounts);
       assert.equal(result.rows.length, 25);
       assert(result.rows.every(r => r.issues === 1 && r.losing === 1 && r.key === hash(r.url)));
     });
@@ -121,7 +148,46 @@ async function run(db: SignalDb) {
       assert.equal(r.page.revenue, 1234);
       for (const items of [r.terms, r.answers, r.issues, r.sources, r.events, r.searches]) assert.equal(items.length, 1);
     });
-    return { server, data, overview, filtered, detail };
+
+    // New evidence while users keep reading: one audit for a new URL bumps the tenant epoch.
+    // Every response must be either the previous committed snapshot (stale, exact old counts)
+    // or the rebuilt one (fresh, exact new counts); never a mixture, never a blocked request.
+    await db.execute(sql`INSERT INTO page_audits (id,tenant_id,project_id,url,final_url,status_code,content_hash,
+      response_time_ms,title,readiness_score,defects,data_origin,fetched_at)
+      VALUES ('a_new',${tenant},'bench','https://inventory.example/group-0/new-page','https://inventory.example/group-0/new-page',
+      200,'new',100,'New page',70,'[]'::jsonb,'imported',now())`);
+    const newCounts = { ...expectedCounts, all: 100001, unreviewed: 0 };
+    const rebuildStart = performance.now();
+    const during: Array<{ ms: number; state: string; status: number }> = [];
+    let rebuiltMs: number | null = null;
+    while (rebuiltMs === null && performance.now() - rebuildStart < 120_000) {
+      const batch = await Promise.all(Array.from({ length: 4 }, async () => {
+        const t = performance.now();
+        const r = await app.inject({ method: 'GET', url: listUrl, headers });
+        const ms = performance.now() - t;
+        assert.equal(r.statusCode, 200);
+        const body: PageInventory = JSON.parse(r.body);
+        const state = body.freshness?.state ?? 'fresh';
+        if (state === 'stale') assert.deepEqual(body.counts, expectedCounts);
+        else {
+          assert.equal(state, 'fresh');
+          assert.deepEqual(body.counts, newCounts);
+        }
+        return { ms: round(ms), state, status: r.statusCode };
+      }));
+      during.push(...batch);
+      if (batch.some(b => b.state === 'fresh')) rebuiltMs = round(performance.now() - rebuildStart);
+      else await pause(200);
+    }
+    assert(rebuiltMs !== null, 'snapshot did not become fresh within 120 s');
+    const duringSorted = during.map(d => d.ms).sort((a, b) => a - b);
+    const pick = (p: number) => duringSorted[Math.ceil(p * duringSorted.length) - 1]!;
+    const rebuild = {
+      concurrency: 4, requests: during.length, staleServed: during.filter(d => d.state === 'stale').length,
+      p50Ms: pick(.5), p95Ms: pick(.95), maxMs: pick(1), freshAfterMs: rebuiltMs, samplesMs: during.map(d => d.ms),
+    };
+    console.error('during rebuild', { ...rebuild, samplesMs: undefined });
+    return { server, data, cold, overview, filtered, detail, rebuild };
   } finally { await app.close(); }
 }
 
@@ -140,4 +206,4 @@ try {
   result = await run(database.db);
 } finally { await database.close(); }
 const peakRssMiB = round(process.resourceUsage().maxRSS / 1024);
-console.log(JSON.stringify({ recordedAt: new Date().toISOString(), codeHash, host, initialRssMiB, peakRssMiB, ...result }, null, 2));
+console.log(JSON.stringify({ recordedAt: new Date().toISOString(), codeHash, snapshotOptions, host, initialRssMiB, peakRssMiB, ...result }, null, 2));

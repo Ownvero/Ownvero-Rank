@@ -1,0 +1,263 @@
+{
+  "recordedAt": "2026-12-15T02:12:48.195Z",
+  "synthetic": true,
+  "host": {
+    "platform": "linux",
+    "release": "6.18.44-fc-v1782",
+    "arch": "x64",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "logicalCpus": 4,
+    "ramMiB": 16087.11,
+    "node": "v22.23.5"
+  },
+  "initialRssMiB": 162.38,
+  "peakRssMiB": 194.84,
+  "server": {
+    "postgres": "16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+    "shared_buffers": "1GB",
+    "work_mem": "4MB",
+    "fsync": "on",
+    "synchronous_commit": "on",
+    "migrations": [
+      "0001_baseline",
+      "0002_budget_reservations_schedules_indexes",
+      "0003_onboarding_profile_prompts_nullable_metrics",
+      "0004_product_completion",
+      "0005_pdf_reports",
+      "0006_investigation_indexes",
+      "0007_rank_history_lookup",
+      "0008_search_performance",
+      "0009_page_evidence_indexes",
+      "0010_crawl_frontier",
+      "0011_access_controls",
+      "0012_scoped_credentials",
+      "0013_research_snapshots",
+      "0014_workbook_reports",
+      "0015_v21_scale_and_governance",
+      "0016_v21_seo_platform_capabilities",
+      "0017_v21_final_workflows"
+    ]
+  },
+  "load": {
+    "page_audits": {
+      "count": 100000,
+      "ms": 3009.46,
+      "rowsPerSecond": 33229
+    },
+    "keywords": {
+      "count": 100000,
+      "ms": 2527.52,
+      "rowsPerSecond": 39564
+    },
+    "rank_snapshots": {
+      "count": 1000000,
+      "ms": 26408.31,
+      "rowsPerSecond": 37867
+    }
+  },
+  "counts": {
+    "urls": 100000,
+    "terms": 100000,
+    "snapshots": 1000000,
+    "dates": 10
+  },
+  "storage": [
+    {
+      "relname": "keywords",
+      "bytes": "63291392"
+    },
+    {
+      "relname": "page_audits",
+      "bytes": "83632128"
+    },
+    {
+      "relname": "rank_snapshots",
+      "bytes": "540958720"
+    }
+  ],
+  "results": {
+    "grid": {
+      "n": 20,
+      "p50Ms": 13.5,
+      "p95Ms": 15.81,
+      "maxMs": 15.97,
+      "samplesMs": [
+        13.49,
+        15.97,
+        12.11,
+        13.55,
+        14.66,
+        12.88,
+        15.81,
+        14.69,
+        14.58,
+        14.24,
+        14.45,
+        13.5,
+        12.34,
+        13.63,
+        11.6,
+        11.63,
+        14.76,
+        10.14,
+        10.51,
+        11.35
+      ],
+      "responseBytes": 9236
+    },
+    "filteredGrid": {
+      "n": 20,
+      "p50Ms": 76.05,
+      "p95Ms": 89.84,
+      "maxMs": 90.19,
+      "samplesMs": [
+        85.45,
+        71.51,
+        76.04,
+        81.39,
+        76.08,
+        73.16,
+        78.1,
+        78.38,
+        76.05,
+        88.49,
+        71.06,
+        74.24,
+        69.02,
+        90.19,
+        68.2,
+        71.22,
+        89.84,
+        70.14,
+        76.69,
+        78.18
+      ],
+      "responseBytes": 9186
+    },
+    "filteredExport": {
+      "n": 4,
+      "p50Ms": 161.43,
+      "p95Ms": 196.51,
+      "maxMs": 196.51,
+      "samplesMs": [
+        196.51,
+        165.47,
+        161.43,
+        156.93
+      ],
+      "responseBytes": 382335
+    },
+    "workspace": {
+      "n": 20,
+      "p50Ms": 31.89,
+      "p95Ms": 53.03,
+      "maxMs": 59.8,
+      "samplesMs": [
+        59.8,
+        36.72,
+        53.03,
+        50.43,
+        48.27,
+        31.77,
+        46.39,
+        32.7,
+        36.6,
+        26.23,
+        31.89,
+        31.34,
+        28.91,
+        26.7,
+        26.67,
+        26.71,
+        40,
+        26.58,
+        29.55,
+        39.29
+      ],
+      "responseBytes": 277400
+    },
+    "portfolio": {
+      "n": 20,
+      "p50Ms": 128.64,
+      "p95Ms": 140.29,
+      "maxMs": 140.67,
+      "samplesMs": [
+        123.61,
+        140.67,
+        124.04,
+        130.54,
+        126.04,
+        131.75,
+        130.92,
+        122.1,
+        131.48,
+        128.64,
+        125.11,
+        133.02,
+        135.99,
+        124.91,
+        122.14,
+        128.67,
+        140.29,
+        136.31,
+        122.43,
+        123.88
+      ],
+      "responseBytes": 527
+    },
+    "rankHistory": {
+      "n": 20,
+      "p50Ms": 4.89,
+      "p95Ms": 6.87,
+      "maxMs": 7.74,
+      "samplesMs": [
+        4.89,
+        5.02,
+        4.37,
+        4.89,
+        4.68,
+        4.28,
+        4.82,
+        5.1,
+        5.34,
+        4.15,
+        4.75,
+        4.74,
+        6.87,
+        4.65,
+        4.1,
+        7.74,
+        5.37,
+        6.55,
+        5.47,
+        5.33
+      ],
+      "responseBytes": 2294
+    }
+  },
+  "workspaceSample": {
+    "path": "/api/projects/inventory/overview?view=workspace",
+    "keywordCount": 100000,
+    "auditCount": 100000,
+    "keywordRows": 200,
+    "auditRows": 100
+  },
+  "historyIndexBytes": 125566976,
+  "concurrency": {
+    "workers": 8,
+    "count": 160,
+    "enqueueMs": 152.23,
+    "drainMs": 230.53,
+    "totalMs": 382.76,
+    "settledPerSecond": 418.02
+  },
+  "crawl": {
+    "interruptAfter": 10,
+    "checkpointBytes": 33910,
+    "reclaimMs": 3.9,
+    "recoveryMs": 69.76,
+    "policyReads": 2,
+    "distinctPages": 25,
+    "pageFetches": 25
+  }
+}

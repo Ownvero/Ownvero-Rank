@@ -34,6 +34,18 @@ export interface PageInventory {
   counts: Record<PageSegment,number>;
   rows: PageRecord[];
   canEdit: boolean;
+  /**
+   * How current the precomputed inventory is. `fresh`: built from the latest evidence epoch (exact).
+   * `stale`: the last committed inventory, served while a rebuild runs, never older than `maxStaleSeconds`;
+   * `asOf` then names when it was built. `building`: no usable inventory yet; rows are empty and the
+   * client should retry after `retryAfterMs`.
+   */
+  freshness?: {
+    state: 'fresh' | 'stale' | 'building';
+    builtAt: string | null;
+    maxStaleSeconds: number;
+    retryAfterMs?: number;
+  };
 }
 export interface PageInvestigation {
   latestImport: string | null;

@@ -79,55 +79,79 @@ async function selection(db: SignalDb, req: FastifyRequest): Promise<Selection> 
   };
 }
 
-/**
- * Ensures the tenant-scoped page inventory snapshot for `(tenant, project, source, range)`
- * matches the current statement-triggered `page_evidence_epochs` value and has no rows
- * crossing the rolling time window boundary.
- */
-async function ensurePageSnapshot(db: SignalDb, s: Selection): Promise<{
+type SnapshotKey = Pick<Selection, 'tenant' | 'project' | 'source' | 'range'>;
+type SnapshotState = {
+  fresh: boolean;
+  exists: boolean;
+  builtAt: string | null;
+  currentEpoch: string;
   anchor: string | null;
-  counts: PageInventory['counts'];
-}> {
-  const checkFresh = async (runner: Pick<SignalDb, 'execute'>) => {
-    const res = await runner.execute(sql`
-      select
-        coalesce((select epoch from page_evidence_epochs where tenant_id = ${s.tenant}), 0)::text as current_epoch,
-        s.epoch::text as snap_epoch,
-        s.anchor_day::text as anchor,
-        s.next_expiry_at as next_expiry,
-        s.counts as counts
-      from (select 1) _
-      left join page_inventory_snapshots s
-        on s.tenant_id = ${s.tenant}
-        and s.project_id = ${s.project}
-        and s.source = ${s.source}
-        and s.range_key = ${s.range}
-    `);
-    const row = res.rows[0] as {
-      current_epoch: string;
-      snap_epoch: string | null;
-      anchor: string | null;
-      next_expiry: string | Date | null;
-      counts: PageInventory['counts'] | null;
-    };
-    const fresh = row.snap_epoch !== null
-      && row.snap_epoch === row.current_epoch
-      && (row.next_expiry === null || new Date(row.next_expiry).getTime() > Date.parse(s.end));
-    return { fresh, currentEpoch: row.current_epoch, anchor: row.anchor, counts: row.counts };
+  counts: PageInventory['counts'] | null;
+};
+
+const snapshotId = (k: SnapshotKey) => `${k.tenant}:${k.project}:${k.source}:${k.range}`;
+
+function windowAt(range: WindowKey, now: Date) {
+  return {
+    end: now.toISOString(),
+    from: range === 'all' ? '-infinity' : new Date(+now - Number.parseInt(range, 10) * 86400000).toISOString(),
   };
+}
 
-  const initial = await checkFresh(db);
-  if (initial.fresh && initial.counts) {
-    return { anchor: initial.anchor, counts: initial.counts };
-  }
+/**
+ * Reads the stored snapshot for one tenant-scoped key. It is fresh when it was built from the
+ * current statement-triggered `page_evidence_epochs` value and no row crosses the rolling window
+ * boundary at `at`.
+ */
+async function readSnapshotState(runner: Pick<SignalDb, 'execute'>, k: SnapshotKey, at: string): Promise<SnapshotState> {
+  const res = await runner.execute(sql`
+    select
+      coalesce((select epoch from page_evidence_epochs where tenant_id = ${k.tenant}), 0)::text as current_epoch,
+      s.epoch::text as snap_epoch,
+      s.anchor_day::text as anchor,
+      s.next_expiry_at as next_expiry,
+      s.built_at as built_at,
+      s.counts as counts
+    from (select 1) _
+    left join page_inventory_snapshots s
+      on s.tenant_id = ${k.tenant}
+      and s.project_id = ${k.project}
+      and s.source = ${k.source}
+      and s.range_key = ${k.range}
+  `);
+  const row = res.rows[0] as {
+    current_epoch: string;
+    snap_epoch: string | null;
+    anchor: string | null;
+    next_expiry: string | Date | null;
+    built_at: string | Date | null;
+    counts: PageInventory['counts'] | null;
+  };
+  const fresh = row.snap_epoch !== null
+    && row.snap_epoch === row.current_epoch
+    && (row.next_expiry === null || new Date(row.next_expiry).getTime() > Date.parse(at));
+  return {
+    fresh,
+    exists: row.snap_epoch !== null,
+    builtAt: row.built_at ? new Date(row.built_at).toISOString() : null,
+    currentEpoch: row.current_epoch,
+    anchor: row.anchor,
+    counts: row.counts,
+  };
+}
 
-  return await db.transaction(async (tx) => {
-    const lockKey = `${s.tenant}:${s.project}:${s.source}:${s.range}`;
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`);
-    const recheck = await checkFresh(tx);
-    if (recheck.fresh && recheck.counts) {
-      return { anchor: recheck.anchor, counts: recheck.counts };
-    }
+/**
+ * Rebuilds one tenant-scoped page inventory snapshot from the evidence tables as of now. The
+ * rows are replaced in a single transaction, so readers keep seeing the previous committed
+ * snapshot until the new one commits. An advisory lock serialises builders for the same key
+ * across API processes; a builder that finds the snapshot already fresh does nothing.
+ */
+async function buildPageSnapshot(db: SignalDb, key: SnapshotKey): Promise<void> {
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${snapshotId(key)}, 0))`);
+    const s = { ...key, ...windowAt(key.range, new Date()) };
+    const recheck = await readSnapshotState(tx, s, s.end);
+    if (recheck.fresh && recheck.counts) return;
 
     // Elevate transaction-local sort/hash memory so 100k-URL HashAggregates and Hash Joins stay purely in RAM.
     await tx.execute(sql`set local work_mem = '256MB'`);
@@ -331,9 +355,144 @@ async function ensurePageSnapshot(db: SignalDb, s: Selection): Promise<{
         next_expiry_at = excluded.next_expiry_at,
         counts = excluded.counts
     `);
-
-    return { anchor, counts };
   });
+}
+
+export type SnapshotResult =
+  | { state: 'fresh' | 'stale'; builtAt: string | null; anchor: string | null; counts: PageInventory['counts'] }
+  | { state: 'building'; builtAt: null; anchor: null; counts: null };
+
+export type SnapshotSchedulerOptions = {
+  /** How long a request waits for an in-flight rebuild before it serves the last snapshot. */
+  waitMs: number;
+  /** The oldest committed snapshot a request may be served while a rebuild runs. */
+  maxStaleSeconds: number;
+  /** Interval for keeping recently viewed inventories current; 0 disables background refresh. */
+  refreshMs: number;
+  /** How long a viewed inventory stays on the background refresh list. */
+  recentMs: number;
+  /** Most background rebuilds running at once in this process. */
+  maxBackground: number;
+};
+
+function envInt(name: string, fallback: number, min: number, max: number) {
+  const raw = process.env[name];
+  if (raw === undefined || raw === '') return fallback;
+  const v = Number(raw);
+  return Number.isInteger(v) && v >= min && v <= max ? v : fallback;
+}
+
+export function snapshotOptionsFromEnv(): SnapshotSchedulerOptions {
+  return {
+    waitMs: envInt('SIGNAL_PAGE_SNAPSHOT_WAIT_MS', 600, 0, 60_000),
+    maxStaleSeconds: envInt('SIGNAL_PAGE_SNAPSHOT_MAX_STALE_SECONDS', 900, 0, 86_400),
+    refreshMs: envInt('SIGNAL_PAGE_SNAPSHOT_REFRESH_MS', process.env.VITEST ? 0 : 15_000, 0, 3_600_000),
+    recentMs: envInt('SIGNAL_PAGE_SNAPSHOT_RECENT_MS', 3_600_000, 60_000, 86_400_000),
+    maxBackground: envInt('SIGNAL_PAGE_SNAPSHOT_MAX_BACKGROUND', 1, 1, 16),
+  };
+}
+
+/**
+ * Keeps page inventory snapshots current without making a request wait for a full rebuild.
+ * Rebuilds are deduplicated per tenant-scoped key. A request waits at most `waitMs`; after that
+ * it is served the previous committed snapshot (labelled stale, bounded by `maxStaleSeconds`)
+ * or, with no usable snapshot, told the inventory is being prepared.
+ */
+export class PageSnapshotScheduler {
+  private readonly inflight = new Map<string, Promise<void>>();
+  private readonly lastBuildMs = new Map<string, number>();
+  private readonly recent = new Map<string, { key: SnapshotKey; at: number }>();
+  private timer: NodeJS.Timeout | null = null;
+  private sweeping = false;
+
+  constructor(
+    private readonly db: SignalDb,
+    readonly options: SnapshotSchedulerOptions,
+    private readonly log: { error: (obj: unknown, msg?: string) => void } = console,
+  ) {}
+
+  build(key: SnapshotKey): Promise<void> {
+    const id = snapshotId(key);
+    const running = this.inflight.get(id);
+    if (running) return running;
+    const started = Date.now();
+    const job = buildPageSnapshot(this.db, key)
+      .then(() => { this.lastBuildMs.set(id, Date.now() - started); })
+      .finally(() => this.inflight.delete(id));
+    job.catch((err) => this.log.error({ err, snapshot: { project: key.project, source: key.source, range: key.range } }, 'page snapshot rebuild failed'));
+    this.inflight.set(id, job);
+    return job;
+  }
+
+  async ensure(s: Selection): Promise<SnapshotResult> {
+    const key: SnapshotKey = { tenant: s.tenant, project: s.project, source: s.source, range: s.range };
+    this.recent.set(snapshotId(key), { key, at: Date.now() });
+    const first = await readSnapshotState(this.db, key, s.end);
+    if (first.fresh && first.counts) return { state: 'fresh', builtAt: first.builtAt, anchor: first.anchor, counts: first.counts };
+
+    const id = snapshotId(key);
+    const firstAge = first.builtAt ? Date.now() - Date.parse(first.builtAt) : Number.POSITIVE_INFINITY;
+    const servable = first.exists && first.counts !== null && firstAge <= this.options.maxStaleSeconds * 1000;
+    const alreadyRunning = this.inflight.has(id);
+    const job = this.build(key);
+    // Waiting only helps when this request's rebuild can finish inside the budget. With a usable
+    // previous snapshot and a rebuild already running (or known to be slow), answer at once.
+    const wait = servable && (alreadyRunning || (this.lastBuildMs.get(id) ?? 0) > this.options.waitMs) ? 0 : this.options.waitMs;
+    let timer: NodeJS.Timeout | undefined;
+    const finished = wait === 0
+      ? false
+      : await Promise.race([
+        job.then(() => true),
+        new Promise<boolean>((resolve) => { timer = setTimeout(() => resolve(false), wait); }),
+      ]).finally(() => clearTimeout(timer));
+
+    const now = new Date().toISOString();
+    const latest = finished ? await readSnapshotState(this.db, key, now) : first;
+    if (latest.fresh && latest.counts) return { state: 'fresh', builtAt: latest.builtAt, anchor: latest.anchor, counts: latest.counts };
+    const age = latest.builtAt ? Date.now() - Date.parse(latest.builtAt) : Number.POSITIVE_INFINITY;
+    if (latest.exists && latest.counts && age <= this.options.maxStaleSeconds * 1000) {
+      return { state: 'stale', builtAt: latest.builtAt, anchor: latest.anchor, counts: latest.counts };
+    }
+    return { state: 'building', builtAt: null, anchor: null, counts: null };
+  }
+
+  /** Rebuilds stale snapshots of recently viewed inventories, a bounded number at a time. */
+  async sweep(): Promise<number> {
+    if (this.sweeping) return 0;
+    this.sweeping = true;
+    let started = 0;
+    try {
+      const cutoff = Date.now() - this.options.recentMs;
+      for (const [id, entry] of this.recent) {
+        if (entry.at < cutoff) {
+          this.recent.delete(id);
+          continue;
+        }
+        if (this.inflight.size >= this.options.maxBackground) break;
+        if (this.inflight.has(id)) continue;
+        const state = await readSnapshotState(this.db, entry.key, new Date().toISOString());
+        if (!state.fresh) {
+          void this.build(entry.key).catch(() => undefined);
+          started += 1;
+        }
+      }
+    } finally {
+      this.sweeping = false;
+    }
+    return started;
+  }
+
+  start() {
+    if (this.timer || this.options.refreshMs <= 0) return;
+    this.timer = setInterval(() => void this.sweep().catch((err) => this.log.error({ err }, 'page snapshot sweep failed')), this.options.refreshMs);
+    this.timer.unref();
+  }
+
+  async stop() {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+    await Promise.allSettled([...this.inflight.values()]);
+  }
 }
 
 // Single-page exact lookup using URL-key indexes and the brand citation GIN index.
@@ -433,13 +592,32 @@ async function readPage(db: SignalDb, s: Selection, key: string, canEdit: boolea
   };
 }
 
-export function registerPageIntelligence(app: FastifyInstance, db: SignalDb) {
+export function registerPageIntelligence(app: FastifyInstance, db: SignalDb, options: SnapshotSchedulerOptions = snapshotOptionsFromEnv()) {
   const prefix = '/api/projects/:projectId/pages';
+  const scheduler = new PageSnapshotScheduler(db, options, app.log);
+  scheduler.start();
+  app.addHook('onClose', async () => scheduler.stop());
+  const retryAfterMs = 2000;
+
   app.get(prefix, async (req, reply) => {
     requirePermission(req, 'workspace:read');
     const s = await selection(db, req);
     const size = 25;
-    const snap = await ensurePageSnapshot(db, s);
+    const snap = await scheduler.ensure(s);
+    const canEdit = hasPermission(req.tenantCtx.role, 'research:run');
+
+    if (snap.state === 'building') {
+      const zero = { all: 0, declining: 0, fix: 0, near: 0, cited: 0, coverage: 0, attention: 0, converting: 0, unreviewed: 0 };
+      const pending: PageInventory = {
+        rows: [], page: s.page, size, total: 0, counts: zero, source: s.source, range: s.range,
+        asOf: s.end, from: s.range === 'all' ? null : s.from, latestImport: null, canEdit,
+        freshness: { state: 'building', builtAt: null, maxStaleSeconds: options.maxStaleSeconds, retryAfterMs },
+      };
+      return reply.code(202).header('Retry-After', String(Math.ceil(retryAfterMs / 1000))).header('Cache-Control', 'private, no-store').send(pending);
+    }
+    // A stale snapshot describes the evidence window that ended when it was built.
+    const asOf = snap.state === 'stale' && snap.builtAt ? snap.builtAt : s.end;
+    const from = s.range === 'all' ? null : new Date(Date.parse(asOf) - Number.parseInt(s.range, 10) * 86400000).toISOString();
 
     let counts: PageInventory['counts'];
     let rows: PageRecord[];
@@ -508,10 +686,11 @@ export function registerPageIntelligence(app: FastifyInstance, db: SignalDb) {
       counts,
       source: s.source,
       range: s.range,
-      asOf: s.end,
-      from: s.range === 'all' ? null : s.from,
+      asOf,
+      from,
       latestImport: snap.anchor,
-      canEdit: hasPermission(req.tenantCtx.role, 'research:run'),
+      canEdit,
+      freshness: { state: snap.state, builtAt: snap.builtAt, maxStaleSeconds: options.maxStaleSeconds },
     };
     return reply.header('Cache-Control', 'private, no-store').send(inventory);
   });

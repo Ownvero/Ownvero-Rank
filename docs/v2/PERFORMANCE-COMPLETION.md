@@ -69,3 +69,66 @@ Commit `6d74c27` (`0015_v21_scale_and_governance`, statement-triggered `page_inv
 
 All 9 segment counts, 25 ranked rows, and 20 single-page detail evidence assertions passed with 100% parity against the uncached baseline. See [V2.1-COMPLETION.md](V2.1-COMPLETION.md).
 
+
+---
+
+## SIGNAL V2.1 Final — non-blocking page snapshots and scale re-validation (15 December 2026)
+
+**Host:** Linux 6.18 x86-64, 4 logical CPUs (Intel Xeon @ 2.10 GHz), 15.7 GiB RAM, Node 22.23.5. **Database:** PostgreSQL 16.15 on the same host, `shared_buffers = 1GB`, `work_mem = 4MB` (the snapshot build raises it to 256 MB for its own transaction only), `fsync` and `synchronous_commit` on, schema `0001`–`0017`. Each script creates and drops its own disposable database. All data is synthetic. Percentiles come from 20 sequential authenticated requests after one warm-up, through Fastify injection (no reverse proxy or network).
+
+### Page inventory: the cold build no longer blocks a request
+
+The page inventory reads precomputed, tenant-scoped snapshot rows (key: tenant, project, evidence source, range). Rebuilds now run in the background, deduplicated per key and serialised across API processes by an advisory lock. A request waits at most `SIGNAL_PAGE_SNAPSHOT_WAIT_MS` (default 600 ms) for a rebuild, and not at all when a rebuild is already running or the last one for that key took longer than the budget. After that it receives either:
+
+- the previous committed snapshot, labelled `freshness.state = "stale"` with `asOf` set to its build time, never older than `SIGNAL_PAGE_SNAPSHOT_MAX_STALE_SECONDS` (default 900 s); or
+- with no usable snapshot, HTTP 202 with `freshness.state = "building"` and `Retry-After`. The UI shows "Preparing the page inventory" and polls; it never shows zero counts as if they were real.
+
+Rows are replaced in one transaction, so a reader sees the old or the new snapshot, never a mixture. Inventories viewed in the last hour are rebuilt in the background when evidence changes (`SIGNAL_PAGE_SNAPSHOT_REFRESH_MS`, default 15 s; `SIGNAL_PAGE_SNAPSHOT_MAX_BACKGROUND`, default 1 per process).
+
+Evidence: [`pages-100k-nonblocking.json`](evidence/v21/pages-100k-nonblocking.json) (100,000 URLs; 100,000 keywords and daily search rows; 50,000 backlinks; 10,000 answers; 10,000 conversions; 1,000 opportunities).
+
+| Measurement | Result |
+| --- | ---: |
+| Cold request (no snapshot) | **612.52 ms**, HTTP 202 `building` |
+| Cold request to first exact snapshot | 3,457 ms (4 polls) |
+| Page inventory by attention, p50 / p95 | **5.48 / 7.50 ms** |
+| Filtered inventory (search + segment + sort + page 90), p50 / p95 | **167.26 / 189.89 ms** |
+| Single page with six evidence groups, p50 / p95 | **8.30 / 12.19 ms** |
+| During a rebuild after new evidence (4 concurrent readers, 56 requests), p50 / p95 / max | **23.91 / 387.34 / 412.18 ms** |
+| Requests served the previous snapshot during that rebuild | 52 of 56, each with the exact previous counts; the others had the exact new counts |
+| New evidence to exact fresh snapshot | 5.0 s |
+
+Parity: the benchmark asserts exact segment counts, ranked rows and per-page evidence against the fixture, and during the rebuild asserts every response equals either the complete old or the complete new counts. [`page-snapshot-scheduler.test.ts`](../../apps/api/src/page-snapshot-scheduler.test.ts) covers building, stale serving, the staleness bound, per-key deduplication, background refresh and tenant isolation on real PostgreSQL.
+
+### Research inventories at 100,000 URLs, 100,000 keywords and 1,000,000 rank observations
+
+Evidence: [`inventory-100k-1m.json`](evidence/v21/inventory-100k-1m.json). Loading the one million rank snapshots took 26.4 s (37,867 rows/s).
+
+| Operation | p50 ms | p95 ms | Earlier V2 run (p95 ms) |
+| --- | ---: | ---: | ---: |
+| Keyword grid | 13.50 | 15.81 | 110.98 |
+| Filtered keyword grid | 76.05 | 89.84 | 1,301.37 |
+| Filtered export | 161.43 | 196.51 | 2,219.46 |
+| Workspace | 31.89 | 53.03 | 515.57 |
+| Portfolio | 128.64 | 140.29 | 2,465.24 |
+| Rank history | 4.89 | 6.87 | 164.97 |
+
+The earlier V2 figures came from a busier two-CPU host with 128 MB shared buffers, so the comparison shows the current margin against the targets, not a controlled speed-up. The job queue settled 160 jobs across 8 concurrent consumers in 382.76 ms, and the interrupted 25-page crawl resumed with 25 distinct fetches.
+
+### Against the V2.1 targets
+
+| Target | Status |
+| --- | --- |
+| Standard views p95 < 1 s | **VERIFIED** on this host (largest: snapshot reads during a rebuild, 387 ms) |
+| Complex filtered views p95 < 2 s | **VERIFIED** (largest: filtered export, 197 ms) |
+| Page evidence p95 < 2 s | **VERIFIED** (12.19 ms) |
+| Cold snapshot does not block | **VERIFIED** (bounded 600 ms answer; no request waits for the full build) |
+| Production hardware and concurrent multi-user load | **NOT VERIFIED**. A single shared host was used, and concurrency covered four readers. Repeat on target hardware before setting service levels. |
+
+Reproduce:
+
+```sh
+export SIGNAL_TEST_PG_ADMIN_URL=postgres://signal@127.0.0.1:5544/postgres
+pnpm exec tsx scripts/benchmark-pages.ts > pages.json
+SIGNAL_BENCHMARK_FILE=inventory.json pnpm exec tsx scripts/benchmark-inventories.ts
+```
