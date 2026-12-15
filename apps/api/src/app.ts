@@ -62,6 +62,7 @@ import { httpError, isProjectAllowed, registerAuth, requirePermission } from './
 import { registerSearchPerformance } from './search-performance.js';
 import { registerWebsiteInvestigation } from './website-investigation.js';
 import { registerPageIntelligence } from './page-intelligence.js';
+import { registerProjectScopeGuard } from './project-scope-guard.js';
 import { registerEditorialRoutes } from './editorial.js';
 import { registerCompletionRoutes } from './completion-routes.js';
 import { registerTechnicalDepthRoutes } from './technical-depth-routes.js';
@@ -184,6 +185,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
     requireBootstrapToken: options.requireBootstrapToken,
     onBootstrap: options.onBootstrap,
   });
+  registerProjectScopeGuard(app, db);
   const inlineWorkerId = `api-${crypto.randomUUID().slice(0, 8)}`;
 
   async function recordAudit(
