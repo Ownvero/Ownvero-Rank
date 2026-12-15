@@ -781,3 +781,68 @@ export function diffSourceVsRenderedHtml(
     jsDependentSignals,
   };
 }
+
+export interface ExtractedProductOffer {
+  sku: string | null;
+  name: string | null;
+  price: number | null;
+  currency: string | null;
+  availability: string | null;
+}
+
+/**
+ * Extracts Schema.org Product / Offer JSON-LD records from page HTML for catalogue reconciliation.
+ */
+export function extractProductOffersFromHtml(html: string): ExtractedProductOffer[] {
+  const $ = cheerio.load(html);
+  const offers: ExtractedProductOffer[] = [];
+
+  $('script[type="application/ld+json"]').each((_, el) => {
+    const raw = $(el).text().trim();
+    if (!raw) return;
+    try {
+      const parsed = JSON.parse(raw) as Record<string, unknown> | Array<Record<string, unknown>>;
+      const items = Array.isArray(parsed)
+        ? parsed
+        : Array.isArray(parsed['@graph'])
+          ? (parsed['@graph'] as Array<Record<string, unknown>>)
+          : [parsed];
+      for (const item of items) {
+        if (!item || typeof item !== 'object') continue;
+        const typeVal = String(item['@type'] ?? '').toLowerCase();
+        if (!typeVal.includes('product')) continue;
+        const sku = item.sku ? String(item.sku) : null;
+        const name = item.name ? String(item.name) : null;
+        const rawOffers = Array.isArray(item.offers) ? item.offers : item.offers ? [item.offers] : [];
+        if (rawOffers.length === 0) {
+          offers.push({ sku, name, price: null, currency: null, availability: null });
+        } else {
+          for (const off of rawOffers as Array<Record<string, unknown>>) {
+            const p = off?.price !== undefined ? Number.parseFloat(String(off.price)) : NaN;
+            const availRaw = String(off?.availability ?? '').toLowerCase();
+            const availability = availRaw.includes('instock')
+              ? 'in_stock'
+              : availRaw.includes('outofstock')
+                ? 'out_of_stock'
+                : availRaw.includes('preorder')
+                  ? 'preorder'
+                  : availRaw.includes('backorder')
+                    ? 'backorder'
+                    : null;
+            offers.push({
+              sku: off?.sku ? String(off.sku) : sku,
+              name,
+              price: Number.isFinite(p) ? p : null,
+              currency: off?.priceCurrency ? String(off.priceCurrency).toUpperCase() : null,
+              availability,
+            });
+          }
+        }
+      }
+    } catch {
+      // ignore malformed JSON-LD
+    }
+  });
+
+  return offers;
+}

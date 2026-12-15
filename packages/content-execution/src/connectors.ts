@@ -11,14 +11,14 @@ import { evaluateFactualFidelity, type FactualFidelityReport } from '@signal/int
  * 3. Authenticated Webhook (HMAC-SHA256 signed POST + rollback webhook)
  */
 
-export type ConnectorKind = 'wordpress' | 'github_pr' | 'webhook';
+export type ConnectorKind = 'wordpress' | 'github_pr' | 'webhook' | 'ghost' | 'webflow' | 'shopify';
 
 export interface PublishConnectorConfig {
   kind: ConnectorKind;
-  /** WordPress: siteUrl (https://...), postType ('posts'|'pages'), postId? */
+  /** WordPress / Ghost / Webflow: siteUrl (https://...) */
   siteUrl?: string;
   postType?: 'posts' | 'pages';
-  postId?: number;
+  postId?: number | string;
   /** GitHub: owner, repo, baseBranch, filePath */
   owner?: string;
   repo?: string;
@@ -26,6 +26,13 @@ export interface PublishConnectorConfig {
   filePath?: string;
   /** Webhook: endpointUrl */
   endpointUrl?: string;
+  /** Webflow: collectionId, itemId? */
+  collectionId?: string;
+  itemId?: string;
+  /** Shopify: shopDomain (https://store.myshopify.com), blogId, articleId? */
+  shopDomain?: string;
+  blogId?: string | number;
+  articleId?: string | number;
 }
 
 export interface ExternalPublishReceipt {
@@ -33,7 +40,14 @@ export interface ExternalPublishReceipt {
   externalId: string;
   externalUrl: string;
   verified: boolean;
-  confirmation: 'wordpress_published' | 'pull_request_opened' | 'webhook_acknowledged' | 'unconfirmed';
+  confirmation:
+    | 'wordpress_published'
+    | 'pull_request_opened'
+    | 'webhook_acknowledged'
+    | 'ghost_published'
+    | 'webflow_item_created'
+    | 'shopify_published'
+    | 'unconfirmed';
   verifiedAt: string;
   factualGate: FactualFidelityReport;
   rollbackMetadata: Record<string, unknown>;
@@ -255,6 +269,119 @@ export async function publishViaConnector(params: {
     };
   }
 
+  if (params.connector.kind === 'ghost') {
+    const base = destination;
+    const rawKey = params.credential.trim();
+    let authHeader: string;
+    if (rawKey.includes(':')) {
+      const [id, hexSecret] = rawKey.split(':');
+      const nowSec = Math.floor(Date.now() / 1000);
+      const headerB64 = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT', kid: id })).toString('base64url');
+      const payloadB64 = Buffer.from(JSON.stringify({ iat: nowSec, exp: nowSec + 300, aud: '/admin/' })).toString('base64url');
+      const sig = crypto.createHmac('sha256', Buffer.from(hexSecret!, 'hex')).update(`${headerB64}.${payloadB64}`).digest('base64url');
+      authHeader = `Ghost ${headerB64}.${payloadB64}.${sig}`;
+    } else {
+      authHeader = `Ghost ${rawKey}`;
+    }
+    const postId = params.connector.postId ? safeSegment(String(params.connector.postId), 'Ghost postId') : undefined;
+    const endpoint = postId ? `${base}/ghost/api/admin/posts/${postId}/` : `${base}/ghost/api/admin/posts/`;
+    const resp = await fetchFn(endpoint, {
+      method: postId ? 'PUT' : 'POST',
+      redirect: 'error',
+      signal: AbortSignal.timeout(25_000),
+      headers: { Authorization: authHeader, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        posts: [{ title: params.title, html: params.markdownBody, status: 'published' }],
+      }),
+    });
+    if (!resp.ok) throw new Error(`Ghost publish failed: HTTP ${resp.status}`);
+    const data = (await resp.json()) as { posts?: Array<{ id?: string; url?: string; status?: string; updated_at?: string }> };
+    const post = data.posts?.[0];
+    if (!post?.id) throw new Error('Ghost did not return a published post identifier');
+    return {
+      connectorKind: 'ghost',
+      externalId: post.id,
+      externalUrl: post.url || `${base}/p/${post.id}/`,
+      verified: post.status === 'published',
+      confirmation: post.status === 'published' ? 'ghost_published' : 'unconfirmed',
+      verifiedAt: new Date().toISOString(),
+      factualGate,
+      rollbackMetadata: { siteUrl: base, postId: post.id, updatedAt: post.updated_at ?? now },
+    };
+  }
+
+  if (params.connector.kind === 'webflow') {
+    const collectionId = safeSegment(String(params.connector.collectionId ?? ''), 'Webflow collectionId');
+    const itemId = params.connector.itemId ? safeSegment(String(params.connector.itemId), 'Webflow itemId') : undefined;
+    const endpoint = itemId
+      ? `https://api.webflow.com/v2/collections/${collectionId}/items/${itemId}`
+      : `https://api.webflow.com/v2/collections/${collectionId}/items`;
+    const slug = params.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'signal-post';
+    const resp = await fetchFn(endpoint, {
+      method: itemId ? 'PATCH' : 'POST',
+      redirect: 'error',
+      signal: AbortSignal.timeout(25_000),
+      headers: {
+        Authorization: `Bearer ${params.credential.trim()}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        isArchived: false,
+        isDraft: false,
+        fieldData: { name: params.title, slug, body: params.markdownBody },
+      }),
+    });
+    if (!resp.ok) throw new Error(`Webflow publish failed: HTTP ${resp.status}`);
+    const item = (await resp.json()) as { id?: string; fieldData?: { slug?: string } };
+    if (!item.id) throw new Error('Webflow did not return a CMS item identifier');
+    return {
+      connectorKind: 'webflow',
+      externalId: item.id,
+      externalUrl: `${destination}/${item.fieldData?.slug ?? slug}`,
+      verified: true,
+      confirmation: 'webflow_item_created',
+      verifiedAt: new Date().toISOString(),
+      factualGate,
+      rollbackMetadata: { siteUrl: destination, collectionId, itemId: item.id },
+    };
+  }
+
+  if (params.connector.kind === 'shopify') {
+    const base = destination;
+    const blogId = safeSegment(String(params.connector.blogId ?? ''), 'Shopify blogId');
+    const articleId = params.connector.articleId ? safeSegment(String(params.connector.articleId), 'Shopify articleId') : undefined;
+    const endpoint = articleId
+      ? `${base}/admin/api/2025-01/blogs/${blogId}/articles/${articleId}.json`
+      : `${base}/admin/api/2025-01/blogs/${blogId}/articles.json`;
+    const resp = await fetchFn(endpoint, {
+      method: articleId ? 'PUT' : 'POST',
+      redirect: 'error',
+      signal: AbortSignal.timeout(25_000),
+      headers: {
+        'X-Shopify-Access-Token': params.credential.trim(),
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        article: { title: params.title, body_html: params.markdownBody, published: true },
+      }),
+    });
+    if (!resp.ok) throw new Error(`Shopify publish failed: HTTP ${resp.status}`);
+    const json = (await resp.json()) as { article?: { id?: number; handle?: string; published_at?: string | null } };
+    if (!json.article?.id) throw new Error('Shopify did not return an article identifier');
+    const extId = String(json.article.id);
+    return {
+      connectorKind: 'shopify',
+      externalId: extId,
+      externalUrl: `${base}/blogs/${blogId}/${json.article.handle ?? extId}`,
+      verified: Boolean(json.article.published_at),
+      confirmation: json.article.published_at ? 'shopify_published' : 'unconfirmed',
+      verifiedAt: new Date().toISOString(),
+      factualGate,
+      rollbackMetadata: { shopDomain: base, blogId, articleId: extId },
+    };
+  }
+
   // Authenticated HMAC-SHA256 Webhook
   if (!params.connector.endpointUrl) throw new Error('Webhook connector requires endpointUrl');
   const safeUrl = destination;
@@ -371,6 +498,78 @@ export async function rollbackViaConnector(params: {
       externalId: pullNumber,
       verifiedAt: new Date().toISOString(),
       details: rolledBack ? `Closed GitHub PR #${pullNumber} on ${owner}/${repo}` : 'GitHub did not confirm closure without merge',
+    };
+  }
+
+  if (params.connectorKind === 'ghost') {
+    const base = publicationDestination('ghost', params.rollbackMetadata.siteUrl);
+    const postId = safeSegment(String(params.rollbackMetadata.postId ?? ''), 'Ghost postId');
+    const rawKey = params.credential.trim();
+    let authHeader: string;
+    if (rawKey.includes(':')) {
+      const [id, hexSecret] = rawKey.split(':');
+      const nowSec = Math.floor(Date.now() / 1000);
+      const headerB64 = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT', kid: id })).toString('base64url');
+      const payloadB64 = Buffer.from(JSON.stringify({ iat: nowSec, exp: nowSec + 300, aud: '/admin/' })).toString('base64url');
+      const sig = crypto.createHmac('sha256', Buffer.from(hexSecret!, 'hex')).update(`${headerB64}.${payloadB64}`).digest('base64url');
+      authHeader = `Ghost ${headerB64}.${payloadB64}.${sig}`;
+    } else {
+      authHeader = `Ghost ${rawKey}`;
+    }
+    const resp = await fetchFn(`${base}/ghost/api/admin/posts/${postId}/`, {
+      method: 'PUT',
+      redirect: 'error',
+      headers: { Authorization: authHeader, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        posts: [{ html: params.previousMarkdown, status: 'draft', updated_at: params.rollbackMetadata.updatedAt }],
+      }),
+    });
+    if (!resp.ok) throw new Error(`Ghost rollback failed: HTTP ${resp.status}`);
+    return {
+      connectorKind: 'ghost',
+      rolledBack: true,
+      externalId: postId,
+      verifiedAt: new Date().toISOString(),
+      details: `Reverted Ghost post ${postId} to draft with previous body.`,
+    };
+  }
+
+  if (params.connectorKind === 'webflow') {
+    const collectionId = safeSegment(String(params.rollbackMetadata.collectionId ?? ''), 'Webflow collectionId');
+    const itemId = safeSegment(String(params.rollbackMetadata.itemId ?? ''), 'Webflow itemId');
+    const resp = await fetchFn(`https://api.webflow.com/v2/collections/${collectionId}/items/${itemId}`, {
+      method: 'PATCH',
+      redirect: 'error',
+      headers: { Authorization: `Bearer ${params.credential.trim()}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ isDraft: true, fieldData: { body: params.previousMarkdown } }),
+    });
+    if (!resp.ok) throw new Error(`Webflow rollback failed: HTTP ${resp.status}`);
+    return {
+      connectorKind: 'webflow',
+      rolledBack: true,
+      externalId: itemId,
+      verifiedAt: new Date().toISOString(),
+      details: `Reverted Webflow item ${itemId} to draft with previous body.`,
+    };
+  }
+
+  if (params.connectorKind === 'shopify') {
+    const base = publicationDestination('shopify', params.rollbackMetadata.shopDomain);
+    const blogId = safeSegment(String(params.rollbackMetadata.blogId ?? ''), 'Shopify blogId');
+    const articleId = safeSegment(String(params.rollbackMetadata.articleId ?? ''), 'Shopify articleId');
+    const resp = await fetchFn(`${base}/admin/api/2025-01/blogs/${blogId}/articles/${articleId}.json`, {
+      method: 'PUT',
+      redirect: 'error',
+      headers: { 'X-Shopify-Access-Token': params.credential.trim(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ article: { id: Number(articleId), body_html: params.previousMarkdown, published: false } }),
+    });
+    if (!resp.ok) throw new Error(`Shopify rollback failed: HTTP ${resp.status}`);
+    return {
+      connectorKind: 'shopify',
+      rolledBack: true,
+      externalId: articleId,
+      verifiedAt: new Date().toISOString(),
+      details: `Unpublished Shopify article ${articleId} and restored prior content.`,
     };
   }
 

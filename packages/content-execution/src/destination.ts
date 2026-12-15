@@ -11,16 +11,22 @@ export function publicationDestination(provider: string, value: unknown): string
     return value.toLowerCase();
   }
   const url = new URL(assertSafeOutboundUrl(value));
-  if (!['wordpress', 'webhook'].includes(provider) || url.protocol !== 'https:' || /[?#]/.test(url.href)) {
+  if (!['wordpress', 'webhook', 'ghost', 'webflow', 'shopify'].includes(provider) || url.protocol !== 'https:' || /[?#]/.test(url.href)) {
     throw new Error('Use an HTTPS destination without query or fragment');
   }
-  return provider === 'wordpress' ? url.href.replace(/\/$/, '') : url.href;
+  if (provider === 'shopify' && !/\.myshopify\.com$/i.test(url.hostname)) {
+    throw new Error('Shopify destination must be an HTTPS *.myshopify.com store origin');
+  }
+  return ['wordpress', 'ghost', 'webflow', 'shopify'].includes(provider) ? url.href.replace(/\/$/, '') : url.href;
 }
 
-const fields = {
+const fields: Record<ConnectorKind, readonly string[]> = {
   wordpress: ['siteUrl', 'postType', 'postId'],
   github_pr: ['owner', 'repo', 'baseBranch', 'filePath'],
   webhook: ['endpointUrl'],
+  ghost: ['siteUrl', 'postId'],
+  webflow: ['siteUrl', 'collectionId', 'itemId'],
+  shopify: ['shopDomain', 'blogId', 'articleId'],
 };
 
 /** Reject unexpected fields, including credentials accidentally entered as public configuration. */
@@ -44,6 +50,27 @@ export function connectorDestination(kind: ConnectorKind, config: Omit<PublishCo
       throw new Error('Invalid WordPress post');
     }
     return publicationDestination('wordpress', config.siteUrl);
+  }
+  if (kind === 'ghost') {
+    if (config.postId !== undefined && (typeof config.postId !== 'string' || !/^[a-f0-9]{16,32}$/i.test(config.postId))) {
+      throw new Error('Invalid Ghost postId');
+    }
+    return publicationDestination('ghost', config.siteUrl);
+  }
+  if (kind === 'webflow') {
+    if (typeof config.collectionId !== 'string' || !/^[A-Za-z0-9_-]{8,64}$/.test(config.collectionId)) {
+      throw new Error('Invalid Webflow collectionId');
+    }
+    return publicationDestination('webflow', config.siteUrl);
+  }
+  if (kind === 'shopify') {
+    if (typeof config.blogId !== 'string' && typeof config.blogId !== 'number') {
+      throw new Error('Shopify connector requires numeric blogId');
+    }
+    if (!/^[1-9]\d{0,19}$/.test(String(config.blogId))) {
+      throw new Error('Invalid Shopify blogId');
+    }
+    return publicationDestination('shopify', config.shopDomain);
   }
   return publicationDestination('webhook', config.endpointUrl);
 }
