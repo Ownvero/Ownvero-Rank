@@ -52,4 +52,4 @@ The delivered kit is **RC2**, built from commit `e985bbf4bff87454932c64d53b662a9
 
 Evidence is in [docs/v2/evidence/v21/install/kit-rc2](docs/v2/evidence/v21/install/kit-rc2/). RC1 (`6aa7447`) is superseded because of the web-image vulnerabilities, and must not be distributed.
 
-**Storage:** see [docs/v2/release/STORAGE.md](docs/v2/release/STORAGE.md). The kit is kept private, never in a public release.
+**Storage:** the private repository [Ownvero/Seo-Signal-Releases](https://github.com/Ownvero/Seo-Signal-Releases) holds the kit in `v2.1.0-rc2/`. A fresh clone matched `SHA256SUMS` byte for byte. Download steps are in [docs/v2/release/STORAGE.md](docs/v2/release/STORAGE.md). The kit is never published in a public release.

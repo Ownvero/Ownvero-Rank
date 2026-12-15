@@ -16,7 +16,7 @@
 | 6 | Restore defect fixed (migration 0018). Install, crash recovery, upgrade, restore, failed restore and rollback rehearsed. | DONE | `97c214f` |
 | 7 | ARM64 under emulation; browser acceptance re-run | DONE | `837a2de` |
 | 8 | Release documents and install-tested RC1 kit built from `6aa7447` | Superseded by milestone 9 | `6aa7447`, `4da9743` |
-| 9 | Secure handover: patched web image (0 CVEs), RC2 kit install-tested as delivered, licence transition prepared, legal pack drafted, private storage ([handover](docs/v2/release/README.md)) | DONE except storage; see [STORAGE.md](docs/v2/release/STORAGE.md) | `e985bbf`, this commit |
+| 9 | Secure handover: patched web image (0 CVEs), RC2 kit install-tested as delivered, licence transition prepared, legal pack drafted, private storage ([handover](docs/v2/release/README.md)) | DONE. The kit is in private [Ownvero/Seo-Signal-Releases](https://github.com/Ownvero/Seo-Signal-Releases), verified after upload ([STORAGE.md](docs/v2/release/STORAGE.md)). | `e985bbf`, this commit |
 
 ## Reproducing the environment
 

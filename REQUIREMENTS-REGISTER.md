@@ -95,7 +95,7 @@ Each requirement of the V2.1 final completion brief carries one status:
 | Deliverable | Status | Location |
 | --- | --- | --- |
 | Source archive, AMD64 and ARM64 image archives, install script, `SHA256SUMS` | **VERIFIED** (RC2 from `e985bbf`, install-tested as delivered) | [Checksums](docs/v2/release/SHA256SUMS), [handover](docs/v2/release/README.md), [evidence](docs/v2/evidence/v21/install/kit-rc2/) |
-| Durable private download location | See [STORAGE.md](docs/v2/release/STORAGE.md) | GitHub releases are refused for this session (HTTP 403). Public publication is out of scope. The kit goes to a private repository for the founders. |
+| Durable private download location | **VERIFIED** | Private repository [Ownvero/Seo-Signal-Releases](https://github.com/Ownvero/Seo-Signal-Releases), `v2.1.0-rc2/`. A fresh clone reassembled to the exact checksummed kit ([STORAGE.md](docs/v2/release/STORAGE.md)). GitHub releases are refused for this session (HTTP 403), and public publication is out of scope. |
 | Upgrade, backup, restore and rollback guides | **VERIFIED** | [OPERATIONS-V2.1.md](docs/v2/OPERATIONS-V2.1.md) |
 | Founder testing guide and acceptance checklist | **VERIFIED** | [FOUNDER-TESTING-GUIDE.md](docs/v2/FOUNDER-TESTING-GUIDE.md), [FOUNDER-ACCEPTANCE.md](docs/v2/FOUNDER-ACCEPTANCE.md) |
 | Screenshots, raw evidence, scan reports, SBOMs, licence register | **VERIFIED** | [docs/v2/evidence/v21](docs/v2/evidence/v21/), [LICENSE-REGISTER.md](docs/v2/LICENSE-REGISTER.md) |
