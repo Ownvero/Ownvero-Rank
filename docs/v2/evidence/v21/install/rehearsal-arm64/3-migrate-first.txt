@@ -1,0 +1,3 @@
+ Container signalarm-up-api-run-858224241a5d Creating 
+ Container signalarm-up-api-run-858224241a5d Created 
+[SIGNAL migrate] applied 0015_v21_scale_and_governance, 0016_v21_seo_platform_capabilities, 0017_v21_final_workflows, 0018_restore_safe_citation_keys

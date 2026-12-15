@@ -78,7 +78,12 @@ cleanup
 {
   echo "old=$OLD_TAG $(docker image inspect -f '{{.Id}} {{.Architecture}}' "signal-runtime:$OLD_TAG")"
   echo "new=$NEW_TAG $(docker image inspect -f '{{.Id}} {{.Architecture}}' "signal-runtime:$NEW_TAG")"
-  echo "host=$(uname -m) docker=$(docker version -f '{{.Server.Version}}')"
+  echo "host=$(uname -m) docker=$(docker version -f '{{.Server.Version}}') default_platform=${DOCKER_DEFAULT_PLATFORM:-native}"
+  image_arch="$(docker image inspect -f '{{.Architecture}}' "signal-runtime:$NEW_TAG")"
+  case "$(uname -m)/$image_arch" in
+    x86_64/amd64|aarch64/arm64|arm64/arm64) echo "execution=NATIVE ($image_arch)" ;;
+    *) echo "execution=EMULATED ($image_arch images on a $(uname -m) host; not evidence of native behaviour or performance)" ;;
+  esac
 } | tee -a "$LOG"
 
 say "1. Install the older release and record evidence"

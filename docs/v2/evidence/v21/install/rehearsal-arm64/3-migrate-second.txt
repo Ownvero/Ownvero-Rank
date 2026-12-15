@@ -1,0 +1,3 @@
+ Container signalarm-up-api-run-32d77073c3ca Creating 
+ Container signalarm-up-api-run-32d77073c3ca Created 
+[SIGNAL migrate] up to date

@@ -3,9 +3,9 @@
   "Trivy": {
     "Version": "0.77.0"
   },
-  "ReportID": "01a27784-e60b-778b-a8c7-70e3cca834b7",
-  "CreatedAt": "2026-12-15T02:25:28.075496605Z",
-  "ArtifactID": "sha256:1b74e8cd53e55b056563d5e5d3089a7f5845cda158f2c6a75ccf854defb63c25",
+  "ReportID": "01a2779d-f466-7498-bc98-7fb738f8e1b1",
+  "CreatedAt": "2026-12-15T02:52:50.150304507Z",
+  "ArtifactID": "sha256:8e0ef27770fed20a218122229840d88f42edfbd7a39a5dc526abeafca48fc634",
   "ArtifactName": "signal-web:amd64",
   "ArtifactType": "container_image",
   "Metadata": {
@@ -14,7 +14,7 @@
       "Family": "alpine",
       "Name": "3.24.4"
     },
-    "ImageID": "sha256:8e9c70d1a193e9d15ba5d0e47cd8343ed431fa402e0d0ccd669e9f66d6833366",
+    "ImageID": "sha256:fc299c782ad84939d535c66a14bd02a04fb9e0f04459effb951bbaf1633f3596",
     "DiffIDs": [
       "sha256:75f1d9657d880da5f75298e8f40e9928bb6e260c50d26f97af196845307e3064",
       "sha256:7afe5194397259cd3aa9936415667f54c125e28a64fd17dd59d1ea4663fa5d97",
@@ -32,7 +32,7 @@
       "signal-web:amd64"
     ],
     "RepoDigests": [
-      "signal-web@sha256:8e9c70d1a193e9d15ba5d0e47cd8343ed431fa402e0d0ccd669e9f66d6833366"
+      "signal-web@sha256:fc299c782ad84939d535c66a14bd02a04fb9e0f04459effb951bbaf1633f3596"
     ],
     "Reference": "signal-web:amd64",
     "ImageConfig": {
@@ -4129,7 +4129,7 @@
             "Name": "Alpine Secdb",
             "URL": "https://secdb.alpinelinux.org/"
           },
-          "Fingerprint": "sha256:e9228c9317c0571de6a9e6d65017c5c08d0f4a9e9d98d02ef2c475d724124e52",
+          "Fingerprint": "sha256:97db47c99a901b843ba206131e79db5ddf399c6dcd388162078da8421371b14e",
           "Title": "busybox: BusyBox: Information disclosure via unconfigured HTTP daemon document root",
           "Description": "Alpine Linux busybox-extras-openrc 1.38.0-r8 starts BusyBox httpd without an explicit document root or reduced-privilege user when HTTPD_OPTS is unset. In the validated standard OpenRC boot path, the service runs as UID/GID 0 with / as its working directory and listens on port 80. Because BusyBox uses its current directory as the default HTTP home, an unauthenticated network client can retrieve URL-addressable files and special filesystem objects that the root process can open.",
           "Severity": "HIGH",
@@ -4178,7 +4178,7 @@
             "Name": "Alpine Secdb",
             "URL": "https://secdb.alpinelinux.org/"
           },
-          "Fingerprint": "sha256:9bc20b90c08759daedb1cc6ebb4f9a1f10d80c459eda59a90fff706dd705dc4d",
+          "Fingerprint": "sha256:f1c1572dfa2fb3682ea1c22b5e6eb0db067c2bbbc0c7c8bfb4243b2926527a5b",
           "Title": "busybox: BusyBox: Information disclosure via unconfigured HTTP daemon document root",
           "Description": "Alpine Linux busybox-extras-openrc 1.38.0-r8 starts BusyBox httpd without an explicit document root or reduced-privilege user when HTTPD_OPTS is unset. In the validated standard OpenRC boot path, the service runs as UID/GID 0 with / as its working directory and listens on port 80. Because BusyBox uses its current directory as the default HTTP home, an unauthenticated network client can retrieve URL-addressable files and special filesystem objects that the root process can open.",
           "Severity": "HIGH",
@@ -4227,7 +4227,7 @@
             "Name": "Alpine Secdb",
             "URL": "https://secdb.alpinelinux.org/"
           },
-          "Fingerprint": "sha256:4161a4b71fd666d39c09d565efae5f130aae2b3a8a079a605f19c8728433cbd8",
+          "Fingerprint": "sha256:c38b201e69961bd1374a390fd5508146cfceb4f4151de9055406b33116b0c520",
           "Title": "busybox: BusyBox: Information disclosure via unconfigured HTTP daemon document root",
           "Description": "Alpine Linux busybox-extras-openrc 1.38.0-r8 starts BusyBox httpd without an explicit document root or reduced-privilege user when HTTPD_OPTS is unset. In the validated standard OpenRC boot path, the service runs as UID/GID 0 with / as its working directory and listens on port 80. Because BusyBox uses its current directory as the default HTTP home, an unauthenticated network client can retrieve URL-addressable files and special filesystem objects that the root process can open.",
           "Severity": "HIGH",
@@ -4276,7 +4276,7 @@
             "Name": "Alpine Secdb",
             "URL": "https://secdb.alpinelinux.org/"
           },
-          "Fingerprint": "sha256:e2fd1a4daf55368cf9969ecd7b9ab8e4cf5cc44eb18d776081288780d66ca312",
+          "Fingerprint": "sha256:8a6ae690521898557fc1f9b3424c8d2c8266dea3eda8b06b27933b86bb8195a3",
           "Title": "Improper Restriction of Operations within the Bounds of a Memory Buffe ...",
           "Description": "Improper Restriction of Operations within the Bounds of a Memory Buffer vulnerability in OSGeo gdal (frmts/zlib/contrib/infback9 modules). This vulnerability is associated with program files inftree9.C‎.\n\nThis issue affects gdal: before 3.11.0.",
           "Severity": "MEDIUM",

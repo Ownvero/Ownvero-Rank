@@ -3,18 +3,18 @@
   "Trivy": {
     "Version": "0.77.0"
   },
-  "ReportID": "01a27784-d130-71df-9790-cf999290f6b1",
-  "CreatedAt": "2026-12-15T02:25:22.736124509Z",
-  "ArtifactID": "sha256:8cf841aa6b43850afc9a14121a2122c40789c80a1f878c8cf7896718cc1468ac",
+  "ReportID": "01a2779d-cfd4-77ae-a04b-fcc5909fd4e6",
+  "CreatedAt": "2026-12-15T02:52:40.788504799Z",
+  "ArtifactID": "sha256:8f3db6e99e43e6c40407bce2c95bf5709822816a6518d39b9000d7fcaac28447",
   "ArtifactName": "signal-runtime:amd64",
   "ArtifactType": "container_image",
   "Metadata": {
-    "Size": 222102016,
+    "Size": 222108160,
     "OS": {
       "Family": "alpine",
       "Name": "3.25.0"
     },
-    "ImageID": "sha256:6e7ffcc9e3b0020327e83fa7cc826678510c015c70a0f82c3f1b3672648bbbbb",
+    "ImageID": "sha256:6ee0edc161dc27cd63a35343d7561b74e28f6e18267e77d445c9887fa416b4a1",
     "DiffIDs": [
       "sha256:f06a042ab2cdded37f93960b6115f8f9353d0fdb3648c09731744a180e847cd7",
       "sha256:203675d3ec1c3acfce8c0140e0bee617137c37d76d6eb82108225b5119bbbf00",
@@ -22,18 +22,18 @@
       "sha256:11c20121daf374ca5c505921ab93292da2f5c0c16b8e3c063a84bc5c4fd22ce4",
       "sha256:86d693c47b71251bf1c09dec5ed93f7d4165d71c3ce3a8ef4ea14b9fab7a47ef",
       "sha256:70e97febab68aaa8ffa3e71c806bdab5a0dbc63477065afe8ba0d3f181f5d5e0",
-      "sha256:31f2edf816a1238aec9cefb65fd2f0dc4f01bed49c6986becc7c6fd1e26d7923"
+      "sha256:506d9e52c6dd92a44dbdd874f701f68c289368856a80d360a0a56e6071a64494"
     ],
     "RepoTags": [
       "signal-runtime:amd64"
     ],
     "RepoDigests": [
-      "signal-runtime@sha256:6e7ffcc9e3b0020327e83fa7cc826678510c015c70a0f82c3f1b3672648bbbbb"
+      "signal-runtime@sha256:6ee0edc161dc27cd63a35343d7561b74e28f6e18267e77d445c9887fa416b4a1"
     ],
     "Reference": "signal-runtime:amd64",
     "ImageConfig": {
       "architecture": "amd64",
-      "created": "2026-12-15T02:25:05.268972953Z",
+      "created": "2026-12-15T02:41:34.357015913Z",
       "history": [
         {
           "created": "2026-12-04T01:25:37Z",
@@ -102,30 +102,30 @@
           "comment": "buildkit.dockerfile.v0"
         },
         {
-          "created": "2026-12-15T02:25:05Z",
+          "created": "2026-12-15T02:41:34Z",
           "created_by": "COPY --chown=node:node /runtime/ ./ # buildkit",
           "comment": "buildkit.dockerfile.v0"
         },
         {
-          "created": "2026-12-15T02:25:05Z",
+          "created": "2026-12-15T02:41:34Z",
           "created_by": "USER node",
           "comment": "buildkit.dockerfile.v0",
           "empty_layer": true
         },
         {
-          "created": "2026-12-15T02:25:05Z",
+          "created": "2026-12-15T02:41:34Z",
           "created_by": "EXPOSE [4000/tcp]",
           "comment": "buildkit.dockerfile.v0",
           "empty_layer": true
         },
         {
-          "created": "2026-12-15T02:25:05Z",
+          "created": "2026-12-15T02:41:34Z",
           "created_by": "HEALTHCHECK {Test:[CMD-SHELL node -e \"fetch('http://127.0.0.1:'+(process.env.PORT||4000)+'/api/health').then(r=\u003eprocess.exit(r.ok?0:1)).catch(()=\u003eprocess.exit(1))\"] Interval:15s Timeout:5s StartPeriod:10s StartInterval:0s Retries:3}",
           "comment": "buildkit.dockerfile.v0",
           "empty_layer": true
         },
         {
-          "created": "2026-12-15T02:25:05Z",
+          "created": "2026-12-15T02:41:34Z",
           "created_by": "CMD [\"node\" \"apps/api/dist/server.mjs\"]",
           "comment": "buildkit.dockerfile.v0",
           "empty_layer": true
@@ -141,7 +141,7 @@
           "sha256:11c20121daf374ca5c505921ab93292da2f5c0c16b8e3c063a84bc5c4fd22ce4",
           "sha256:86d693c47b71251bf1c09dec5ed93f7d4165d71c3ce3a8ef4ea14b9fab7a47ef",
           "sha256:70e97febab68aaa8ffa3e71c806bdab5a0dbc63477065afe8ba0d3f181f5d5e0",
-          "sha256:31f2edf816a1238aec9cefb65fd2f0dc4f01bed49c6986becc7c6fd1e26d7923"
+          "sha256:506d9e52c6dd92a44dbdd874f701f68c289368856a80d360a0a56e6071a64494"
         ]
       },
       "config": {
@@ -208,9 +208,9 @@
         "DiffID": "sha256:70e97febab68aaa8ffa3e71c806bdab5a0dbc63477065afe8ba0d3f181f5d5e0"
       },
       {
-        "Size": 51390976,
-        "Digest": "sha256:4ad296e91ebaf385476b38083134a74b71f2808c86ed204cbc185d9e53bc1fde",
-        "DiffID": "sha256:31f2edf816a1238aec9cefb65fd2f0dc4f01bed49c6986becc7c6fd1e26d7923"
+        "Size": 51397120,
+        "Digest": "sha256:a595fc7db704f0c4d354ca75cb95582077173296d79392b62892cfcd7ba31a49",
+        "DiffID": "sha256:506d9e52c6dd92a44dbdd874f701f68c289368856a80d360a0a56e6071a64494"
       }
     ]
   },
@@ -985,8 +985,8 @@
           },
           "Version": "1.0.0",
           "Layer": {
-            "Digest": "sha256:4ad296e91ebaf385476b38083134a74b71f2808c86ed204cbc185d9e53bc1fde",
-            "DiffID": "sha256:31f2edf816a1238aec9cefb65fd2f0dc4f01bed49c6986becc7c6fd1e26d7923"
+            "Digest": "sha256:a595fc7db704f0c4d354ca75cb95582077173296d79392b62892cfcd7ba31a49",
+            "DiffID": "sha256:506d9e52c6dd92a44dbdd874f701f68c289368856a80d360a0a56e6071a64494"
           },
           "FilePath": "app/package.json",
           "AnalyzedBy": "node-pkg"
