@@ -75,13 +75,14 @@ def read_env(path: str) -> dict[str, str]:
     return out
 
 
-def wait_for_pages(c: Client, project_id: str, expect_min: int) -> dict:
+def wait_for_pages(c: Client, project_id: str, expect_min: int, legacy: bool = False) -> dict:
     deadline = time.time() + 60
     last: dict = {}
     while time.time() < deadline:
         status, body, headers = c.call("GET", f"/api/projects/{project_id}/pages?source=imported")
         last = {"status": status, "freshness": body.get("freshness"), "total": body.get("total")}
-        state = (body.get("freshness") or {}).get("state")
+        # Releases before V2.1 answer synchronously and carry no freshness field.
+        state = "fresh" if legacy and "freshness" not in body else (body.get("freshness") or {}).get("state")
         if status == 200 and state == "fresh" and (body.get("total") or 0) >= expect_min:
             return last
         time.sleep(float(headers.get("Retry-After", "1")))
@@ -128,7 +129,7 @@ def setup(args: argparse.Namespace) -> None:
     project_id = body["project"]["id"]
 
     status, body, _ = c.call("GET", f"/api/projects/{project_id}/pages?source=imported")
-    check("empty page inventory answers without blocking", status in (200, 202) and "freshness" in body, {"status": status, "freshness": body.get("freshness")})
+    check("empty page inventory answers without blocking", status in (200, 202) and (args.legacy or "freshness" in body), {"status": status, "freshness": body.get("freshness")})
 
     html = (
         "<!doctype html><html lang=en><head><title>Smoke page</title>"
@@ -138,7 +139,7 @@ def setup(args: argparse.Namespace) -> None:
     )
     status, body, _ = c.call("POST", f"/api/projects/{project_id}/audits", {"url": "https://signal-smoke.invalid/", "html": html})
     check("pasted-HTML audit recorded", status in (200, 201), status)
-    pages = wait_for_pages(c, project_id, 1)
+    pages = wait_for_pages(c, project_id, 1, args.legacy)
     check("page inventory becomes fresh with the audited page", pages.get("status") == 200 and (pages.get("total") or 0) >= 1, pages)
 
     status, body, _ = c.call("POST", f"/api/projects/{project_id}/crawls/queue", {"maxPages": 1, "idempotencyKey": "compose-smoke"})
@@ -166,7 +167,7 @@ def verify(args: argparse.Namespace) -> None:
     status, body, _ = c.call("GET", "/api/projects")
     ids = [p.get("id") for p in body.get("projects", [])]
     check("project survived", state["projectId"] in ids, ids)
-    pages = wait_for_pages(c, state["projectId"], 1)
+    pages = wait_for_pages(c, state["projectId"], 1, args.legacy)
     check("page evidence survived", pages.get("status") == 200 and (pages.get("total") or 0) >= 1, pages)
     _, body, _ = c.call("GET", f"/api/projects/{state['projectId']}/jobs")
     job = next((j for j in body.get("jobs", []) if j.get("id") == state["jobId"]), None)
@@ -180,6 +181,7 @@ def main() -> int:
     parser.add_argument("--env", default=".env")
     parser.add_argument("--state", required=True)
     parser.add_argument("--report")
+    parser.add_argument("--legacy", action="store_true", help="target a release before V2.1 (no inventory freshness field)")
     args = parser.parse_args()
     try:
         (setup if args.mode == "setup" else verify)(args)

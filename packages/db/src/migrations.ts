@@ -617,6 +617,23 @@ export const MIGRATIONS: readonly Migration[] = [
   v21ScaleAndGovernanceMigration,
   v21CapabilitiesMigration,
   v21FinalWorkflowsMigration,
+  // pg_dump restores with an empty search_path, so a function that an index
+  // evaluates must qualify every object outside pg_catalog. 0015 called
+  // signal_page_key unqualified, which made dumps of 0015-0017 databases fail
+  // to restore when the GIN index was rebuilt. The result is unchanged.
+  { id: '0018_restore_safe_citation_keys', sql: `
+    CREATE OR REPLACE FUNCTION signal_brand_citation_keys(jsonb) RETURNS text[]
+      LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE AS $fn$
+        SELECT COALESCE(
+          ARRAY(
+            SELECT DISTINCT public.signal_page_key(c->>'url')
+            FROM pg_catalog.jsonb_array_elements($1) AS c
+            WHERE c->>'belongsToBrand' = 'true' AND c->>'url' IS NOT NULL
+          ),
+          ARRAY[]::text[]
+        )
+      $fn$;
+  ` },
 ];
 
 export const MIGRATION_LOCK_KEY = 7_420_118_003;

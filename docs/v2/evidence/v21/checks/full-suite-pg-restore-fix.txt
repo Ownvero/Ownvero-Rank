@@ -1,0 +1,16 @@
+
+ RUN  v4.1.12 /home/user/Seo-Signal
+
+························stdout | apps/api/src/crawl-jobs.test.ts > durable site crawl > recovers after loss of a lease, fences stale attempts and commits one 25-page result
+{"workload":"simulated HTML, 10/25 pages checkpointed","driver":"postgres","resumeAndCommitMs":156,"processRssMiB":175}
+
+············································································································stderr | apps/api/src/agency-v21.test.ts > V2.1 Agency Reporting Templates & Cross-Project Workload Dashboard
+[SIGNAL DB] idle client error terminating connection due to administrator command
+
+····················································································································
+
+ Test Files  57 passed (57)
+      Tests  248 passed (248)
+   Start at  02:44:06
+   Duration  28.19s (transform 2.99s, setup 0ms, import 28.52s, tests 48.41s, environment 5ms)
+

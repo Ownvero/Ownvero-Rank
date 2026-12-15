@@ -1,0 +1,41 @@
+{
+ "mode": "verify",
+ "base": "http://127.0.0.1:5173",
+ "checks": [
+  {
+   "check": "setup is closed after bootstrap",
+   "ok": true,
+   "detail": {
+    "needsBootstrap": false,
+    "bootstrapTokenRequired": true,
+    "setupBlocked": false
+   }
+  },
+  {
+   "check": "owner signs in",
+   "ok": true,
+   "detail": 200
+  },
+  {
+   "check": "project survived",
+   "ok": true,
+   "detail": [
+    "proj_d08f9e5c-9"
+   ]
+  },
+  {
+   "check": "page evidence survived",
+   "ok": true,
+   "detail": {
+    "status": 200,
+    "freshness": null,
+    "total": 1
+   }
+  },
+  {
+   "check": "settled job survived",
+   "ok": true,
+   "detail": "failed"
+  }
+ ]
+}
