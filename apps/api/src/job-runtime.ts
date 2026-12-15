@@ -96,7 +96,14 @@ export async function persistAudit(
   tenantId: string,
   projectId: string,
   result: PageAuditResult,
-  extra?: { crawlRunId?: string; internalLinks?: string[] },
+  extra?: {
+    crawlRunId?: string;
+    internalLinks?: string[];
+    crawlDepth?: number | null;
+    contentSimhash?: string | null;
+    hreflangLinks?: Array<{ hreflang: string; href: string }>;
+    customExtractions?: Array<{ name: string; kind: string; values: string[]; error?: string }>;
+  },
 ) {
   const [saved] = await db
     .insert(pageAudits)
@@ -122,6 +129,10 @@ export async function persistAudit(
       internalLinksJson: extra?.internalLinks ?? [],
       h1Count: result.h1s.length,
       imagesWithoutAlt: result.imagesWithoutAlt,
+      crawlDepth: extra?.crawlDepth ?? null,
+      contentSimhash: extra?.contentSimhash ?? null,
+      hreflangLinks: extra?.hreflangLinks ?? [],
+      customExtractions: extra?.customExtractions ?? [],
       dataOrigin: result.dataOrigin,
     })
     .returning();

@@ -64,14 +64,19 @@ import { registerWebsiteInvestigation } from './website-investigation.js';
 import { registerPageIntelligence } from './page-intelligence.js';
 import { registerEditorialRoutes } from './editorial.js';
 import { registerCompletionRoutes } from './completion-routes.js';
+import { registerTechnicalDepthRoutes } from './technical-depth-routes.js';
 import { synthesizeAndPersistOpportunities } from './workforce-runtime.js';
 import {
   analyzeServerLogs,
   auditHtmlDocument,
   classifyKeywordIntent,
   clusterKeywordsDeterministically,
+  computeContentSimhash,
   crawlLiveUrl,
   discoverSite,
+  extractHreflangLinks,
+  runCustomExtractions,
+  type CustomExtractionRule,
 } from '@signal/search-infra';
 import {
   ENGINE_CAPABILITIES,
@@ -691,7 +696,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
     const project = await getScopedProject(req.tenantCtx.tenantId, projectId);
     if (!project) return reply.code(404).send({ error: 'Project not found' });
 
-    const body = req.body as { url?: string; html?: string };
+    const body = req.body as { url?: string; html?: string; customRules?: CustomExtractionRule[] };
     if (!body?.url) return reply.code(400).send({ error: 'url is required' });
 
     let safeUrl: string;
@@ -711,7 +716,21 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
       const message = err instanceof Error ? err.message : 'Fetch failed';
       return reply.code(/SSRF_BLOCKED/.test(message) ? 400 : 502).send({ error: message });
     }
-    const saved = await persistAudit(db, req.tenantCtx.tenantId, projectId, result);
+    const extraDepth = body.html
+      ? {
+          contentSimhash: computeContentSimhash(body.html).simhash,
+          hreflangLinks: extractHreflangLinks(body.html, safeUrl).map((h) => ({ hreflang: h.hreflang, href: h.href })),
+          customExtractions: Array.isArray(body.customRules) && body.customRules.length > 0
+            ? runCustomExtractions(body.html, body.customRules).map((e) => ({
+                name: e.name,
+                kind: e.kind,
+                values: e.values,
+                ...(e.error ? { error: e.error } : {}),
+              }))
+            : [],
+        }
+      : undefined;
+    const saved = await persistAudit(db, req.tenantCtx.tenantId, projectId, result, extraDepth);
     const id = saved.id;
     const autoOpps = await synthesizeAndPersistOpportunities(db, req.tenantCtx.tenantId, projectId).catch(() => []);
 
@@ -1832,6 +1851,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
 
   registerSearchPerformance(app, db);
   registerWebsiteInvestigation(app, db);
+  registerTechnicalDepthRoutes(app, db);
   registerPageIntelligence(app, db);
   registerEditorialRoutes(app, db);
   registerCompletionRoutes(app, { db, queue, masterKey, fetchImpl: options.fetchImpl, recordAudit });
