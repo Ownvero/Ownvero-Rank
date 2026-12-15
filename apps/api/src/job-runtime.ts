@@ -24,7 +24,8 @@ import { assertStandardSerpQuery, dataForSeoLocation, type EngineId, type PageAu
 import { DurableJobQueue, type JobRow } from '@signal/jobs';
 import { ENGINE_CAPABILITIES, executeVisibilityProbe, probeAvailability, probeReservationCents, validateProbeTarget, ProviderUnavailableError } from '@signal/ai-visibility';
 import { type CrawlCheckpoint, CrawlPolicyError, RedirectLoopError, crawlLiveUrl, DataForSeoClient, runMultiPageSiteCrawl, SearchProviderUnavailableError } from '@signal/search-infra';
-import { buildWhiteLabelHtmlReport, executiveSummary } from '@signal/content-execution';
+import { buildWhiteLabelHtmlReport } from '@signal/content-execution';
+import { computeExecutiveSummarySql } from './executive-summary.js';
 import { synthesizeAndPersistOpportunities } from './workforce-runtime.js';
 
 export const PROVIDER_KEY_NAMES = ['openai', 'anthropic', 'google', 'perplexity', 'xai', 'dataforseo'] as const;
@@ -327,22 +328,22 @@ export const JOB_HANDLERS: Record<string, Handler> = {
 
   async report_generate({ db, job }) {
     const project = await loadProject(db, job);
-    const [tenantRow] = await db.select().from(tenants).where(eq(tenants.id, job.tenantId));
-    const [auditRows, crawlRows, obsRows, oppRows, revRows] = await Promise.all([
-      db.select().from(pageAudits).where(and(eq(pageAudits.tenantId, job.tenantId), eq(pageAudits.projectId, project.id))),
+    const [tenantRow, crawlRows, summary] = await Promise.all([
+      db.select().from(tenants).where(eq(tenants.id, job.tenantId)).then((r) => r[0]),
       db.select().from(crawlRuns).where(and(eq(crawlRuns.tenantId, job.tenantId), eq(crawlRuns.projectId, project.id))).orderBy(desc(crawlRuns.startedAt)).limit(1),
-      db.select().from(visibilityObservations).where(and(eq(visibilityObservations.tenantId, job.tenantId), eq(visibilityObservations.projectId, project.id))),
-      db.select().from(opportunities).where(and(eq(opportunities.tenantId, job.tenantId), eq(opportunities.projectId, project.id))).orderBy(desc(opportunities.priorityScore)),
-      db.select().from(revenueEvents).where(and(eq(revenueEvents.tenantId, job.tenantId), eq(revenueEvents.projectId, project.id))),
+      computeExecutiveSummarySql(db, job.tenantId, project),
     ]);
     const html = buildWhiteLabelHtmlReport({
       brand: tenantRow?.whiteLabelBrand ?? null,
       projectName: project.name,
       primaryDomain: project.primaryDomain,
       market: project.market,
-      ...executiveSummary(project, obsRows, auditRows, revRows, oppRows),
+      currency: summary.currency,
+      evidenceOrigin: summary.evidenceOrigin,
+      revenueEvents: summary.revenueEvents,
+      kpis: summary.kpis,
       crawlOrigin: crawlRows[0]?.dataOrigin,
-      topOpportunities: oppRows.filter(o => o.status === 'open').slice(0, 10),
+      topOpportunities: summary.topOpportunities,
       groupedIssues: ((crawlRows[0]?.groupedIssues as Array<{ code: string; severity: string; affectedCount: number; recommendation: string }>) ?? []).slice(0, 12),
     });
     const repId = `rep_${crypto.randomUUID().replace(/-/g, '').slice(0, 10)}`;

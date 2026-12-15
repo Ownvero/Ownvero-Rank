@@ -60,7 +60,6 @@ import {
 import {
   buildCsvExport,
   buildWhiteLabelHtmlReport,
-  executiveSummary,
   buildWhiteLabelPdfReport,
   EXECUTABLE_WORKFORCE,
   publishViaConnector,
@@ -71,6 +70,7 @@ import {
   type PublishConnectorConfig,
   type SpecialistAgentId,
 } from '@signal/content-execution';
+import { computeExecutiveSummarySql } from './executive-summary.js';
 import { credentialScope, vaultKey } from './credential-scope.js';
 import { registerPublicationRecovery } from './publication-recovery.js';
 import { workbook, workbookLimit, workbookMime } from './workbook.js';
@@ -1508,27 +1508,24 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
     if (format === 'xlsx' && !['keywords','audits','visibility','opportunities','revenue'].includes(dataset))
       throw httpError(400,'Select a supported export dataset.');
     if (!executive && body?.source !== undefined) throw httpError(400,'Tabular exports include all origins.');
-    const cap = format === 'xlsx' ? workbookLimit+1 : 2147483647;
-    const [kwRows, auditRows, crawlRows, obsRows, oppRows, revRows] = await Promise.all([
-      !executive && dataset === 'keywords' ? db.select().from(keywords).where(and(eq(keywords.tenantId, req.tenantCtx.tenantId), eq(keywords.projectId, projectId))).limit(cap) : [],
-      executive || dataset === 'audits'
-        ? db.select().from(pageAudits).where(and(eq(pageAudits.tenantId, req.tenantCtx.tenantId), eq(pageAudits.projectId, projectId))).limit(cap) : [],
-      executive
-        ? db.select().from(crawlRuns).where(and(eq(crawlRuns.tenantId, req.tenantCtx.tenantId), eq(crawlRuns.projectId, projectId))).orderBy(desc(crawlRuns.startedAt)).limit(1) : [],
-      executive || dataset === 'visibility'
-        ? db.select().from(visibilityObservations).where(and(eq(visibilityObservations.tenantId, req.tenantCtx.tenantId), eq(visibilityObservations.projectId, projectId))).limit(cap) : [],
-      executive || !['keywords', 'audits', 'visibility', 'revenue'].includes(dataset)
-        ? db.select().from(opportunities).where(and(eq(opportunities.tenantId, req.tenantCtx.tenantId), eq(opportunities.projectId, projectId))).orderBy(desc(opportunities.priorityScore)).limit(cap) : [],
-      executive || dataset === 'revenue'
-        ? db.select().from(revenueEvents).where(and(eq(revenueEvents.tenantId, req.tenantCtx.tenantId), eq(revenueEvents.projectId, projectId))).limit(cap) : [],
-    ]);
-
+    const cap = format === 'xlsx' ? workbookLimit + 1 : 50_000;
     let payloadText = '';
     let title = `${project.name} — ${dataset} report`;
 
     if (!executive) {
-      const tabular = async (headers: string[], rows: unknown[][]) => format === 'csv' ? buildCsvExport(headers,rows)
-        : (await workbook([tenantRow?.whiteLabelBrand?.brandName || 'SIGNAL',title].join(' · '),headers,rows)).toString('base64');
+      const [kwRows, auditRows, obsRows, oppRows, revRows] = await Promise.all([
+        dataset === 'keywords' ? db.select().from(keywords).where(and(eq(keywords.tenantId, req.tenantCtx.tenantId), eq(keywords.projectId, projectId))).limit(cap) : [],
+        dataset === 'audits'
+          ? db.select().from(pageAudits).where(and(eq(pageAudits.tenantId, req.tenantCtx.tenantId), eq(pageAudits.projectId, projectId))).limit(cap) : [],
+        dataset === 'visibility'
+          ? db.select().from(visibilityObservations).where(and(eq(visibilityObservations.tenantId, req.tenantCtx.tenantId), eq(visibilityObservations.projectId, projectId))).limit(cap) : [],
+        !['keywords', 'audits', 'visibility', 'revenue'].includes(dataset)
+          ? db.select().from(opportunities).where(and(eq(opportunities.tenantId, req.tenantCtx.tenantId), eq(opportunities.projectId, projectId))).orderBy(desc(opportunities.priorityScore)).limit(cap) : [],
+        dataset === 'revenue'
+          ? db.select().from(revenueEvents).where(and(eq(revenueEvents.tenantId, req.tenantCtx.tenantId), eq(revenueEvents.projectId, projectId))).limit(cap) : [],
+      ]);
+      const tabular = async (headers: string[], rows: unknown[][]) => format === 'csv' ? buildCsvExport(headers, rows)
+        : (await workbook([tenantRow?.whiteLabelBrand?.brandName || 'SIGNAL', title].join(' · '), headers, rows)).toString('base64');
       if (dataset === 'keywords') {
         payloadText = await tabular(
           ['Term', 'Cluster', 'Intent', 'Volume', 'Difficulty', 'Rank', 'CPC (minor units)', 'AI Overview', 'Origin', 'CPC Currency', 'Source', 'Record ID', 'Updated At', 'Market', 'Target URL'],
@@ -1561,14 +1558,21 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
         );
       }
     } else {
+      const [crawlRows, summary] = await Promise.all([
+        db.select().from(crawlRuns).where(and(eq(crawlRuns.tenantId, req.tenantCtx.tenantId), eq(crawlRuns.projectId, projectId))).orderBy(desc(crawlRuns.startedAt)).limit(1),
+        computeExecutiveSummarySql(db, req.tenantCtx.tenantId, project, body?.source, 10),
+      ]);
       const reportData = {
         brand: tenantRow?.whiteLabelBrand ?? null,
         projectName: project.name,
         primaryDomain: project.primaryDomain,
         market: project.market,
-        ...executiveSummary(project, obsRows, auditRows, revRows, oppRows, body?.source),
+        currency: summary.currency,
+        evidenceOrigin: summary.evidenceOrigin,
+        revenueEvents: summary.revenueEvents,
+        kpis: summary.kpis,
         crawlOrigin: crawlRows[0]?.dataOrigin,
-        topOpportunities: oppRows.filter(o => o.status === 'open').slice(0, 10),
+        topOpportunities: summary.topOpportunities,
         groupedIssues: ((crawlRows[0]?.groupedIssues as Array<{ code: string; severity: string; affectedCount: number; recommendation: string }>) ?? []).slice(0, 12),
       };
       if (format === 'pdf') {

@@ -24,6 +24,10 @@ export const tenants = pgTable('tenants', {
     accentHex?: string;
     reportFooter?: string;
   }>(),
+  emergencySuspendedAt: timestamp('emergency_suspended_at', { withTimezone: true }),
+  emergencySuspendReason: text('emergency_suspend_reason'),
+  emergencySuspendedBy: text('emergency_suspended_by'),
+  requireDualApproval: boolean('require_dual_approval').default(false).notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
@@ -42,7 +46,8 @@ export const memberships = pgTable('memberships', {
   id: text('id').primaryKey(),
   tenantId: text('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }),
   userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-  role: text('role').notNull(), // owner | admin | editor | analyst | viewer
+  role: text('role').notNull(), // owner | admin | editor | analyst | viewer | client
+  projectScoped: boolean('project_scoped').default(false).notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 }, (t) => [
   uniqueIndex('memberships_tenant_user_uidx').on(t.tenantId, t.userId),
@@ -107,6 +112,8 @@ export const encryptedSecrets = pgTable('encrypted_secrets', {
   ciphertext: text('ciphertext').notNull(),
   iv: text('iv').notNull(),
   authTag: text('auth_tag').notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }),
+  metadata: jsonb('metadata').$type<Record<string, unknown>>(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 }, (t) => [
   unique('secrets_scope_key').on(t.tenantId, t.provider, t.keyName, t.projectId).nullsNotDistinct(),
@@ -134,6 +141,11 @@ export const pageAudits = pgTable('page_audits', {
   lighthouseJson: jsonb('lighthouse_json').$type<Record<string, unknown>>(),
   h1Count: integer('h1_count').notNull().default(0),
   imagesWithoutAlt: integer('images_without_alt').notNull().default(0),
+  crawlDepth: integer('crawl_depth'),
+  contentSimhash: text('content_simhash'),
+  hreflangLinks: jsonb('hreflang_links').$type<Array<{ hreflang: string; href: string }>>().default([]).notNull(),
+  customExtractions: jsonb('custom_extractions').$type<Array<{ name: string; kind: string; values: string[]; error?: string }>>().default([]).notNull(),
+  renderedDiff: jsonb('rendered_diff').$type<Record<string, unknown>>(),
   dataOrigin: text('data_origin').notNull().default('live_observed'),
   fetchedAt: timestamp('fetched_at', { withTimezone: true }).defaultNow().notNull(),
 }, (t) => [
@@ -160,6 +172,9 @@ export const visibilityObservations = pgTable('visibility_observations', {
   positionRank: integer('position_rank'),
   brandDetection: jsonb('brand_detection').$type<Record<string, unknown>>().notNull(),
   citations: jsonb('citations').$type<Array<Record<string, unknown>>>().default([]).notNull(),
+  queryFanouts: jsonb('query_fanouts').$type<{ state: 'not_exposed' | 'empty' | 'populated'; queries: string[] }>(),
+  shoppingResults: jsonb('shopping_results').$type<{ state: 'not_exposed' | 'empty' | 'populated'; surface?: string; items: Array<Record<string, unknown>> }>(),
+  factConflicts: jsonb('fact_conflicts').$type<Array<Record<string, unknown>>>().default([]).notNull(),
   costCents: doublePrecision('cost_cents').notNull().default(0),
   tokensIn: integer('tokens_in').notNull().default(0),
   tokensOut: integer('tokens_out').notNull().default(0),
@@ -228,6 +243,8 @@ export const contentDocuments = pgTable('content_documents', {
   briefJson: jsonb('brief_json').$type<Record<string, unknown>>(),
   factualGateReport: jsonb('factual_gate_report').$type<Record<string, unknown>>(),
   cmsTarget: text('cms_target').default('git_pr'),
+  autoDispatchApproved: boolean('auto_dispatch_approved').default(false).notNull(),
+  scheduledApprovalId: text('scheduled_approval_id'),
   publishedAt: timestamp('published_at', { withTimezone: true }),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });
@@ -402,8 +419,12 @@ export const rankSnapshots = pgTable('rank_snapshots', {
   term: text('term').notNull(),
   engine: text('engine').notNull().default('google_organic'),
   market: text('market').notNull().default('UK'),
+  device: text('device').notNull().default('desktop'),
+  language: text('language').notNull().default('en'),
+  location: text('location'),
   rank: integer('rank'),
   rankedUrl: text('ranked_url'),
+  observedUrl: text('observed_url'),
   aiOverviewPresent: boolean('ai_overview_present').notNull().default(false),
   serpFeatures: jsonb('serp_features').$type<string[]>().default([]).notNull(),
   topResults: jsonb('top_results').$type<Array<Record<string, unknown>>>().default([]).notNull(),
@@ -446,7 +467,7 @@ export const publishConnectors = pgTable('publish_connectors', {
   id: text('id').primaryKey(),
   tenantId: text('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }),
   projectId: text('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
-  kind: text('kind').notNull(), // wordpress | github_pr | webhook
+  kind: text('kind').notNull(), // wordpress | github_pr | webhook | ghost | webflow | shopify
   name: text('name').notNull(),
   config: jsonb('config').$type<Record<string, unknown>>().default({}).notNull(),
   enabled: boolean('enabled').notNull().default(true),
@@ -489,10 +510,13 @@ export const generatedReports = pgTable('generated_reports', {
   tenantId: text('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }),
   projectId: text('project_id').references(() => projects.id, { onDelete: 'cascade' }),
   reportType: text('report_type').notNull(),
-  format: text('format').notNull(), // html | csv | json
+  format: text('format').notNull(), // html | csv | json | pdf | xlsx
   title: text('title').notNull(),
   targetUrl: text('target_url'),
   payloadText: text('payload_text').notNull(),
+  templateId: text('template_id'),
+  deliveryStatus: text('delivery_status').notNull().default('archived'),
+  deliveryReceipt: jsonb('delivery_receipt').$type<Record<string, unknown>>(),
   createdBy: text('created_by').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
@@ -527,3 +551,125 @@ export const researchSnapshots = pgTable('research_snapshots', {
   digest: text('digest').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 }, t => [uniqueIndex('research_series_day').on(t.tenantId,t.projectId,t.kind,t.source,t.cohort,t.day)]);
+
+/** Project-scoped staff & named client access grants within a tenant. */
+export const projectMemberships = pgTable('project_memberships', {
+  id: text('id').primaryKey(),
+  tenantId: text('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }),
+  projectId: text('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  role: text('role').notNull(), // owner | admin | editor | analyst | viewer | client
+  grantedBy: text('granted_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [
+  uniqueIndex('project_memberships_tenant_project_user_uidx').on(t.tenantId, t.projectId, t.userId),
+]);
+
+/** Durable first-party daily series for GA4 landing pages and GBP daily performance. */
+export const firstPartyDailyMetrics = pgTable('first_party_daily_metrics', {
+  tenantId: text('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }),
+  projectId: text('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
+  provider: text('provider').notNull(), // ga4 | gbp | gsc | bing
+  day: date('day').notNull(),
+  dimensionKey: text('dimension_key').notNull(),
+  dimensionLabel: text('dimension_label').notNull(),
+  metrics: jsonb('metrics').$type<Record<string, number | null>>().notNull(),
+  dataOrigin: text('data_origin').notNull().default('live_observed'),
+  recordedAt: timestamp('recorded_at', { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [primaryKey({ columns: [t.tenantId, t.projectId, t.provider, t.day, t.dimensionKey] })]);
+
+/** Revision-bound editorial comments. */
+export const contentComments = pgTable('content_comments', {
+  id: text('id').primaryKey(),
+  tenantId: text('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }),
+  projectId: text('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
+  documentId: text('document_id').notNull().references(() => contentDocuments.id, { onDelete: 'cascade' }),
+  documentVersion: integer('document_version').notNull(),
+  authorId: text('author_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  body: text('body').notNull(),
+  resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+  resolvedBy: text('resolved_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+/** Authority & PR outreach / backlink reclamation prospects (human-reviewed). */
+export const linkProspects = pgTable('link_prospects', {
+  id: text('id').primaryKey(),
+  tenantId: text('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }),
+  projectId: text('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
+  kind: text('kind').notNull(), // broken_backlink | link_intersect | unlinked_mention | lost_link
+  targetUrl: text('target_url').notNull(),
+  referringDomain: text('referring_domain').notNull(),
+  referringUrl: text('referring_url'),
+  anchorText: text('anchor_text'),
+  contactHint: text('contact_hint'),
+  draftPitch: text('draft_pitch'),
+  status: text('status').notNull().default('identified'),
+  approvedBy: text('approved_by').references(() => users.id, { onDelete: 'set null' }),
+  approvedAt: timestamp('approved_at', { withTimezone: true }),
+  notes: text('notes'),
+  evidence: jsonb('evidence').$type<Record<string, unknown>>().default({}).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+/** Local SEO approval-gated review inbox. */
+export const localReviews = pgTable('local_reviews', {
+  id: text('id').primaryKey(),
+  tenantId: text('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }),
+  projectId: text('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
+  locationId: text('location_id').notNull(),
+  locationName: text('location_name').notNull(),
+  provider: text('provider').notNull().default('gbp'),
+  externalReviewId: text('external_review_id').notNull(),
+  reviewerName: text('reviewer_name').notNull(),
+  rating: integer('rating').notNull(),
+  reviewText: text('review_text').notNull(),
+  reviewHash: text('review_hash').notNull(),
+  publishedAt: timestamp('published_at', { withTimezone: true }).notNull(),
+  draftReply: text('draft_reply'),
+  replyStatus: text('reply_status').notNull().default('unanswered'),
+  approvedBy: text('approved_by').references(() => users.id, { onDelete: 'set null' }),
+  approvedAt: timestamp('approved_at', { withTimezone: true }),
+  approvedReviewHash: text('approved_review_hash'),
+  postedAt: timestamp('posted_at', { withTimezone: true }),
+  receipt: jsonb('receipt').$type<Record<string, unknown>>(),
+  dataOrigin: text('data_origin').notNull().default('imported'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+/** Local SEO NAP citation consistency listings. */
+export const napListings = pgTable('nap_listings', {
+  id: text('id').primaryKey(),
+  tenantId: text('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }),
+  projectId: text('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
+  directory: text('directory').notNull(),
+  listingUrl: text('listing_url'),
+  observedName: text('observed_name'),
+  observedAddress: text('observed_address'),
+  observedPhone: text('observed_phone'),
+  observedWebsite: text('observed_website'),
+  observedHours: text('observed_hours'),
+  status: text('status').notNull().default('consistent'),
+  mismatches: jsonb('mismatches').$type<Array<{ field: string; expected: string; observed: string | null }>>().default([]).notNull(),
+  checkedAt: timestamp('checked_at', { withTimezone: true }).defaultNow().notNull(),
+  dataOrigin: text('data_origin').notNull().default('imported'),
+});
+
+/** Configurable agency report templates & cross-domain KPI builders. */
+export const reportTemplates = pgTable('report_templates', {
+  id: text('id').primaryKey(),
+  tenantId: text('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }),
+  projectId: text('project_id').references(() => projects.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  description: text('description'),
+  sections: jsonb('sections').$type<string[]>().default([]).notNull(),
+  kpiMetrics: jsonb('kpi_metrics').$type<string[]>().default([]).notNull(),
+  customNote: text('custom_note'),
+  scheduleCron: text('schedule_cron'),
+  deliveryWebhookUrl: text('delivery_webhook_url'),
+  createdBy: text('created_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
