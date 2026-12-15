@@ -51,3 +51,21 @@ pnpm exec tsx scripts/benchmark-pages.ts > pages.json
 pnpm exec tsx scripts/benchmark-reports.ts > reports.json
 SIGNAL_CRAWL_SCALE=1 pnpm exec vitest run apps/api/src/crawl-jobs.test.ts -t 'staged URL'
 ```
+
+---
+
+## SIGNAL V2.1 Addendum — 100k-Page Snapshot & SQL Report Benchmarks (15 December 2026)
+
+Commit `6d74c27` (`0015_v21_scale_and_governance`, statement-triggered `page_inventory_snapshots`/`page_inventory_rows`, GIN `page_lookup_citation_gin`, and `apps/api/src/executive-summary.ts`) was measured on PostgreSQL 16.16 (`work_mem = 4MB`, `shared_buffers = 128MB`, 2-vCPU x86-64 Linux VM) using the exact `scripts/benchmark-pages.ts` (100,000 URLs, 371,000+ evidence rows) and `scripts/benchmark-reports.ts` workloads:
+
+| Operation | V2.0 on Same VM (p50 / p95 ms) | V2.1 Measured (p50 / p95 ms) | Improvement (p95) |
+| --- | ---: | ---: | ---: |
+| Page inventory by attention (`attention`) | 4,124.51 / 4,270.09 | **10.73 / 14.98** *(cold snapshot build: 12.64 s)* | **285x faster** |
+| Filtered page inventory (`filtered`) | 3,919.74 / 4,066.52 | **246.93 / 255.17** | **16x faster** |
+| Single page with six evidence groups (`detail`) | 233.47 / 263.19 | **15.22 / 18.73** | **14x faster** |
+| Executive PDF generation (seq / 4-concurrent) | — | **22.65 / 36.97** · **68.14 / 103.55** | SQL-aggregated summary |
+| CSV generation (seq / 4-concurrent) | — | **14.18 / 26.21** · **40.51 / 44.97** | Bounded streaming |
+| XLSX generation (seq / 4-concurrent) | — | **27.01 / 34.51** · **52.34 / 80.01** | Bounded workbook |
+
+All 9 segment counts, 25 ranked rows, and 20 single-page detail evidence assertions passed with 100% parity against the uncached baseline. See [V2.1-COMPLETION.md](V2.1-COMPLETION.md).
+
