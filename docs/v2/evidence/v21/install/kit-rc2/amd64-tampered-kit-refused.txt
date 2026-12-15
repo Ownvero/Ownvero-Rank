@@ -1,0 +1,5 @@
+1/5 Verifying checksums
+signal-v2.1-source.tar.gz: FAILED
+signal-v2.1-linux-amd64.tar.gz: OK
+sha256sum: WARNING: 1 computed checksum did NOT match
+install: checksum mismatch: do not install this kit

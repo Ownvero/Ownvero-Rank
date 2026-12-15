@@ -84,13 +84,13 @@ Tools: Trivy 0.77.0 (DB of 15 December 2026), Syft 1.57.2, gitleaks 8.30.1 and `
 | Target | Vulnerabilities | Secrets | Misconfigurations |
 | --- | --- | --- | --- |
 | `signal-runtime` amd64 and arm64 (Alpine 3.25) | 0 | 0 | 0 |
-| `signal-web` amd64 and arm64 (Alpine 3.24, nginx 1.30.9) | 3 HIGH, 1 MEDIUM, all with fixed versions: BusyBox CVE-2026-140044 (busybox, busybox-binsh, ssl_client) and zlib CVE-2026-4738 | 0 | 0 |
+| `signal-web` amd64 and arm64 (Alpine 3.24, nginx 1.30.9), as shipped in the kit built from `e985bbf` | 0. The kit built from `6aa7447` had 3 HIGH and 1 MEDIUM: BusyBox CVE-2026-140044 (busybox, busybox-binsh, ssl_client 1.37.0-r31) and zlib CVE-2026-4738 (1.3.2-r1). The image now applies Alpine updates at build time: busybox 1.37.0-r32, zlib 1.4-r0. | 0 | 0 |
 | Repository (lockfile and Dockerfile) | 0 | 0 | 0 |
 | `pnpm audit --prod` (286 packages) | 0 | — | — |
 | `pnpm audit` including development (550 packages) | 0 after Vitest 3.2.7 → 4.1.12. Before the update: 2 critical and 3 moderate, all in the test runner (tinypool, @vitest/mocker). | — | — |
 | gitleaks, 110 commits and working tree | — | 4 matches, all false positives: a Workforce OS idempotency key (a SHA-256 digest), two fixed queue deduplication keys and an unsigned display label in historical seed data. No credential found. | — |
 
-The 4 web-image findings are fixed upstream. They remain because this build host cannot reach the Alpine package mirror. Rebuild on the next `nginx:1.30-alpine` base, or run `apk upgrade --no-cache busybox zlib` on a host that can reach the mirror. In the web container, BusyBox serves only the loopback health check. The release decision carries this as an open item.
+The image rows describe the images in the delivered kit, scanned from the archives after installation ([reports](evidence/v21/supply-chain/), [image IDs](evidence/v21/install/kit-rc2/kit-images.txt)). Trivy's database was downloaded at 04:25 UTC on 15 December 2026. **No known vulnerability is outstanding in the release images.** New advisories appear daily, so rescan before any wider distribution. The build-time `apk upgrade` uses the optional `build_ca` secret only for proxied builds; the shipped trust store matches the base image's 118 certificates, and nothing is left in `/tmp`.
 
 ### Findings still open
 

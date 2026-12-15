@@ -53,12 +53,12 @@ Each requirement of the V2.1 final completion brief carries one status:
 | Revocation and suspension | **VERIFIED** | Token revocation stops the next MCP call. Emergency suspension returns 423 across dispatch, schedules and workers. |
 | OAuth PKCE | **VERIFIED** locally / **EXTERNALLY BLOCKED** with real providers | S256, state replay 409, exchange, renewal and revocation in [final-workflows-v21.test.ts](apps/api/src/final-workflows-v21.test.ts) |
 | Crawler SSRF and DNS-rebinding tests | **VERIFIED** | [safe-http.test.ts](packages/search-infra/src/safe-http.test.ts), [crawl-policy.test.ts](packages/search-infra/src/crawl-policy.test.ts), [sibling-ssrf.test.ts](packages/content-execution/src/sibling-ssrf.test.ts) |
-| Trivy scan of application and images | **VERIFIED** | Runtime images 0 findings. Web images 4 fixable Alpine findings (open item). Repository 0. [supply-chain evidence](docs/v2/evidence/v21/supply-chain/) |
+| Trivy scan of application and images | **VERIFIED** | All four RC2 release images have 0 findings, scanned as delivered in the kit. The web image's BusyBox and zlib findings were fixed by applying Alpine updates at build time. Repository: 0. [Supply-chain evidence](docs/v2/evidence/v21/supply-chain/) |
 | Syft SBOMs | **VERIFIED** | SPDX and CycloneDX for the source and for all four images |
 | Dependency review | **VERIFIED** | `pnpm audit`: 0 production and 0 development advisories after the Vitest update |
 | Secrets review | **VERIFIED** | gitleaks over 110 commits and the working tree: 4 matches, all triaged false positives |
-| Licence review | **PARTIAL** | [LICENSE-REGISTER.md](docs/v2/LICENSE-REGISTER.md). All production npm licences are permissive. A SIGNAL licence, a notices file and GPL source offers are still needed. |
-| Licence keys cannot be forged | **PARTIAL** | Ed25519 V2 keys are sound. Legacy v1 checksum keys can be forged from the source ([security record](docs/v2/SECURITY-COMPLETION.md#findings-still-open)). |
+| Licence review | **PARTIAL** | [LICENSE-REGISTER.md](docs/v2/LICENSE-REGISTER.md). All production npm licences are permissive. Draft notices, the dependency inventory and the copyleft source manifest with a draft offer are in [docs/legal](docs/legal/README.md), awaiting legal review. The SIGNAL licence is **MISSING**. The source bundle is **EXTERNALLY BLOCKED**. |
+| Licence keys cannot be forged | **PARTIAL** | Ed25519 V2 keys are sound. Legacy v1 checksum keys can be forged from the source ([security record](docs/v2/SECURITY-COMPLETION.md#findings-still-open)). A backward-compatible [transition](docs/v2/LICENSE-TRANSITION.md) is prepared and rehearsed. Retiring v1 awaits founder approval. |
 | Independent penetration test | **EXTERNALLY BLOCKED** | — |
 
 ## 5. Final verification
@@ -94,8 +94,8 @@ Each requirement of the V2.1 final completion brief carries one status:
 
 | Deliverable | Status | Location |
 | --- | --- | --- |
-| Source archive, AMD64 and ARM64 image archives, install script, `SHA256SUMS` | **VERIFIED** (built and install-tested) | [Checksums](docs/v2/release/SHA256SUMS); reproducible with `scripts/build-release-kit.sh` |
-| Durable download location (GitHub release) | **EXTERNALLY BLOCKED** | Release creation was refused for this session (HTTP 403), and the public repository needs distribution clearance first. To create a draft, follow [docs/v2/release/README.md](docs/v2/release/README.md). |
+| Source archive, AMD64 and ARM64 image archives, install script, `SHA256SUMS` | **VERIFIED** (RC2 from `e985bbf`, install-tested as delivered) | [Checksums](docs/v2/release/SHA256SUMS), [handover](docs/v2/release/README.md), [evidence](docs/v2/evidence/v21/install/kit-rc2/) |
+| Durable private download location | See [STORAGE.md](docs/v2/release/STORAGE.md) | GitHub releases are refused for this session (HTTP 403). Public publication is out of scope. The kit goes to a private repository for the founders. |
 | Upgrade, backup, restore and rollback guides | **VERIFIED** | [OPERATIONS-V2.1.md](docs/v2/OPERATIONS-V2.1.md) |
 | Founder testing guide and acceptance checklist | **VERIFIED** | [FOUNDER-TESTING-GUIDE.md](docs/v2/FOUNDER-TESTING-GUIDE.md), [FOUNDER-ACCEPTANCE.md](docs/v2/FOUNDER-ACCEPTANCE.md) |
 | Screenshots, raw evidence, scan reports, SBOMs, licence register | **VERIFIED** | [docs/v2/evidence/v21](docs/v2/evidence/v21/), [LICENSE-REGISTER.md](docs/v2/LICENSE-REGISTER.md) |

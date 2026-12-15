@@ -1,0 +1,58 @@
+1/5 Verifying checksums
+signal-v2.1-source.tar.gz: OK
+signal-v2.1-linux-arm64.tar.gz: OK
+    A checksum detects damage. It cannot prove who produced the kit: obtain SHA256SUMS from a trusted source.
+2/5 Loading arm64 images
+Loaded image: signal-runtime:arm64
+Loaded image: signal-web:arm64
+3/5 Unpacking source into signal-v2.1
+4/5 Writing secrets to signal-v2.1/.env (owner-only)
+5/5 Starting SIGNAL (Compose project: signalrc2arm)
+ Network signalrc2arm_default Creating 
+ Volume signalrc2arm_signal_pgdata Creating 
+ Volume signalrc2arm_signal_pgdata Created 
+ Network signalrc2arm_default Created 
+ Container signalrc2arm-postgres-1 Creating 
+ Container signalrc2arm-postgres-1 Created 
+ Container signalrc2arm-api-1 Creating 
+ Container signalrc2arm-api-1 Created 
+ Container signalrc2arm-worker-1 Creating 
+ Container signalrc2arm-web-1 Creating 
+ Container signalrc2arm-worker-1 Created 
+ Container signalrc2arm-web-1 Created 
+ Container signalrc2arm-postgres-1 Starting 
+ Container signalrc2arm-postgres-1 Started 
+ Container signalrc2arm-postgres-1 Waiting 
+ Container signalrc2arm-postgres-1 Healthy 
+ Container signalrc2arm-api-1 Starting 
+ Container signalrc2arm-api-1 Started 
+ Container signalrc2arm-api-1 Waiting 
+ Container signalrc2arm-api-1 Healthy 
+ Container signalrc2arm-worker-1 Starting 
+ Container signalrc2arm-web-1 Starting 
+ Container signalrc2arm-worker-1 Started 
+ Container signalrc2arm-web-1 Started 
+ Container signalrc2arm-api-1 Waiting 
+ Container signalrc2arm-worker-1 Waiting 
+ Container signalrc2arm-web-1 Waiting 
+ Container signalrc2arm-postgres-1 Waiting 
+ Container signalrc2arm-api-1 Healthy 
+ Container signalrc2arm-postgres-1 Healthy 
+ Container signalrc2arm-web-1 Healthy 
+ Container signalrc2arm-worker-1 Healthy 
+
+SIGNAL is running at http://127.0.0.1:5173 (loopback only).
+
+Next steps:
+  1. Copy /tmp/claude-0/s/176254783334/scratchpad/rc2-arm64/kit/signal-v2.1/.env to protected recovery storage. Without SIGNAL_MASTER_KEY
+     the encrypted credentials in this database cannot be recovered.
+  2. Open the address above, choose "Set up SIGNAL" and enter the
+     SIGNAL_BOOTSTRAP_TOKEN value from .env to create the owner account.
+  3. Manage the stack from /tmp/claude-0/s/176254783334/scratchpad/rc2-arm64/kit/signal-v2.1 with:
+       export COMPOSE_PROJECT_NAME=signalrc2arm SIGNAL_ARCH=arm64
+       docker compose -f docker-compose.yml -f docs/v2/compose.images.yml ps
+  Put a TLS reverse proxy in front before exposing SIGNAL beyond this machine.
+
+real	0m49.041s
+user	0m1.195s
+sys	0m0.494s

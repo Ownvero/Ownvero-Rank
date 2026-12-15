@@ -3,18 +3,18 @@
   "Trivy": {
     "Version": "0.77.0"
   },
-  "ReportID": "01a2779d-b8f1-7ae1-8531-7cbdbfaaa082",
-  "CreatedAt": "2026-12-15T02:52:34.929716924Z",
-  "ArtifactID": "sha256:8c7a2b67e2d8228e187a8f403551d31ee32684946c3b9ffc5303b88f925233b3",
-  "ArtifactName": "signal-web:arm64",
+  "ReportID": "01a277fc-53f2-702b-b412-2e33aba29b1b",
+  "CreatedAt": "2026-12-15T04:35:54.994014315Z",
+  "ArtifactID": "sha256:7b8cad9f742cafe38c50be83beaee1d64dffa39c188bb650996632f8a40f22e3",
+  "ArtifactName": "/w/web-arm64.tar",
   "ArtifactType": "container_image",
   "Metadata": {
-    "Size": 71892480,
+    "Size": 73635840,
     "OS": {
       "Family": "alpine",
       "Name": "3.24.4"
     },
-    "ImageID": "sha256:8f3c2bf9856803c5a711d6b8d880d6096a234fbae97cdefb35c48cf01906f2d5",
+    "ImageID": "sha256:17a08aa62bed43fcc3e7e6d5dbd2d51ced4eaee332603f1753a6739aad0d0d50",
     "DiffIDs": [
       "sha256:3d971ddbca237031066ab6609a11ae2e9e5b109da24d5c5d94d2e584dd94bd54",
       "sha256:cf34f7303a16a62dcd8509911dac8bd7ac18846d4544824bed02d5f2906b1e43",
@@ -24,162 +24,165 @@
       "sha256:081b8026c7eecabb825cc0c864c25647b5cd50a5fa839f2c408e1aeb225f6ab9",
       "sha256:9d1044987bcbc57c848ddac7d3d16365cfb5881880a1ab4a304106ebc2c98c8b",
       "sha256:c6dfa3d71be79248842bc302dfe2340feb59948edd76acd989d6eab0d72b357a",
-      "sha256:4221e0164b21a6e92f5362d689487669034c055de30e7b29f21d77578be03a9c",
-      "sha256:a979ce7e847218e137816fc36b224267e9df7e3818a45149fe08e49be2b4a7e4",
-      "sha256:8903048dde2b7634be8360c32e62eaf0fa1fde7ea5b081eb726a90af602074b9"
+      "sha256:7c2bedd5e538bd8ea1bf0626bf55ba264298deb81ac4fd5d84c7e80072a607e3",
+      "sha256:acde8d074530c3b2f89ed0454a3c0cd9f49c3ba949b08c4ac13c9bfb3ae9e8ba",
+      "sha256:25d23eed50dd5180330950071fdac1a5394f548fdd25f50a7afafa9ae51f606d",
+      "sha256:7a679a70b43857b3b1737c5cd4140e82a0e2fdebab619cf72f99d1fbd4831252"
     ],
     "RepoTags": [
       "signal-web:arm64"
     ],
-    "RepoDigests": [
-      "signal-web@sha256:8f3c2bf9856803c5a711d6b8d880d6096a234fbae97cdefb35c48cf01906f2d5"
-    ],
     "Reference": "signal-web:arm64",
     "ImageConfig": {
       "architecture": "arm64",
-      "created": "2026-12-15T02:46:09.807617089Z",
+      "created": "2026-12-15T04:32:28.67275775Z",
       "history": [
         {
-          "created": "2026-11-05T18:00:31Z",
+          "created": "2026-11-05T18:00:31.536531372Z",
           "created_by": "ADD alpine-minirootfs-3.24.4-aarch64.tar.gz / # buildkit",
           "comment": "buildkit.dockerfile.v0"
         },
         {
-          "created": "2026-11-05T18:00:31Z",
+          "created": "2026-11-05T18:00:31.536531372Z",
           "created_by": "CMD [\"/bin/sh\"]",
           "comment": "buildkit.dockerfile.v0",
           "empty_layer": true
         },
         {
-          "created": "2026-12-09T21:24:52Z",
+          "created": "2026-12-09T21:24:52.083899332Z",
           "created_by": "LABEL maintainer=NGINX Docker Maintainers \u003cdocker-maint@nginx.com\u003e",
           "comment": "buildkit.dockerfile.v0",
           "empty_layer": true
         },
         {
-          "created": "2026-12-09T21:24:52Z",
+          "created": "2026-12-09T21:24:52.083899332Z",
           "created_by": "ENV NGINX_VERSION=1.30.9",
           "comment": "buildkit.dockerfile.v0",
           "empty_layer": true
         },
         {
-          "created": "2026-12-09T21:24:52Z",
+          "created": "2026-12-09T21:24:52.083899332Z",
           "created_by": "ENV PKG_RELEASE=1",
           "comment": "buildkit.dockerfile.v0",
           "empty_layer": true
         },
         {
-          "created": "2026-12-09T21:24:52Z",
+          "created": "2026-12-09T21:24:52.083899332Z",
           "created_by": "ENV DYNPKG_RELEASE=1",
           "comment": "buildkit.dockerfile.v0",
           "empty_layer": true
         },
         {
-          "created": "2026-12-09T21:24:52Z",
+          "created": "2026-12-09T21:24:52.083899332Z",
           "created_by": "RUN /bin/sh -c set -x     \u0026\u0026 addgroup -g 101 -S nginx     \u0026\u0026 adduser -S -D -H -u 101 -h /var/cache/nginx -s /sbin/nologin -G nginx -g nginx nginx     \u0026\u0026 apkArch=\"$(cat /etc/apk/arch)\"     \u0026\u0026 nginxPackages=\"         nginx=${NGINX_VERSION}-r${PKG_RELEASE}     \"     \u0026\u0026 apk add --no-cache --virtual .checksum-deps         openssl     \u0026\u0026 case \"$apkArch\" in         x86_64|aarch64)             set -x             \u0026\u0026 KEY_SHA512=\"e09fa32f0a0eab2b879ccbbc4d0e4fb9751486eedda75e35fac65802cc9faa266425edf83e261137a2f4d16281ce2c1a5f4502930fe75154723da014214f0655\"             \u0026\u0026 wget -O /tmp/nginx_signing.rsa.pub https://nginx.org/keys/nginx_signing.rsa.pub             \u0026\u0026 if echo \"$KEY_SHA512 */tmp/nginx_signing.rsa.pub\" | sha512sum -c -; then                 echo \"key verification succeeded!\";                 mv /tmp/nginx_signing.rsa.pub /etc/apk/keys/;             else                 echo \"key verification failed!\";                 exit 1;             fi             \u0026\u0026 DEPS=$(apk query --summarize depends --recursive --no-cache                        --repository \"@nginxorg https://nginx.org/packages/alpine/v$(egrep -o '^[0-9]+\\.[0-9]+' /etc/alpine-release)/main\"                        ${nginxPackages/=/@nginxorg=})             \u0026\u0026 apk add --no-cache $DEPS             \u0026\u0026 apk add --repositories-file /dev/null -X \"https://nginx.org/packages/alpine/v$(egrep -o '^[0-9]+\\.[0-9]+' /etc/alpine-release)/main\" --no-cache $nginxPackages             ;;         *)             set -x             \u0026\u0026 tempDir=\"$(mktemp -d)\"             \u0026\u0026 chown nobody:nobody $tempDir             \u0026\u0026 apk add --no-cache --virtual .build-deps                 gcc                 libc-dev                 make                 openssl-dev                 pcre2-dev                 zlib-dev                 linux-headers                 bash                 alpine-sdk                 findutils                 curl             \u0026\u0026 su nobody -s /bin/sh -c \"                 export HOME=${tempDir}                 \u0026\u0026 cd ${tempDir}                 \u0026\u0026 curl -f -L -O https://github.com/nginx/pkg-oss/archive/${NGINX_VERSION}-${PKG_RELEASE}.tar.gz                 \u0026\u0026 PKGOSSCHECKSUM=\\\"6f7cdf1c4f29b7a13fd3c0a75d74bd65431fb594256a21a04044145cd18e52d08d1a244fd8b3d7120b38c7a82145847ed9a0f9355af71962fe7f1d88a6658646 *${NGINX_VERSION}-${PKG_RELEASE}.tar.gz\\\"                 \u0026\u0026 if [ \\\"\\$(openssl sha512 -r ${NGINX_VERSION}-${PKG_RELEASE}.tar.gz)\\\" = \\\"\\$PKGOSSCHECKSUM\\\" ]; then                     echo \\\"pkg-oss tarball checksum verification succeeded!\\\";                 else                     echo \\\"pkg-oss tarball checksum verification failed!\\\";                     exit 1;                 fi                 \u0026\u0026 tar xzvf ${NGINX_VERSION}-${PKG_RELEASE}.tar.gz                 \u0026\u0026 cd pkg-oss-${NGINX_VERSION}-${PKG_RELEASE}                 \u0026\u0026 cd alpine                 \u0026\u0026 make base                 \u0026\u0026 apk index --allow-untrusted -o ${tempDir}/packages/alpine/${apkArch}/APKINDEX.tar.gz ${tempDir}/packages/alpine/${apkArch}/*.apk                 \u0026\u0026 abuild-sign -k ${tempDir}/.abuild/abuild-key.rsa ${tempDir}/packages/alpine/${apkArch}/APKINDEX.tar.gz                 \"             \u0026\u0026 cp ${tempDir}/.abuild/abuild-key.rsa.pub /etc/apk/keys/             \u0026\u0026 apk del --no-network .build-deps             \u0026\u0026 DEPS=$(apk query --summarize depends --recursive --no-cache                        --repository \"@nginxorg ${tempDir}/packages/alpine/\"                        ${nginxPackages/=/@nginxorg=})             \u0026\u0026 apk add --no-cache $DEPS             \u0026\u0026 apk add --repositories-file /dev/null -X ${tempDir}/packages/alpine/ --no-cache $nginxPackages             ;;     esac     \u0026\u0026 apk del --no-network .checksum-deps     \u0026\u0026 if [ -n \"$tempDir\" ]; then rm -rf \"$tempDir\"; fi     \u0026\u0026 if [ -f \"/etc/apk/keys/abuild-key.rsa.pub\" ]; then rm -f /etc/apk/keys/abuild-key.rsa.pub; fi     \u0026\u0026 apk add --no-cache gettext-envsubst     \u0026\u0026 apk add --no-cache tzdata     \u0026\u0026 ln -sf /dev/stdout /var/log/nginx/access.log     \u0026\u0026 ln -sf /dev/stderr /var/log/nginx/error.log     \u0026\u0026 mkdir /docker-entrypoint.d # buildkit",
           "comment": "buildkit.dockerfile.v0"
         },
         {
-          "created": "2026-12-09T21:24:52Z",
+          "created": "2026-12-09T21:24:52.116009083Z",
           "created_by": "COPY docker-entrypoint.sh / # buildkit",
           "comment": "buildkit.dockerfile.v0"
         },
         {
-          "created": "2026-12-09T21:24:52Z",
+          "created": "2026-12-09T21:24:52.140365159Z",
           "created_by": "COPY 10-listen-on-ipv6-by-default.sh /docker-entrypoint.d # buildkit",
           "comment": "buildkit.dockerfile.v0"
         },
         {
-          "created": "2026-12-09T21:24:52Z",
+          "created": "2026-12-09T21:24:52.168010694Z",
           "created_by": "COPY 15-local-resolvers.envsh /docker-entrypoint.d # buildkit",
           "comment": "buildkit.dockerfile.v0"
         },
         {
-          "created": "2026-12-09T21:24:52Z",
+          "created": "2026-12-09T21:24:52.195931401Z",
           "created_by": "COPY 20-envsubst-on-templates.sh /docker-entrypoint.d # buildkit",
           "comment": "buildkit.dockerfile.v0"
         },
         {
-          "created": "2026-12-09T21:24:52Z",
+          "created": "2026-12-09T21:24:52.224616477Z",
           "created_by": "COPY 30-tune-worker-processes.sh /docker-entrypoint.d # buildkit",
           "comment": "buildkit.dockerfile.v0"
         },
         {
-          "created": "2026-12-09T21:24:52Z",
+          "created": "2026-12-09T21:24:52.224616477Z",
           "created_by": "ENTRYPOINT [\"/docker-entrypoint.sh\"]",
           "comment": "buildkit.dockerfile.v0",
           "empty_layer": true
         },
         {
-          "created": "2026-12-09T21:24:52Z",
+          "created": "2026-12-09T21:24:52.224616477Z",
           "created_by": "EXPOSE map[80/tcp:{}]",
           "comment": "buildkit.dockerfile.v0",
           "empty_layer": true
         },
         {
-          "created": "2026-12-09T21:24:52Z",
+          "created": "2026-12-09T21:24:52.224616477Z",
           "created_by": "STOPSIGNAL SIGQUIT",
           "comment": "buildkit.dockerfile.v0",
           "empty_layer": true
         },
         {
-          "created": "2026-12-09T21:24:52Z",
+          "created": "2026-12-09T21:24:52.224616477Z",
           "created_by": "CMD [\"nginx\" \"-g\" \"daemon off;\"]",
           "comment": "buildkit.dockerfile.v0",
           "empty_layer": true
         },
         {
-          "created": "2026-12-09T21:29:30Z",
+          "created": "2026-12-09T21:29:30.999606893Z",
           "created_by": "ENV NJS_VERSION=1.0.2",
           "comment": "buildkit.dockerfile.v0",
           "empty_layer": true
         },
         {
-          "created": "2026-12-09T21:29:30Z",
+          "created": "2026-12-09T21:29:30.999606893Z",
           "created_by": "ENV NJS_RELEASE=1",
           "comment": "buildkit.dockerfile.v0",
           "empty_layer": true
         },
         {
-          "created": "2026-12-09T21:29:30Z",
+          "created": "2026-12-09T21:29:30.999606893Z",
           "created_by": "ENV ACME_VERSION=0.4.2",
           "comment": "buildkit.dockerfile.v0",
           "empty_layer": true
         },
         {
-          "created": "2026-12-09T21:29:30Z",
+          "created": "2026-12-09T21:29:30.999606893Z",
           "created_by": "RUN /bin/sh -c set -x     \u0026\u0026 apkArch=\"$(cat /etc/apk/arch)\"     \u0026\u0026 nginxPackages=\"         nginx=${NGINX_VERSION}-r${PKG_RELEASE}         nginx-module-xslt=${NGINX_VERSION}-r${DYNPKG_RELEASE}         nginx-module-geoip=${NGINX_VERSION}-r${DYNPKG_RELEASE}         nginx-module-image-filter=${NGINX_VERSION}-r${DYNPKG_RELEASE}         nginx-module-njs=${NGINX_VERSION}.${NJS_VERSION}-r${NJS_RELEASE}         nginx-module-acme=${NGINX_VERSION}.${ACME_VERSION}-r${PKG_RELEASE}     \"     \u0026\u0026 apk add --no-cache --virtual .checksum-deps         openssl     \u0026\u0026 case \"$apkArch\" in         x86_64|aarch64)             apk add -X \"https://nginx.org/packages/alpine/v$(egrep -o '^[0-9]+\\.[0-9]+' /etc/alpine-release)/main\" --no-cache $nginxPackages             ;;         *)             set -x             \u0026\u0026 tempDir=\"$(mktemp -d)\"             \u0026\u0026 chown nobody:nobody $tempDir             \u0026\u0026 apk add --no-cache --virtual .build-deps                 gcc                 libc-dev                 make                 openssl-dev                 pcre2-dev                 zlib-dev                 linux-headers                 libxslt-dev                 gd-dev                 geoip-dev                 libedit-dev                 bash                 alpine-sdk                 findutils                 curl                 cargo                 clang-libclang             \u0026\u0026 su nobody -s /bin/sh -c \"                 export HOME=${tempDir}                 \u0026\u0026 cd ${tempDir}                 \u0026\u0026 curl -f -L -O https://github.com/nginx/pkg-oss/archive/${NGINX_VERSION}-${PKG_RELEASE}.tar.gz                 \u0026\u0026 PKGOSSCHECKSUM=\\\"6f7cdf1c4f29b7a13fd3c0a75d74bd65431fb594256a21a04044145cd18e52d08d1a244fd8b3d7120b38c7a82145847ed9a0f9355af71962fe7f1d88a6658646 *${NGINX_VERSION}-${PKG_RELEASE}.tar.gz\\\"                 \u0026\u0026 if [ \\\"\\$(openssl sha512 -r ${NGINX_VERSION}-${PKG_RELEASE}.tar.gz)\\\" = \\\"\\$PKGOSSCHECKSUM\\\" ]; then                     echo \\\"pkg-oss tarball checksum verification succeeded!\\\";                 else                     echo \\\"pkg-oss tarball checksum verification failed!\\\";                     exit 1;                 fi                 \u0026\u0026 tar xzvf ${NGINX_VERSION}-${PKG_RELEASE}.tar.gz                 \u0026\u0026 cd pkg-oss-${NGINX_VERSION}-${PKG_RELEASE}                 \u0026\u0026 cd alpine                 \u0026\u0026 export BUILDTARGET=\\\"module-geoip module-image-filter module-njs module-xslt module-acme\\\"                 \u0026\u0026 if [ \\\"\\$(apk --print-arch)\\\" = \\\"armhf\\\" ]; then BUILDTARGET=\\\"\\$( echo \\$BUILDTARGET | sed 's,module-acme,,' )\\\"; fi                 \u0026\u0026 make \\$BUILDTARGET                 \u0026\u0026 apk index --allow-untrusted -o ${tempDir}/packages/alpine/${apkArch}/APKINDEX.tar.gz ${tempDir}/packages/alpine/${apkArch}/*.apk                 \u0026\u0026 abuild-sign -k ${tempDir}/.abuild/abuild-key.rsa ${tempDir}/packages/alpine/${apkArch}/APKINDEX.tar.gz                 \"             \u0026\u0026 cp ${tempDir}/.abuild/abuild-key.rsa.pub /etc/apk/keys/             \u0026\u0026 apk del --no-network .build-deps             \u0026\u0026 if [ \"$apkArch\" = \"armhf\" ]; then nginxPackages=\"$( echo $nginxPackages | sed 's,nginx-module-acme=.*,,')\"; fi             \u0026\u0026 apk add -X ${tempDir}/packages/alpine/ --no-cache $nginxPackages             ;;     esac     \u0026\u0026 apk del --no-network .checksum-deps     \u0026\u0026 if [ -n \"$tempDir\" ]; then rm -rf \"$tempDir\"; fi     \u0026\u0026 if [ -f \"/etc/apk/keys/abuild-key.rsa.pub\" ]; then rm -f /etc/apk/keys/abuild-key.rsa.pub; fi     \u0026\u0026 apk add --no-cache curl ca-certificates # buildkit",
           "comment": "buildkit.dockerfile.v0"
         },
         {
-          "created": "2026-12-15T02:46:09Z",
+          "created": "2026-12-15T04:30:20.726767648Z",
+          "created_by": "RUN /bin/sh -c if [ -s /run/secrets/build_ca ]; then       cat /etc/ssl/certs/ca-certificates.crt /run/secrets/build_ca \u003e /tmp/build-ca.pem \u0026\u0026       export SSL_CERT_FILE=/tmp/build-ca.pem;     fi \u0026\u0026     apk upgrade --no-cache \u0026\u0026 rm -f /tmp/build-ca.pem # buildkit",
+          "comment": "buildkit.dockerfile.v0"
+        },
+        {
+          "created": "2026-12-15T04:32:28.519331822Z",
           "created_by": "COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf # buildkit",
           "comment": "buildkit.dockerfile.v0"
         },
         {
-          "created": "2026-12-15T02:46:09Z",
+          "created": "2026-12-15T04:32:28.534700579Z",
           "created_by": "COPY /app/apps/web/dist /usr/share/nginx/html # buildkit",
           "comment": "buildkit.dockerfile.v0"
         },
         {
-          "created": "2026-12-15T02:46:09Z",
+          "created": "2026-12-15T04:32:28.67275775Z",
           "created_by": "RUN /bin/sh -c sed -i -e '/^user /d' -e 's#^pid .*#pid /tmp/nginx.pid;#' /etc/nginx/nginx.conf \u0026\u0026     chown -R nginx:nginx /var/cache/nginx # buildkit",
           "comment": "buildkit.dockerfile.v0"
         },
         {
-          "created": "2026-12-15T02:46:09Z",
+          "created": "2026-12-15T04:32:28.67275775Z",
           "created_by": "USER nginx",
           "comment": "buildkit.dockerfile.v0",
           "empty_layer": true
         },
         {
-          "created": "2026-12-15T02:46:09Z",
+          "created": "2026-12-15T04:32:28.67275775Z",
           "created_by": "EXPOSE [8080/tcp]",
           "comment": "buildkit.dockerfile.v0",
           "empty_layer": true
         },
         {
-          "created": "2026-12-15T02:46:09Z",
+          "created": "2026-12-15T04:32:28.67275775Z",
           "created_by": "HEALTHCHECK {Test:[CMD-SHELL wget -Y off -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1] Interval:15s Timeout:5s StartPeriod:5s StartInterval:0s Retries:3}",
           "comment": "buildkit.dockerfile.v0",
           "empty_layer": true
@@ -197,9 +200,10 @@
           "sha256:081b8026c7eecabb825cc0c864c25647b5cd50a5fa839f2c408e1aeb225f6ab9",
           "sha256:9d1044987bcbc57c848ddac7d3d16365cfb5881880a1ab4a304106ebc2c98c8b",
           "sha256:c6dfa3d71be79248842bc302dfe2340feb59948edd76acd989d6eab0d72b357a",
-          "sha256:4221e0164b21a6e92f5362d689487669034c055de30e7b29f21d77578be03a9c",
-          "sha256:a979ce7e847218e137816fc36b224267e9df7e3818a45149fe08e49be2b4a7e4",
-          "sha256:8903048dde2b7634be8360c32e62eaf0fa1fde7ea5b081eb726a90af602074b9"
+          "sha256:7c2bedd5e538bd8ea1bf0626bf55ba264298deb81ac4fd5d84c7e80072a607e3",
+          "sha256:acde8d074530c3b2f89ed0454a3c0cd9f49c3ba949b08c4ac13c9bfb3ae9e8ba",
+          "sha256:25d23eed50dd5180330950071fdac1a5394f548fdd25f50a7afafa9ae51f606d",
+          "sha256:7a679a70b43857b3b1737c5cd4140e82a0e2fdebab619cf72f99d1fbd4831252"
         ]
       },
       "config": {
@@ -231,7 +235,9 @@
           "ACME_VERSION=0.4.2"
         ],
         "Labels": {
-          "maintainer": "NGINX Docker Maintainers \u003cdocker-maint@nginx.com\u003e"
+          "maintainer": "NGINX Docker Maintainers \u003cdocker-maint@nginx.com\u003e",
+          "org.opencontainers.image.revision": "e985bbf4bff87454932c64d53b662a9334b2842e",
+          "org.opencontainers.image.version": "2.1.0-rc2"
         },
         "User": "nginx",
         "WorkingDir": "/",
@@ -284,25 +290,30 @@
         "DiffID": "sha256:c6dfa3d71be79248842bc302dfe2340feb59948edd76acd989d6eab0d72b357a"
       },
       {
+        "Size": 1743360,
+        "Digest": "sha256:5787c9bf948e0039872f94be4040a9556dd889c5a230690007937e2596ed623e",
+        "DiffID": "sha256:7c2bedd5e538bd8ea1bf0626bf55ba264298deb81ac4fd5d84c7e80072a607e3"
+      },
+      {
         "Size": 5120,
-        "Digest": "sha256:511ece0115ec379b88330cc222f88cd6b0f04d3cf95b3c4163225bc123be5e1c",
-        "DiffID": "sha256:4221e0164b21a6e92f5362d689487669034c055de30e7b29f21d77578be03a9c"
+        "Digest": "sha256:40f2fcc8f05d2f8a6e6e9be63ec038530d9751e2e91b2386d473bc70da9b3674",
+        "DiffID": "sha256:acde8d074530c3b2f89ed0454a3c0cd9f49c3ba949b08c4ac13c9bfb3ae9e8ba"
       },
       {
         "Size": 2789376,
-        "Digest": "sha256:6d7762d602566795cf35b4d126f25bbe57f2119c024081b8063c95128d7c7c3f",
-        "DiffID": "sha256:a979ce7e847218e137816fc36b224267e9df7e3818a45149fe08e49be2b4a7e4"
+        "Digest": "sha256:66afb61ec80d5e59ae6aa9e2a3c1ebb8fcfca81a67c7116786741476ed28cd4f",
+        "DiffID": "sha256:25d23eed50dd5180330950071fdac1a5394f548fdd25f50a7afafa9ae51f606d"
       },
       {
         "Size": 5120,
-        "Digest": "sha256:cbdd9e2b074da9238fc7f84ef3cc477cc66e1db67d16e7985625c13529368231",
-        "DiffID": "sha256:8903048dde2b7634be8360c32e62eaf0fa1fde7ea5b081eb726a90af602074b9"
+        "Digest": "sha256:f43f6585b4aef94e682048b82c7e86de90975c06e4ea182895cf4511f8b2a710",
+        "DiffID": "sha256:7a679a70b43857b3b1737c5cd4140e82a0e2fdebab619cf72f99d1fbd4831252"
       }
     ]
   },
   "Results": [
     {
-      "Target": "signal-web:arm64 (alpine 3.24.4)",
+      "Target": "/w/web-arm64.tar (alpine 3.24.4)",
       "Class": "os-pkgs",
       "Type": "alpine",
       "Packages": [
@@ -311,7 +322,7 @@
           "Name": "alpine-baselayout",
           "Identifier": {
             "PURL": "pkg:apk/alpine/alpine-baselayout@3.7.2-r1?arch=aarch64\u0026distro=3.24.4",
-            "UID": "fedc73cc6058a3f2"
+            "UID": "c35c484defd14387"
           },
           "Version": "3.7.2-r1",
           "Arch": "aarch64",
@@ -323,7 +334,7 @@
           "Maintainer": "Natanael Copa \u003cncopa@alpinelinux.org\u003e",
           "DependsOn": [
             "alpine-baselayout-data@3.7.2-r1",
-            "busybox-binsh@1.37.0-r31"
+            "busybox-binsh@1.37.0-r32"
           ],
           "Layer": {
             "Digest": "sha256:b90627b8f4292fd3cb63f0f27f0b11c37f04ba88ef3b78d4948ea0ace18c85e9",
@@ -543,35 +554,35 @@
           "AnalyzedBy": "apk"
         },
         {
-          "ID": "apk-tools@3.0.9-r0",
+          "ID": "apk-tools@3.0.12-r0",
           "Name": "apk-tools",
           "Identifier": {
-            "PURL": "pkg:apk/alpine/apk-tools@3.0.9-r0?arch=aarch64\u0026distro=3.24.4",
-            "UID": "8d50f7045ca44e0d"
+            "PURL": "pkg:apk/alpine/apk-tools@3.0.12-r0?arch=aarch64\u0026distro=3.24.4",
+            "UID": "23f34eee52574cde"
           },
-          "Version": "3.0.9-r0",
+          "Version": "3.0.12-r0",
           "Arch": "aarch64",
           "SrcName": "apk-tools",
-          "SrcVersion": "3.0.9-r0",
+          "SrcVersion": "3.0.12-r0",
           "Licenses": [
             "GPL-2.0-only"
           ],
           "Maintainer": "Natanael Copa \u003cncopa@alpinelinux.org\u003e",
           "DependsOn": [
             "ca-certificates-bundle@20261020-r0",
-            "libapk@3.0.9-r0",
+            "libapk@3.0.12-r0",
             "libcrypto3@3.5.10-r0",
             "musl@1.2.6-r3",
-            "zlib@1.3.2-r1"
+            "zlib@1.4-r0"
           ],
           "Layer": {
-            "Digest": "sha256:b90627b8f4292fd3cb63f0f27f0b11c37f04ba88ef3b78d4948ea0ace18c85e9",
-            "DiffID": "sha256:3d971ddbca237031066ab6609a11ae2e9e5b109da24d5c5d94d2e584dd94bd54"
+            "Digest": "sha256:5787c9bf948e0039872f94be4040a9556dd889c5a230690007937e2596ed623e",
+            "DiffID": "sha256:7c2bedd5e538bd8ea1bf0626bf55ba264298deb81ac4fd5d84c7e80072a607e3"
           },
-          "Digest": "sha1:df07d00ad4740c053ba097ea6098ecd8356377f4",
+          "Digest": "sha1:54a3806811a473b29ef5dbe761fdcc7818fc05d3",
           "Digests": [
             {
-              "Digest": "sha1:df07d00ad4740c053ba097ea6098ecd8356377f4",
+              "Digest": "sha1:54a3806811a473b29ef5dbe761fdcc7818fc05d3",
               "Source": "apk-installed-db"
             }
           ],
@@ -620,16 +631,16 @@
           "AnalyzedBy": "apk"
         },
         {
-          "ID": "busybox@1.37.0-r31",
+          "ID": "busybox@1.37.0-r32",
           "Name": "busybox",
           "Identifier": {
-            "PURL": "pkg:apk/alpine/busybox@1.37.0-r31?arch=aarch64\u0026distro=3.24.4",
-            "UID": "7d9a14a151129614"
+            "PURL": "pkg:apk/alpine/busybox@1.37.0-r32?arch=aarch64\u0026distro=3.24.4",
+            "UID": "fd612f7fe2b6ce74"
           },
-          "Version": "1.37.0-r31",
+          "Version": "1.37.0-r32",
           "Arch": "aarch64",
           "SrcName": "busybox",
-          "SrcVersion": "1.37.0-r31",
+          "SrcVersion": "1.37.0-r32",
           "Licenses": [
             "GPL-2.0-only"
           ],
@@ -638,13 +649,13 @@
             "musl@1.2.6-r3"
           ],
           "Layer": {
-            "Digest": "sha256:b90627b8f4292fd3cb63f0f27f0b11c37f04ba88ef3b78d4948ea0ace18c85e9",
-            "DiffID": "sha256:3d971ddbca237031066ab6609a11ae2e9e5b109da24d5c5d94d2e584dd94bd54"
+            "Digest": "sha256:5787c9bf948e0039872f94be4040a9556dd889c5a230690007937e2596ed623e",
+            "DiffID": "sha256:7c2bedd5e538bd8ea1bf0626bf55ba264298deb81ac4fd5d84c7e80072a607e3"
           },
-          "Digest": "sha1:71cffc2981f2d54b3937c25be2f5169b3fb04532",
+          "Digest": "sha1:82d2829dabebff54ce9c63b6ab93fdeb37f82a2d",
           "Digests": [
             {
-              "Digest": "sha1:71cffc2981f2d54b3937c25be2f5169b3fb04532",
+              "Digest": "sha1:82d2829dabebff54ce9c63b6ab93fdeb37f82a2d",
               "Source": "apk-installed-db"
             }
           ],
@@ -660,31 +671,31 @@
           "AnalyzedBy": "apk"
         },
         {
-          "ID": "busybox-binsh@1.37.0-r31",
+          "ID": "busybox-binsh@1.37.0-r32",
           "Name": "busybox-binsh",
           "Identifier": {
-            "PURL": "pkg:apk/alpine/busybox-binsh@1.37.0-r31?arch=aarch64\u0026distro=3.24.4",
-            "UID": "a900b46e1bd72698"
+            "PURL": "pkg:apk/alpine/busybox-binsh@1.37.0-r32?arch=aarch64\u0026distro=3.24.4",
+            "UID": "75eec17ebbca2da4"
           },
-          "Version": "1.37.0-r31",
+          "Version": "1.37.0-r32",
           "Arch": "aarch64",
           "SrcName": "busybox",
-          "SrcVersion": "1.37.0-r31",
+          "SrcVersion": "1.37.0-r32",
           "Licenses": [
             "GPL-2.0-only"
           ],
           "Maintainer": "Sören Tempel \u003csoeren+alpine@soeren-tempel.net\u003e",
           "DependsOn": [
-            "busybox@1.37.0-r31"
+            "busybox@1.37.0-r32"
           ],
           "Layer": {
-            "Digest": "sha256:b90627b8f4292fd3cb63f0f27f0b11c37f04ba88ef3b78d4948ea0ace18c85e9",
-            "DiffID": "sha256:3d971ddbca237031066ab6609a11ae2e9e5b109da24d5c5d94d2e584dd94bd54"
+            "Digest": "sha256:5787c9bf948e0039872f94be4040a9556dd889c5a230690007937e2596ed623e",
+            "DiffID": "sha256:7c2bedd5e538bd8ea1bf0626bf55ba264298deb81ac4fd5d84c7e80072a607e3"
           },
-          "Digest": "sha1:6b1f7722a3e7bb97d04e8ef906fd72c0667ba5d0",
+          "Digest": "sha1:36eac88ef113ae72247cc13aa39ede31a5a7158e",
           "Digests": [
             {
-              "Digest": "sha1:6b1f7722a3e7bb97d04e8ef906fd72c0667ba5d0",
+              "Digest": "sha1:36eac88ef113ae72247cc13aa39ede31a5a7158e",
               "Source": "apk-installed-db"
             }
           ],
@@ -733,7 +744,7 @@
           "Name": "ca-certificates",
           "Identifier": {
             "PURL": "pkg:apk/alpine/ca-certificates@20261020-r0?arch=aarch64\u0026distro=3.24.4",
-            "UID": "de5c0acbde01582b"
+            "UID": "e94cb8e7dd1a3174"
           },
           "Version": "20261020-r0",
           "Arch": "aarch64",
@@ -745,7 +756,7 @@
           ],
           "Maintainer": "Natanael Copa \u003cncopa@alpinelinux.org\u003e",
           "DependsOn": [
-            "busybox-binsh@1.37.0-r31",
+            "busybox-binsh@1.37.0-r32",
             "libcrypto3@3.5.10-r0",
             "musl@1.2.6-r3"
           ],
@@ -927,7 +938,7 @@
           "Name": "curl",
           "Identifier": {
             "PURL": "pkg:apk/alpine/curl@8.23.0-r0?arch=aarch64\u0026distro=3.24.4",
-            "UID": "5784832d1f6810bb"
+            "UID": "d9bf53b0e5154832"
           },
           "Version": "8.23.0-r0",
           "Arch": "aarch64",
@@ -940,7 +951,7 @@
           "DependsOn": [
             "libcurl@8.23.0-r0",
             "musl@1.2.6-r3",
-            "zlib@1.3.2-r1"
+            "zlib@1.4-r0"
           ],
           "Layer": {
             "Digest": "sha256:a8748e06117462f9b177b12623f7f4aba439ea80ec174d376e60a69ee49a1685",
@@ -964,7 +975,7 @@
           "Name": "fontconfig",
           "Identifier": {
             "PURL": "pkg:apk/alpine/fontconfig@2.17.1-r1?arch=aarch64\u0026distro=3.24.4",
-            "UID": "ec7528c124a1951b"
+            "UID": "d01dce2573fe8cba"
           },
           "Version": "2.17.1-r1",
           "Arch": "aarch64",
@@ -975,7 +986,7 @@
           ],
           "Maintainer": "Natanael Copa \u003cncopa@alpinelinux.org\u003e",
           "DependsOn": [
-            "busybox-binsh@1.37.0-r31",
+            "busybox-binsh@1.37.0-r32",
             "freetype@2.14.3-r0",
             "libexpat@2.11.0-r0",
             "musl@1.2.6-r3"
@@ -1080,7 +1091,7 @@
           "Name": "freetype",
           "Identifier": {
             "PURL": "pkg:apk/alpine/freetype@2.14.3-r0?arch=aarch64\u0026distro=3.24.4",
-            "UID": "eb79dfe137ca163d"
+            "UID": "6bcb31c88089353"
           },
           "Version": "2.14.3-r0",
           "Arch": "aarch64",
@@ -1096,7 +1107,7 @@
             "libbz2@1.0.8-r6",
             "libpng@1.6.59-r0",
             "musl@1.2.6-r3",
-            "zlib@1.3.2-r1"
+            "zlib@1.4-r0"
           ],
           "Layer": {
             "Digest": "sha256:a8748e06117462f9b177b12623f7f4aba439ea80ec174d376e60a69ee49a1685",
@@ -1190,16 +1201,16 @@
           "AnalyzedBy": "apk"
         },
         {
-          "ID": "libapk@3.0.9-r0",
+          "ID": "libapk@3.0.12-r0",
           "Name": "libapk",
           "Identifier": {
-            "PURL": "pkg:apk/alpine/libapk@3.0.9-r0?arch=aarch64\u0026distro=3.24.4",
-            "UID": "95105b827769ab94"
+            "PURL": "pkg:apk/alpine/libapk@3.0.12-r0?arch=aarch64\u0026distro=3.24.4",
+            "UID": "9e2fd4302265b3ee"
           },
-          "Version": "3.0.9-r0",
+          "Version": "3.0.12-r0",
           "Arch": "aarch64",
           "SrcName": "apk-tools",
-          "SrcVersion": "3.0.9-r0",
+          "SrcVersion": "3.0.12-r0",
           "Licenses": [
             "GPL-2.0-only"
           ],
@@ -1208,16 +1219,16 @@
             "libcrypto3@3.5.10-r0",
             "libssl3@3.5.10-r0",
             "musl@1.2.6-r3",
-            "zlib@1.3.2-r1"
+            "zlib@1.4-r0"
           ],
           "Layer": {
-            "Digest": "sha256:b90627b8f4292fd3cb63f0f27f0b11c37f04ba88ef3b78d4948ea0ace18c85e9",
-            "DiffID": "sha256:3d971ddbca237031066ab6609a11ae2e9e5b109da24d5c5d94d2e584dd94bd54"
+            "Digest": "sha256:5787c9bf948e0039872f94be4040a9556dd889c5a230690007937e2596ed623e",
+            "DiffID": "sha256:7c2bedd5e538bd8ea1bf0626bf55ba264298deb81ac4fd5d84c7e80072a607e3"
           },
-          "Digest": "sha1:768ecbe668787842f57b9613a87d3c794e29c49b",
+          "Digest": "sha1:034d2e20e744e96ad17fd96008fbfe0f3c84c929",
           "Digests": [
             {
-              "Digest": "sha1:768ecbe668787842f57b9613a87d3c794e29c49b",
+              "Digest": "sha1:034d2e20e744e96ad17fd96008fbfe0f3c84c929",
               "Source": "apk-installed-db"
             }
           ],
@@ -1383,7 +1394,7 @@
           "Name": "libcurl",
           "Identifier": {
             "PURL": "pkg:apk/alpine/libcurl@8.23.0-r0?arch=aarch64\u0026distro=3.24.4",
-            "UID": "55fdd319a0a22fa5"
+            "UID": "ce87b2908c34dcaf"
           },
           "Version": "8.23.0-r0",
           "Arch": "aarch64",
@@ -1403,7 +1414,7 @@
             "libssl3@3.5.10-r0",
             "musl@1.2.6-r3",
             "nghttp2-libs@1.70.0-r0",
-            "zlib@1.3.2-r1",
+            "zlib@1.4-r0",
             "zstd-libs@1.6.0-r1"
           ],
           "Layer": {
@@ -1569,7 +1580,7 @@
           "Name": "libgd",
           "Identifier": {
             "PURL": "pkg:apk/alpine/libgd@2.3.3-r10?arch=aarch64\u0026distro=3.24.4",
-            "UID": "c37208660112a953"
+            "UID": "8afa3a66ca44d18f"
           },
           "Version": "2.3.3-r10",
           "Arch": "aarch64",
@@ -1589,7 +1600,7 @@
             "libxpm@3.5.20-r0",
             "musl@1.2.6-r3",
             "tiff@4.7.2-r0",
-            "zlib@1.3.2-r1"
+            "zlib@1.4-r0"
           ],
           "Layer": {
             "Digest": "sha256:a8748e06117462f9b177b12623f7f4aba439ea80ec174d376e60a69ee49a1685",
@@ -1833,7 +1844,7 @@
           "Name": "libpng",
           "Identifier": {
             "PURL": "pkg:apk/alpine/libpng@1.6.59-r0?arch=aarch64\u0026distro=3.24.4",
-            "UID": "98634005e24a09af"
+            "UID": "593953c65514a799"
           },
           "Version": "1.6.59-r0",
           "Arch": "aarch64",
@@ -1845,7 +1856,7 @@
           "Maintainer": "Natanael Copa \u003cncopa@alpinelinux.org\u003e",
           "DependsOn": [
             "musl@1.2.6-r3",
-            "zlib@1.3.2-r1"
+            "zlib@1.4-r0"
           ],
           "Layer": {
             "Digest": "sha256:a8748e06117462f9b177b12623f7f4aba439ea80ec174d376e60a69ee49a1685",
@@ -2578,7 +2589,7 @@
           "Name": "libxml2",
           "Identifier": {
             "PURL": "pkg:apk/alpine/libxml2@2.13.9-r5?arch=aarch64\u0026distro=3.24.4",
-            "UID": "596f40c0a148d87f"
+            "UID": "32c6e20eca957a06"
           },
           "Version": "2.13.9-r5",
           "Arch": "aarch64",
@@ -2591,7 +2602,7 @@
           "DependsOn": [
             "musl@1.2.6-r3",
             "xz-libs@5.8.5-r0",
-            "zlib@1.3.2-r1"
+            "zlib@1.4-r0"
           ],
           "Layer": {
             "Digest": "sha256:a8748e06117462f9b177b12623f7f4aba439ea80ec174d376e60a69ee49a1685",
@@ -2949,7 +2960,7 @@
           "Name": "nginx",
           "Identifier": {
             "PURL": "pkg:apk/alpine/nginx@1.30.9-r1?arch=aarch64\u0026distro=3.24.4",
-            "UID": "29fc1f017f5d65b7"
+            "UID": "2f3da0f01cdb8c2d"
           },
           "Version": "1.30.9-r1",
           "Arch": "aarch64",
@@ -2962,12 +2973,12 @@
           ],
           "Maintainer": "NGINX Packaging \u003cnginx-packaging@f5.com\u003e",
           "DependsOn": [
-            "busybox-binsh@1.37.0-r31",
+            "busybox-binsh@1.37.0-r32",
             "libcrypto3@3.5.10-r0",
             "libssl3@3.5.10-r0",
             "musl@1.2.6-r3",
             "pcre2@10.49-r0",
-            "zlib@1.3.2-r1"
+            "zlib@1.4-r0"
           ],
           "Layer": {
             "Digest": "sha256:18d3ad9bbc5d9da89ac0e3615585eb3092bae0ef4093e8d445a2c596601c93be",
@@ -3006,7 +3017,7 @@
           "Name": "nginx-module-acme",
           "Identifier": {
             "PURL": "pkg:apk/alpine/nginx-module-acme@1.30.9.0.4.2-r1?arch=aarch64\u0026distro=3.24.4",
-            "UID": "6b2ba10dd0cfe5af"
+            "UID": "8527995e22f07fbf"
           },
           "Version": "1.30.9.0.4.2-r1",
           "Arch": "aarch64",
@@ -3019,7 +3030,7 @@
           ],
           "Maintainer": "NGINX Packaging \u003cnginx-packaging@f5.com\u003e",
           "DependsOn": [
-            "busybox-binsh@1.37.0-r31",
+            "busybox-binsh@1.37.0-r32",
             "libgcc@15.2.0-r5",
             "musl@1.2.6-r3",
             "nginx@1.30.9-r1"
@@ -3047,7 +3058,7 @@
           "Name": "nginx-module-geoip",
           "Identifier": {
             "PURL": "pkg:apk/alpine/nginx-module-geoip@1.30.9-r1?arch=aarch64\u0026distro=3.24.4",
-            "UID": "d065a4f440572822"
+            "UID": "3bba8d0a2a099913"
           },
           "Version": "1.30.9-r1",
           "Arch": "aarch64",
@@ -3060,7 +3071,7 @@
           ],
           "Maintainer": "NGINX Packaging \u003cnginx-packaging@f5.com\u003e",
           "DependsOn": [
-            "busybox-binsh@1.37.0-r31",
+            "busybox-binsh@1.37.0-r32",
             "geoip@1.6.12-r6",
             "musl@1.2.6-r3",
             "nginx@1.30.9-r1"
@@ -3090,7 +3101,7 @@
           "Name": "nginx-module-image-filter",
           "Identifier": {
             "PURL": "pkg:apk/alpine/nginx-module-image-filter@1.30.9-r1?arch=aarch64\u0026distro=3.24.4",
-            "UID": "8409fd432967a1f1"
+            "UID": "5053e86f29a8fd38"
           },
           "Version": "1.30.9-r1",
           "Arch": "aarch64",
@@ -3103,7 +3114,7 @@
           ],
           "Maintainer": "NGINX Packaging \u003cnginx-packaging@f5.com\u003e",
           "DependsOn": [
-            "busybox-binsh@1.37.0-r31",
+            "busybox-binsh@1.37.0-r32",
             "libgd@2.3.3-r10",
             "musl@1.2.6-r3",
             "nginx@1.30.9-r1"
@@ -3131,7 +3142,7 @@
           "Name": "nginx-module-njs",
           "Identifier": {
             "PURL": "pkg:apk/alpine/nginx-module-njs@1.30.9.1.0.2-r1?arch=aarch64\u0026distro=3.24.4",
-            "UID": "61f44b1e72bf2a10"
+            "UID": "28d5e02dd7f1c761"
           },
           "Version": "1.30.9.1.0.2-r1",
           "Arch": "aarch64",
@@ -3144,14 +3155,14 @@
           ],
           "Maintainer": "NGINX Packaging \u003cnginx-packaging@f5.com\u003e",
           "DependsOn": [
-            "busybox-binsh@1.37.0-r31",
+            "busybox-binsh@1.37.0-r32",
             "libcrypto3@3.5.10-r0",
             "libedit@20260508.3.1-r1",
             "libxml2@2.13.9-r5",
             "musl@1.2.6-r3",
             "nginx@1.30.9-r1",
             "pcre2@10.49-r0",
-            "zlib@1.3.2-r1"
+            "zlib@1.4-r0"
           ],
           "Layer": {
             "Digest": "sha256:a8748e06117462f9b177b12623f7f4aba439ea80ec174d376e60a69ee49a1685",
@@ -3180,7 +3191,7 @@
           "Name": "nginx-module-xslt",
           "Identifier": {
             "PURL": "pkg:apk/alpine/nginx-module-xslt@1.30.9-r1?arch=aarch64\u0026distro=3.24.4",
-            "UID": "e017a9248b15fe9c"
+            "UID": "62b3b8251e057e70"
           },
           "Version": "1.30.9-r1",
           "Arch": "aarch64",
@@ -3193,7 +3204,7 @@
           ],
           "Maintainer": "NGINX Packaging \u003cnginx-packaging@f5.com\u003e",
           "DependsOn": [
-            "busybox-binsh@1.37.0-r31",
+            "busybox-binsh@1.37.0-r32",
             "libxml2@2.13.9-r5",
             "libxslt@1.1.43-r4",
             "musl@1.2.6-r3",
@@ -3289,16 +3300,16 @@
           "AnalyzedBy": "apk"
         },
         {
-          "ID": "ssl_client@1.37.0-r31",
+          "ID": "ssl_client@1.37.0-r32",
           "Name": "ssl_client",
           "Identifier": {
-            "PURL": "pkg:apk/alpine/ssl_client@1.37.0-r31?arch=aarch64\u0026distro=3.24.4",
-            "UID": "4de02e4d434a5448"
+            "PURL": "pkg:apk/alpine/ssl_client@1.37.0-r32?arch=aarch64\u0026distro=3.24.4",
+            "UID": "ec7986a7fbe4957e"
           },
-          "Version": "1.37.0-r31",
+          "Version": "1.37.0-r32",
           "Arch": "aarch64",
           "SrcName": "busybox",
-          "SrcVersion": "1.37.0-r31",
+          "SrcVersion": "1.37.0-r32",
           "Licenses": [
             "GPL-2.0-only"
           ],
@@ -3309,13 +3320,13 @@
             "musl@1.2.6-r3"
           ],
           "Layer": {
-            "Digest": "sha256:b90627b8f4292fd3cb63f0f27f0b11c37f04ba88ef3b78d4948ea0ace18c85e9",
-            "DiffID": "sha256:3d971ddbca237031066ab6609a11ae2e9e5b109da24d5c5d94d2e584dd94bd54"
+            "Digest": "sha256:5787c9bf948e0039872f94be4040a9556dd889c5a230690007937e2596ed623e",
+            "DiffID": "sha256:7c2bedd5e538bd8ea1bf0626bf55ba264298deb81ac4fd5d84c7e80072a607e3"
           },
-          "Digest": "sha1:4107c3f70dda302e0c3ed46299419245a8a280b4",
+          "Digest": "sha1:cd2fe0c15b38d1f3797312fe116c3c8439609c31",
           "Digests": [
             {
-              "Digest": "sha1:4107c3f70dda302e0c3ed46299419245a8a280b4",
+              "Digest": "sha1:cd2fe0c15b38d1f3797312fe116c3c8439609c31",
               "Source": "apk-installed-db"
             }
           ],
@@ -3329,7 +3340,7 @@
           "Name": "tiff",
           "Identifier": {
             "PURL": "pkg:apk/alpine/tiff@4.7.2-r0?arch=aarch64\u0026distro=3.24.4",
-            "UID": "54f0db33b9ac0f60"
+            "UID": "27a6df0aee69e0b6"
           },
           "Version": "4.7.2-r0",
           "Arch": "aarch64",
@@ -3343,7 +3354,7 @@
             "libjpeg-turbo@3.1.3-r0",
             "libwebp@1.6.0-r0",
             "musl@1.2.6-r3",
-            "zlib@1.3.2-r1",
+            "zlib@1.4-r0",
             "zstd-libs@1.6.0-r1"
           ],
           "Layer": {
@@ -4035,16 +4046,16 @@
           "AnalyzedBy": "apk"
         },
         {
-          "ID": "zlib@1.3.2-r1",
+          "ID": "zlib@1.4-r0",
           "Name": "zlib",
           "Identifier": {
-            "PURL": "pkg:apk/alpine/zlib@1.3.2-r1?arch=aarch64\u0026distro=3.24.4",
-            "UID": "b649321ac3d0521"
+            "PURL": "pkg:apk/alpine/zlib@1.4-r0?arch=aarch64\u0026distro=3.24.4",
+            "UID": "495df79f59576e53"
           },
-          "Version": "1.3.2-r1",
+          "Version": "1.4-r0",
           "Arch": "aarch64",
           "SrcName": "zlib",
-          "SrcVersion": "1.3.2-r1",
+          "SrcVersion": "1.4-r0",
           "Licenses": [
             "Zlib"
           ],
@@ -4053,19 +4064,19 @@
             "musl@1.2.6-r3"
           ],
           "Layer": {
-            "Digest": "sha256:b90627b8f4292fd3cb63f0f27f0b11c37f04ba88ef3b78d4948ea0ace18c85e9",
-            "DiffID": "sha256:3d971ddbca237031066ab6609a11ae2e9e5b109da24d5c5d94d2e584dd94bd54"
+            "Digest": "sha256:5787c9bf948e0039872f94be4040a9556dd889c5a230690007937e2596ed623e",
+            "DiffID": "sha256:7c2bedd5e538bd8ea1bf0626bf55ba264298deb81ac4fd5d84c7e80072a607e3"
           },
-          "Digest": "sha1:8cfdc97165598834c9e85a2f84b0a1f0cf10b752",
+          "Digest": "sha1:7009c8146f90855e208cdf0b60f35df08bfec1c3",
           "Digests": [
             {
-              "Digest": "sha1:8cfdc97165598834c9e85a2f84b0a1f0cf10b752",
+              "Digest": "sha1:7009c8146f90855e208cdf0b60f35df08bfec1c3",
               "Source": "apk-installed-db"
             }
           ],
           "InstalledFiles": [
             "usr/lib/libz.so.1",
-            "usr/lib/libz.so.1.3.2"
+            "usr/lib/libz.so.1.4"
           ],
           "AnalyzedBy": "apk"
         },
@@ -4104,208 +4115,6 @@
             "usr/lib/libzstd.so.1.6.0"
           ],
           "AnalyzedBy": "apk"
-        }
-      ],
-      "Vulnerabilities": [
-        {
-          "VulnerabilityID": "CVE-2026-140044",
-          "PkgID": "busybox@1.37.0-r31",
-          "PkgName": "busybox",
-          "PkgIdentifier": {
-            "PURL": "pkg:apk/alpine/busybox@1.37.0-r31?arch=aarch64\u0026distro=3.24.4",
-            "UID": "7d9a14a151129614"
-          },
-          "InstalledVersion": "1.37.0-r31",
-          "FixedVersion": "1.37.0-r32",
-          "Status": "fixed",
-          "Layer": {
-            "Digest": "sha256:b90627b8f4292fd3cb63f0f27f0b11c37f04ba88ef3b78d4948ea0ace18c85e9",
-            "DiffID": "sha256:3d971ddbca237031066ab6609a11ae2e9e5b109da24d5c5d94d2e584dd94bd54"
-          },
-          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-140044",
-          "DataSource": {
-            "ID": "alpine",
-            "Name": "Alpine Secdb",
-            "URL": "https://secdb.alpinelinux.org/"
-          },
-          "Fingerprint": "sha256:ff6224ea3cdad3d66e1e0c1cab5100d9edd5296a27950536c2408e509ab27590",
-          "Title": "busybox: BusyBox: Information disclosure via unconfigured HTTP daemon document root",
-          "Description": "Alpine Linux busybox-extras-openrc 1.38.0-r8 starts BusyBox httpd without an explicit document root or reduced-privilege user when HTTPD_OPTS is unset. In the validated standard OpenRC boot path, the service runs as UID/GID 0 with / as its working directory and listens on port 80. Because BusyBox uses its current directory as the default HTTP home, an unauthenticated network client can retrieve URL-addressable files and special filesystem objects that the root process can open.",
-          "Severity": "HIGH",
-          "CweIDs": [
-            "CWE-552"
-          ],
-          "VendorSeverity": {
-            "redhat": 3
-          },
-          "CVSS": {
-            "redhat": {
-              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
-              "V3Score": 7.5
-            }
-          },
-          "References": [
-            "https://access.redhat.com/security/cve/CVE-2026-140044",
-            "https://fluidattacks.com/advisories/pulp",
-            "https://gitlab.alpinelinux.org/alpine/aports/-/blob/06463674236653aa3ba0795479b04675c29e668c/main/busybox/httpd.initd",
-            "https://gitlab.alpinelinux.org/alpine/aports/-/commit/670c4c332e98ff2e88db95867c088c82161d1cf5",
-            "https://nvd.nist.gov/vuln/detail/CVE-2026-140044",
-            "https://pkgs.alpinelinux.org/package/edge/main/x86_64/busybox-extras-openrc",
-            "https://www.cve.org/CVERecord?id=CVE-2026-140044"
-          ],
-          "PublishedDate": "2026-12-01T18:17:26.577Z",
-          "LastModifiedDate": "2026-12-01T22:17:59.123Z"
-        },
-        {
-          "VulnerabilityID": "CVE-2026-140044",
-          "PkgID": "busybox-binsh@1.37.0-r31",
-          "PkgName": "busybox-binsh",
-          "PkgIdentifier": {
-            "PURL": "pkg:apk/alpine/busybox-binsh@1.37.0-r31?arch=aarch64\u0026distro=3.24.4",
-            "UID": "a900b46e1bd72698"
-          },
-          "InstalledVersion": "1.37.0-r31",
-          "FixedVersion": "1.37.0-r32",
-          "Status": "fixed",
-          "Layer": {
-            "Digest": "sha256:b90627b8f4292fd3cb63f0f27f0b11c37f04ba88ef3b78d4948ea0ace18c85e9",
-            "DiffID": "sha256:3d971ddbca237031066ab6609a11ae2e9e5b109da24d5c5d94d2e584dd94bd54"
-          },
-          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-140044",
-          "DataSource": {
-            "ID": "alpine",
-            "Name": "Alpine Secdb",
-            "URL": "https://secdb.alpinelinux.org/"
-          },
-          "Fingerprint": "sha256:3e9e89574af47fae7d198d87c9c8c05db8cc61d0cb690a4be45a0fd31c297f84",
-          "Title": "busybox: BusyBox: Information disclosure via unconfigured HTTP daemon document root",
-          "Description": "Alpine Linux busybox-extras-openrc 1.38.0-r8 starts BusyBox httpd without an explicit document root or reduced-privilege user when HTTPD_OPTS is unset. In the validated standard OpenRC boot path, the service runs as UID/GID 0 with / as its working directory and listens on port 80. Because BusyBox uses its current directory as the default HTTP home, an unauthenticated network client can retrieve URL-addressable files and special filesystem objects that the root process can open.",
-          "Severity": "HIGH",
-          "CweIDs": [
-            "CWE-552"
-          ],
-          "VendorSeverity": {
-            "redhat": 3
-          },
-          "CVSS": {
-            "redhat": {
-              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
-              "V3Score": 7.5
-            }
-          },
-          "References": [
-            "https://access.redhat.com/security/cve/CVE-2026-140044",
-            "https://fluidattacks.com/advisories/pulp",
-            "https://gitlab.alpinelinux.org/alpine/aports/-/blob/06463674236653aa3ba0795479b04675c29e668c/main/busybox/httpd.initd",
-            "https://gitlab.alpinelinux.org/alpine/aports/-/commit/670c4c332e98ff2e88db95867c088c82161d1cf5",
-            "https://nvd.nist.gov/vuln/detail/CVE-2026-140044",
-            "https://pkgs.alpinelinux.org/package/edge/main/x86_64/busybox-extras-openrc",
-            "https://www.cve.org/CVERecord?id=CVE-2026-140044"
-          ],
-          "PublishedDate": "2026-12-01T18:17:26.577Z",
-          "LastModifiedDate": "2026-12-01T22:17:59.123Z"
-        },
-        {
-          "VulnerabilityID": "CVE-2026-140044",
-          "PkgID": "ssl_client@1.37.0-r31",
-          "PkgName": "ssl_client",
-          "PkgIdentifier": {
-            "PURL": "pkg:apk/alpine/ssl_client@1.37.0-r31?arch=aarch64\u0026distro=3.24.4",
-            "UID": "4de02e4d434a5448"
-          },
-          "InstalledVersion": "1.37.0-r31",
-          "FixedVersion": "1.37.0-r32",
-          "Status": "fixed",
-          "Layer": {
-            "Digest": "sha256:b90627b8f4292fd3cb63f0f27f0b11c37f04ba88ef3b78d4948ea0ace18c85e9",
-            "DiffID": "sha256:3d971ddbca237031066ab6609a11ae2e9e5b109da24d5c5d94d2e584dd94bd54"
-          },
-          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-140044",
-          "DataSource": {
-            "ID": "alpine",
-            "Name": "Alpine Secdb",
-            "URL": "https://secdb.alpinelinux.org/"
-          },
-          "Fingerprint": "sha256:78007cddca22a8e0ff7e73a0847918b744f64ead36a637038edeff1b2a31363f",
-          "Title": "busybox: BusyBox: Information disclosure via unconfigured HTTP daemon document root",
-          "Description": "Alpine Linux busybox-extras-openrc 1.38.0-r8 starts BusyBox httpd without an explicit document root or reduced-privilege user when HTTPD_OPTS is unset. In the validated standard OpenRC boot path, the service runs as UID/GID 0 with / as its working directory and listens on port 80. Because BusyBox uses its current directory as the default HTTP home, an unauthenticated network client can retrieve URL-addressable files and special filesystem objects that the root process can open.",
-          "Severity": "HIGH",
-          "CweIDs": [
-            "CWE-552"
-          ],
-          "VendorSeverity": {
-            "redhat": 3
-          },
-          "CVSS": {
-            "redhat": {
-              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
-              "V3Score": 7.5
-            }
-          },
-          "References": [
-            "https://access.redhat.com/security/cve/CVE-2026-140044",
-            "https://fluidattacks.com/advisories/pulp",
-            "https://gitlab.alpinelinux.org/alpine/aports/-/blob/06463674236653aa3ba0795479b04675c29e668c/main/busybox/httpd.initd",
-            "https://gitlab.alpinelinux.org/alpine/aports/-/commit/670c4c332e98ff2e88db95867c088c82161d1cf5",
-            "https://nvd.nist.gov/vuln/detail/CVE-2026-140044",
-            "https://pkgs.alpinelinux.org/package/edge/main/x86_64/busybox-extras-openrc",
-            "https://www.cve.org/CVERecord?id=CVE-2026-140044"
-          ],
-          "PublishedDate": "2026-12-01T18:17:26.577Z",
-          "LastModifiedDate": "2026-12-01T22:17:59.123Z"
-        },
-        {
-          "VulnerabilityID": "CVE-2026-4738",
-          "PkgID": "zlib@1.3.2-r1",
-          "PkgName": "zlib",
-          "PkgIdentifier": {
-            "PURL": "pkg:apk/alpine/zlib@1.3.2-r1?arch=aarch64\u0026distro=3.24.4",
-            "UID": "b649321ac3d0521"
-          },
-          "InstalledVersion": "1.3.2-r1",
-          "FixedVersion": "1.4-r0",
-          "Status": "fixed",
-          "Layer": {
-            "Digest": "sha256:b90627b8f4292fd3cb63f0f27f0b11c37f04ba88ef3b78d4948ea0ace18c85e9",
-            "DiffID": "sha256:3d971ddbca237031066ab6609a11ae2e9e5b109da24d5c5d94d2e584dd94bd54"
-          },
-          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-4738",
-          "DataSource": {
-            "ID": "alpine",
-            "Name": "Alpine Secdb",
-            "URL": "https://secdb.alpinelinux.org/"
-          },
-          "Fingerprint": "sha256:1c72f9fad24be4520ceb7e6d8d9d2f1a1507cf963d78416aec50028c6029bd0b",
-          "Title": "Improper Restriction of Operations within the Bounds of a Memory Buffe ...",
-          "Description": "Improper Restriction of Operations within the Bounds of a Memory Buffer vulnerability in OSGeo gdal (frmts/zlib/contrib/infback9 modules). This vulnerability is associated with program files inftree9.C‎.\n\nThis issue affects gdal: before 3.11.0.",
-          "Severity": "MEDIUM",
-          "CweIDs": [
-            "CWE-119"
-          ],
-          "VendorSeverity": {
-            "bitnami": 4,
-            "julia": 4,
-            "ubuntu": 2
-          },
-          "CVSS": {
-            "bitnami": {
-              "V40Vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:P/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H/E:A/S:P/AU:Y/R:U/V:C/RE:L/U:Amber",
-              "V40Score": 9.4
-            },
-            "julia": {
-              "V40Vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:P/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H/E:A/S:P/AU:Y/R:U/V:C/RE:L/U:Amber",
-              "V40Score": 9.4
-            }
-          },
-          "References": [
-            "https://github.com/OSGeo/gdal/pull/12244",
-            "https://github.com/advisories/GHSA-hp6p-5qh5-w9fj",
-            "https://nvd.nist.gov/vuln/detail/CVE-2026-4738",
-            "https://ubuntu.com/security/notices/USN-9224-1",
-            "https://www.cve.org/CVERecord?id=CVE-2026-4738"
-          ],
-          "PublishedDate": "2026-03-24T04:17:29Z",
-          "LastModifiedDate": "2026-06-17T10:57:09.03Z"
         }
       ]
     }

@@ -1,14 +1,4 @@
-
-Report Summary
-
-┌──────────────────────────────────────┬──────────┬─────────────────┬─────────┐
-│                Target                │   Type   │ Vulnerabilities │ Secrets │
-├──────────────────────────────────────┼──────────┼─────────────────┼─────────┤
-│ signal-runtime:arm64 (alpine 3.25.0) │  alpine  │        0        │    -    │
-├──────────────────────────────────────┼──────────┼─────────────────┼─────────┤
-│ app/package.json                     │ node-pkg │        0        │    -    │
-└──────────────────────────────────────┴──────────┴─────────────────┴─────────┘
-Legend:
-- '-': Not scanned
-- '0': Clean (no security findings detected)
-
+Trivy 0.77.0 scan of signal-runtime:arm64 from the V2.1 kit built from e985bbf
+Created: 2026-12-15T04:35:47.640954079Z
+runtime-arm64.tar (alpine 3.25.0) [os-pkgs/alpine]: 0 vulnerabilities
+Node.js [lang-pkgs/node-pkg]: 0 vulnerabilities

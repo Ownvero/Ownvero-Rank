@@ -3,129 +3,126 @@
   "Trivy": {
     "Version": "0.77.0"
   },
-  "ReportID": "01a2779d-7a95-7937-b0a1-51e46902e27f",
-  "CreatedAt": "2026-12-15T02:52:18.965605953Z",
-  "ArtifactID": "sha256:0928c42b869bd7600f9747a99d97532e9b9ebf0e6ada2f95ebe5c734460d0586",
-  "ArtifactName": "signal-runtime:arm64",
+  "ReportID": "01a277fc-3738-7e88-abfa-55e3a571b992",
+  "CreatedAt": "2026-12-15T04:35:47.640954079Z",
+  "ArtifactID": "sha256:e35c6f1a8867bdeec09e8155021e68d8f6ee66a1391ac22d0ca80740b8465cc2",
+  "ArtifactName": "/w/runtime-arm64.tar",
   "ArtifactType": "container_image",
   "Metadata": {
-    "Size": 217662976,
+    "Size": 217664000,
     "OS": {
       "Family": "alpine",
       "Name": "3.25.0"
     },
-    "ImageID": "sha256:a105334850ec4bc9eaba3b187d9dc06eb39c23adb82cc9553f76d41787292855",
+    "ImageID": "sha256:bd10d8a6c090c1610582054a85eab28441a6f2b241f44f83df562baa8877534d",
     "DiffIDs": [
       "sha256:f9f9b7ca103292ac81a8ccdb82a3874cc27a33f3a46f479da289acf3af0fc871",
       "sha256:38242075f4b05fc4049345ed66677965813b29d30f2a454249ba31e465897858",
       "sha256:f3eab13db369bebc21fcdd61b4a577b23a30a487021308bfc3c4bf9f31dd4183",
       "sha256:0d2bb8b438c56be361c8b327bb721754dc6e7a783d090dedbe1fc18665a3462a",
       "sha256:ea022e3103a03e235f0b5c071bf4b78822d8cfd20ceb2cb06253332a39619326",
-      "sha256:ba8750fd12a7d15dfdbcf60196205bce16a6c710153af1bd576d38cc0434b5d0",
-      "sha256:506d9e52c6dd92a44dbdd874f701f68c289368856a80d360a0a56e6071a64494"
+      "sha256:14a897122ad087fcae500d6a49e731e89dae33e2d7f7ab4df30b050f599ccd5d",
+      "sha256:87c841fa274e621e45049114259660b1076471121aa1f1bbd07ce2e77b9f1298"
     ],
     "RepoTags": [
       "signal-runtime:arm64"
     ],
-    "RepoDigests": [
-      "signal-runtime@sha256:a105334850ec4bc9eaba3b187d9dc06eb39c23adb82cc9553f76d41787292855"
-    ],
     "Reference": "signal-runtime:arm64",
     "ImageConfig": {
       "architecture": "arm64",
-      "created": "2026-12-15T02:46:06.276572728Z",
+      "created": "2026-12-15T04:32:26.03779845Z",
       "history": [
         {
-          "created": "2026-12-04T01:26:11Z",
+          "created": "2026-12-04T01:26:11.069992516Z",
           "created_by": "ADD alpine-minirootfs-3.25.0-aarch64.tar.gz / # buildkit",
           "comment": "buildkit.dockerfile.v0"
         },
         {
-          "created": "2026-12-04T01:26:11Z",
+          "created": "2026-12-04T01:26:11.069992516Z",
           "created_by": "CMD [\"/bin/sh\"]",
           "comment": "buildkit.dockerfile.v0",
           "empty_layer": true
         },
         {
-          "created": "2026-12-09T17:55:03Z",
+          "created": "2026-12-09T17:55:03.118827144Z",
           "created_by": "ENV NODE_VERSION=22.24.0",
           "comment": "buildkit.dockerfile.v0",
           "empty_layer": true
         },
         {
-          "created": "2026-12-09T17:55:03Z",
+          "created": "2026-12-09T17:55:03.118827144Z",
           "created_by": "RUN /bin/sh -c addgroup -g 1000 node     \u0026\u0026 adduser -u 1000 -G node -s /bin/sh -D node     \u0026\u0026 apk add --no-cache         libatomic         libstdc++     \u0026\u0026 apk add --no-cache --virtual .build-deps         gnupg         curl     \u0026\u0026 ARCH= OPENSSL_ARCH='linux*' \u0026\u0026 alpineArch=\"$(apk --print-arch)\"       \u0026\u0026 case \"${alpineArch##*-}\" in         x86_64) ARCH='x64' OPENSSL_ARCH=linux-x86_64;;         aarch64) OPENSSL_ARCH=linux-aarch64;;         arm*) OPENSSL_ARCH=linux-armv4;;         s390x) OPENSSL_ARCH=linux-s390x;;         *) echo \"unsupported architecture\"; exit 1 ;;       esac     \u0026\u0026 export GNUPGHOME=\"$(mktemp -d)\"     \u0026\u0026 set -ex     \u0026\u0026 for key in       5BE8A3F6C8A5C01D106C0AD820B1A390B168D356       DD792F5973C6DE52C432CBDAC77ABFA00DDBF2B7       CC68F5A3106FF448322E48ED27F5E38D5B0A215F       890C08DB8579162FEE0DF9DB8BEAB4DFCF555EF4       C82FA3AE1CBEDC6BE46B9360C43CEC45C17AB93C       108F52B48DB57BB0CC439B2997B01419BD92F80A       655F3B5C1FB3FA8D1A0CA6BDE4A7D232B936D2FD       A363A499291CBBC940DD62E41F10027AF002F8B0     ; do         { gpg --batch --keyserver hkps://keys.openpgp.org --recv-keys \"$key\" \u0026\u0026 gpg --batch --fingerprint \"$key\"; } ||         { gpg --batch --keyserver keyserver.ubuntu.com --recv-keys \"$key\" \u0026\u0026 gpg --batch --fingerprint \"$key\"; } ;     done   \u0026\u0026 if [ \"$ARCH\" = \"x64\" ]; then     curl -fsSLO --compressed \"https://nodejs.org/dist/v$NODE_VERSION/node-v$NODE_VERSION-linux-$ARCH-musl.tar.xz\"     \u0026\u0026 curl -fsSLO --compressed \"https://nodejs.org/dist/v$NODE_VERSION/SHASUMS256.txt.asc\"     \u0026\u0026 gpg --batch --decrypt --output SHASUMS256.txt SHASUMS256.txt.asc     \u0026\u0026 gpgconf --kill all     \u0026\u0026 rm -rf \"$GNUPGHOME\"     \u0026\u0026 grep \" node-v$NODE_VERSION-linux-$ARCH-musl.tar.xz\\$\" SHASUMS256.txt | sha256sum -c -     \u0026\u0026 tar -xJf \"node-v$NODE_VERSION-linux-$ARCH-musl.tar.xz\" -C /usr/local --strip-components=1 --no-same-owner     \u0026\u0026 rm \"node-v$NODE_VERSION-linux-$ARCH-musl.tar.xz\" SHASUMS256.txt.asc SHASUMS256.txt     \u0026\u0026 ln -s /usr/local/bin/node /usr/local/bin/nodejs;   else     echo \"Building from source\"     \u0026\u0026 apk add --no-cache --virtual .build-deps-full         binutils-gold         g++         gcc         libgcc         linux-headers         make         python3         py-setuptools     \u0026\u0026 curl -fsSLO --compressed \"https://nodejs.org/dist/v$NODE_VERSION/node-v$NODE_VERSION.tar.xz\"     \u0026\u0026 curl -fsSLO --compressed \"https://nodejs.org/dist/v$NODE_VERSION/SHASUMS256.txt.asc\"     \u0026\u0026 gpg --batch --decrypt --output SHASUMS256.txt SHASUMS256.txt.asc     \u0026\u0026 gpgconf --kill all     \u0026\u0026 rm -rf \"$GNUPGHOME\"     \u0026\u0026 grep \" node-v$NODE_VERSION.tar.xz\\$\" SHASUMS256.txt | sha256sum -c -     \u0026\u0026 tar -xf \"node-v$NODE_VERSION.tar.xz\"     \u0026\u0026 cd \"node-v$NODE_VERSION\"     \u0026\u0026 ./configure     \u0026\u0026 make -j$(getconf _NPROCESSORS_ONLN) V=     \u0026\u0026 make install     \u0026\u0026 apk del .build-deps-full     \u0026\u0026 cd ..     \u0026\u0026 rm -Rf \"node-v$NODE_VERSION\"     \u0026\u0026 rm \"node-v$NODE_VERSION.tar.xz\" SHASUMS256.txt.asc SHASUMS256.txt;   fi   \u0026\u0026 find /usr/local/include/node/openssl/archs -mindepth 1 -maxdepth 1 ! -name \"$OPENSSL_ARCH\" -exec rm -rf {} \\;   \u0026\u0026 apk del .build-deps   \u0026\u0026 node --version   \u0026\u0026 npm --version   \u0026\u0026 rm -rf /tmp/* # buildkit",
           "comment": "buildkit.dockerfile.v0"
         },
         {
-          "created": "2026-12-09T17:55:03Z",
+          "created": "2026-12-09T17:55:03.118827144Z",
           "created_by": "ENV YARN_VERSION=1.22.22",
           "comment": "buildkit.dockerfile.v0",
           "empty_layer": true
         },
         {
-          "created": "2026-12-09T17:55:08Z",
+          "created": "2026-12-09T17:55:08.386824284Z",
           "created_by": "RUN /bin/sh -c apk add --no-cache --virtual .build-deps-yarn curl gnupg tar   \u0026\u0026 export GNUPGHOME=\"$(mktemp -d)\"   \u0026\u0026 for key in     6A010C5166006599AA17F08146C2130DFD2497F5   ; do     { gpg --batch --keyserver hkps://keys.openpgp.org --recv-keys \"$key\" \u0026\u0026 gpg --batch --fingerprint \"$key\"; } ||     { gpg --batch --keyserver keyserver.ubuntu.com --recv-keys \"$key\" \u0026\u0026 gpg --batch --fingerprint \"$key\"; } ;   done   \u0026\u0026 curl -fsSLO --compressed \"https://yarnpkg.com/downloads/$YARN_VERSION/yarn-v$YARN_VERSION.tar.gz\"   \u0026\u0026 curl -fsSLO --compressed \"https://yarnpkg.com/downloads/$YARN_VERSION/yarn-v$YARN_VERSION.tar.gz.asc\"   \u0026\u0026 gpg --batch --verify yarn-v$YARN_VERSION.tar.gz.asc yarn-v$YARN_VERSION.tar.gz   \u0026\u0026 gpgconf --kill all   \u0026\u0026 rm -rf \"$GNUPGHOME\"   \u0026\u0026 mkdir -p /opt   \u0026\u0026 tar -xzf yarn-v$YARN_VERSION.tar.gz -C /opt/   \u0026\u0026 ln -s /opt/yarn-v$YARN_VERSION/bin/yarn /usr/local/bin/yarn   \u0026\u0026 ln -s /opt/yarn-v$YARN_VERSION/bin/yarnpkg /usr/local/bin/yarnpkg   \u0026\u0026 rm yarn-v$YARN_VERSION.tar.gz.asc yarn-v$YARN_VERSION.tar.gz   \u0026\u0026 apk del .build-deps-yarn   \u0026\u0026 yarn --version   \u0026\u0026 rm -rf /tmp/* # buildkit",
           "comment": "buildkit.dockerfile.v0"
         },
         {
-          "created": "2026-12-09T17:55:08Z",
+          "created": "2026-12-09T17:55:08.430576469Z",
           "created_by": "COPY docker-entrypoint.sh /usr/local/bin/ # buildkit",
           "comment": "buildkit.dockerfile.v0"
         },
         {
-          "created": "2026-12-09T17:55:08Z",
+          "created": "2026-12-09T17:55:08.430576469Z",
           "created_by": "ENTRYPOINT [\"docker-entrypoint.sh\"]",
           "comment": "buildkit.dockerfile.v0",
           "empty_layer": true
         },
         {
-          "created": "2026-12-09T17:55:08Z",
+          "created": "2026-12-09T17:55:08.430576469Z",
           "created_by": "CMD [\"node\"]",
           "comment": "buildkit.dockerfile.v0",
           "empty_layer": true
         },
         {
-          "created": "2026-12-15T02:46:05Z",
+          "created": "2026-12-15T02:46:05.092411833Z",
           "created_by": "WORKDIR /app",
           "comment": "buildkit.dockerfile.v0"
         },
         {
-          "created": "2026-12-15T02:46:06Z",
+          "created": "2026-12-15T04:32:25.971915462Z",
           "created_by": "ENV NODE_ENV=production",
           "comment": "buildkit.dockerfile.v0",
           "empty_layer": true
         },
         {
-          "created": "2026-12-15T02:46:06Z",
+          "created": "2026-12-15T04:32:25.971915462Z",
           "created_by": "RUN /bin/sh -c rm -rf /usr/local/lib/node_modules /opt/yarn-*       /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack       /usr/local/bin/yarn /usr/local/bin/yarnpkg # buildkit",
           "comment": "buildkit.dockerfile.v0"
         },
         {
-          "created": "2026-12-15T02:46:06Z",
+          "created": "2026-12-15T04:32:26.03779845Z",
           "created_by": "COPY --chown=node:node /runtime/ ./ # buildkit",
           "comment": "buildkit.dockerfile.v0"
         },
         {
-          "created": "2026-12-15T02:46:06Z",
+          "created": "2026-12-15T04:32:26.03779845Z",
           "created_by": "USER node",
           "comment": "buildkit.dockerfile.v0",
           "empty_layer": true
         },
         {
-          "created": "2026-12-15T02:46:06Z",
+          "created": "2026-12-15T04:32:26.03779845Z",
           "created_by": "EXPOSE [4000/tcp]",
           "comment": "buildkit.dockerfile.v0",
           "empty_layer": true
         },
         {
-          "created": "2026-12-15T02:46:06Z",
+          "created": "2026-12-15T04:32:26.03779845Z",
           "created_by": "HEALTHCHECK {Test:[CMD-SHELL node -e \"fetch('http://127.0.0.1:'+(process.env.PORT||4000)+'/api/health').then(r=\u003eprocess.exit(r.ok?0:1)).catch(()=\u003eprocess.exit(1))\"] Interval:15s Timeout:5s StartPeriod:10s StartInterval:0s Retries:3}",
           "comment": "buildkit.dockerfile.v0",
           "empty_layer": true
         },
         {
-          "created": "2026-12-15T02:46:06Z",
+          "created": "2026-12-15T04:32:26.03779845Z",
           "created_by": "CMD [\"node\" \"apps/api/dist/server.mjs\"]",
           "comment": "buildkit.dockerfile.v0",
           "empty_layer": true
@@ -140,8 +137,8 @@
           "sha256:f3eab13db369bebc21fcdd61b4a577b23a30a487021308bfc3c4bf9f31dd4183",
           "sha256:0d2bb8b438c56be361c8b327bb721754dc6e7a783d090dedbe1fc18665a3462a",
           "sha256:ea022e3103a03e235f0b5c071bf4b78822d8cfd20ceb2cb06253332a39619326",
-          "sha256:ba8750fd12a7d15dfdbcf60196205bce16a6c710153af1bd576d38cc0434b5d0",
-          "sha256:506d9e52c6dd92a44dbdd874f701f68c289368856a80d360a0a56e6071a64494"
+          "sha256:14a897122ad087fcae500d6a49e731e89dae33e2d7f7ab4df30b050f599ccd5d",
+          "sha256:87c841fa274e621e45049114259660b1076471121aa1f1bbd07ce2e77b9f1298"
         ]
       },
       "config": {
@@ -168,6 +165,10 @@
           "YARN_VERSION=1.22.22",
           "NODE_ENV=production"
         ],
+        "Labels": {
+          "org.opencontainers.image.revision": "e985bbf4bff87454932c64d53b662a9334b2842e",
+          "org.opencontainers.image.version": "2.1.0-rc2"
+        },
         "User": "node",
         "WorkingDir": "/app",
         "ExposedPorts": {
@@ -204,19 +205,19 @@
       },
       {
         "Size": 7168,
-        "Digest": "sha256:4d6dbfbfa8fc040d79e5ed96dc7a02b9d5cad4b51403c11b8b057cdde28e2cde",
-        "DiffID": "sha256:ba8750fd12a7d15dfdbcf60196205bce16a6c710153af1bd576d38cc0434b5d0"
+        "Digest": "sha256:7d77c7b668ad34de5a9e4b1eaa32f05167301d5035830dc314bc31ede5988f14",
+        "DiffID": "sha256:14a897122ad087fcae500d6a49e731e89dae33e2d7f7ab4df30b050f599ccd5d"
       },
       {
-        "Size": 51397120,
-        "Digest": "sha256:a595fc7db704f0c4d354ca75cb95582077173296d79392b62892cfcd7ba31a49",
-        "DiffID": "sha256:506d9e52c6dd92a44dbdd874f701f68c289368856a80d360a0a56e6071a64494"
+        "Size": 51398144,
+        "Digest": "sha256:a31f89c1ae728f84d4ba1219402bbdca59de33465f8a5bcb31fc86a325c0d510",
+        "DiffID": "sha256:87c841fa274e621e45049114259660b1076471121aa1f1bbd07ce2e77b9f1298"
       }
     ]
   },
   "Results": [
     {
-      "Target": "signal-runtime:arm64 (alpine 3.25.0)",
+      "Target": "/w/runtime-arm64.tar (alpine 3.25.0)",
       "Class": "os-pkgs",
       "Type": "alpine",
       "Packages": [
@@ -984,8 +985,8 @@
           },
           "Version": "1.0.0",
           "Layer": {
-            "Digest": "sha256:a595fc7db704f0c4d354ca75cb95582077173296d79392b62892cfcd7ba31a49",
-            "DiffID": "sha256:506d9e52c6dd92a44dbdd874f701f68c289368856a80d360a0a56e6071a64494"
+            "Digest": "sha256:a31f89c1ae728f84d4ba1219402bbdca59de33465f8a5bcb31fc86a325c0d510",
+            "DiffID": "sha256:87c841fa274e621e45049114259660b1076471121aa1f1bbd07ce2e77b9f1298"
           },
           "FilePath": "app/package.json",
           "AnalyzedBy": "node-pkg"

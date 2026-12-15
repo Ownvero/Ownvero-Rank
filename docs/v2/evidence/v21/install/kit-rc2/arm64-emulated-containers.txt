@@ -1,0 +1,4 @@
+postgres: arch=aarch64 user=root health=healthy
+api: arch=aarch64 user=node health=healthy
+worker: arch=aarch64 user=node health=healthy
+web: arch=aarch64 user=nginx health=healthy

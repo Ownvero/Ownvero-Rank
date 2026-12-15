@@ -15,7 +15,8 @@
 | 5 | Supply chain: hardened non-root Alpine images, Trivy, Syft, gitleaks, audits, Vitest update, licence register | DONE | `1dac8ec` |
 | 6 | Restore defect fixed (migration 0018). Install, crash recovery, upgrade, restore, failed restore and rollback rehearsed. | DONE | `97c214f` |
 | 7 | ARM64 under emulation; browser acceptance re-run | DONE | `837a2de` |
-| 8 | Release documents and install-tested kit built from `6aa7447` ([checksums](docs/v2/release/SHA256SUMS)) | DONE. The GitHub release was refused for this session (403). A founder must create a draft from `scripts/build-release-kit.sh`. | `6aa7447`, this commit |
+| 8 | Release documents and install-tested RC1 kit built from `6aa7447` | Superseded by milestone 9 | `6aa7447`, `4da9743` |
+| 9 | Secure handover: patched web image (0 CVEs), RC2 kit install-tested as delivered, licence transition prepared, legal pack drafted, private storage ([handover](docs/v2/release/README.md)) | DONE except storage; see [STORAGE.md](docs/v2/release/STORAGE.md) | `e985bbf`, this commit |
 
 ## Reproducing the environment
 
@@ -53,8 +54,8 @@ Browser journeys run in sequence against one API, because e2e bootstraps the QA 
 
 ## Next actions (outside this environment)
 
-1. Founder: build the kit with `scripts/build-release-kit.sh` and attach it to a **draft** GitHub pre-release ([how](docs/v2/release/README.md)). Then install from it and work through [FOUNDER-TESTING-GUIDE.md](docs/v2/FOUNDER-TESTING-GUIDE.md).
+1. Founder: download the RC2 kit from private storage ([STORAGE.md](docs/v2/release/STORAGE.md)), check it against [SHA256SUMS](docs/v2/release/SHA256SUMS), install it, and work through [FOUNDER-TESTING-GUIDE.md](docs/v2/FOUNDER-TESTING-GUIDE.md) and [FOUNDER-ACCEPTANCE.md](docs/v2/FOUNDER-ACCEPTANCE.md).
 2. Operations: run `scripts/release-rehearsal.sh` on native ARM64 hardware.
-3. Product: decide whether to retire legacy v1 licence keys.
-4. Legal: SIGNAL licence, notices file, GPL source offer.
-5. Engineering: rebuild the web image once `nginx:1.30-alpine` ships the BusyBox and zlib fixes.
+3. Founders: take the four licence decisions in [LICENSE-TRANSITION.md](docs/v2/LICENSE-TRANSITION.md).
+4. Legal: SIGNAL licence; review the [notices and source-offer pack](docs/legal/README.md); assemble the source bundle.
+5. Engineering: rescan the images before any wider distribution.

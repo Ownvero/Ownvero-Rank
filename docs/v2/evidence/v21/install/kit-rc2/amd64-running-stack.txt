@@ -1,0 +1,10 @@
+postgres: image=postgres:16-alpine user=root revision=
+api: image=signal-runtime:amd64 user=node revision=e985bbf4bff87454932c64d53b662a9334b2842e
+worker: image=signal-runtime:amd64 user=node revision=e985bbf4bff87454932c64d53b662a9334b2842e
+web: image=signal-web:amd64 user=nginx revision=e985bbf4bff87454932c64d53b662a9334b2842e
+busybox-1.37.0-r32
+nginx-1.30.9-r1
+zlib-1.4-r0
+migrations: 18
+SIGKILL web pid 6585
+web after crash: healthy restarts=1

@@ -24,7 +24,7 @@ This guide installs, upgrades, backs up, restores and rolls back a self-hosted S
 
 PostgreSQL is the official `postgres:16-alpine` image. Docker pulls it on first start. For a disconnected host, transfer it from a trusted registry in advance.
 
-A checksum detects a damaged or altered file. It cannot prove who produced the kit. Obtain `SHA256SUMS` from a source you trust, such as the GitHub release page reached over HTTPS.
+A checksum detects a damaged or altered file. It cannot prove who produced the kit. Obtain `SHA256SUMS` from a source you trust: the private release store described in [release/README.md](release/README.md), cross-checked against [release/SHA256SUMS](release/SHA256SUMS) on the `completion/signal-v2.1` branch.
 
 ## Install with one command
 
