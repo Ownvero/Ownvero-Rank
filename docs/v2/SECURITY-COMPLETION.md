@@ -48,3 +48,52 @@ Commits `0dc0745`, `72c7e4a`, `8e475c9`, and `1fb7c0f` close the remaining local
 - **OAuth Renewal & Zero-Dependency Audit (Finding 05)**: Added single-flight encrypted OAuth 2.0 `refresh_token` renewal (`packages/search-infra/src/oauth-renewal.ts`, `POST /api/projects/:projectId/integrations/:provider/refresh-oauth`). Production dependency audit (`pnpm audit --prod`) remains at **0 known vulnerabilities** with unchanged lockfile SHA-256 `4d9ab999c8238768831c0cfe7a13d847113fff625ca7c2b84a3dd2c35f41129e`.
 - **Still EXTERNALLY BLOCKED**: Production egress verification, live CMS destination rollback against customer sites, third-party penetration testing, OS container CVE scanning, and commercial legal clearance (Finding 10).
 
+
+---
+
+## V2.1 final release addendum (15 December 2026)
+
+This addendum supersedes the 15 December note above that listed OS container scanning as externally blocked. Scans now run locally. Evidence is under [`evidence/v21/supply-chain`](evidence/v21/supply-chain/) and [`evidence/v21/install`](evidence/v21/install/).
+
+### Defects found and fixed in this pass
+
+| Defect | Impact before the fix | Fix and proof |
+| --- | --- | --- |
+| **Sibling integration SSRF** | OVELIO, PROSPECTRA and Workforce OS dispatch used plain `fetch` against operator-supplied endpoints. An admin-configured URL, or DNS that changed after configuration, could reach internal addresses such as cloud metadata, and could send signed bodies over plain HTTP. | `a34e848`. Every non-test sibling request uses the guarded HTTPS client, which pins the address checked at connect time. Internal, plain-HTTP and credential-bearing URLs return 400 before any delivery. Covered by [four SSRF and rebinding cases](../../packages/content-execution/src/sibling-ssrf.test.ts) and by API assertions in [final-workflows-v21.test.ts](../../apps/api/src/final-workflows-v21.test.ts). |
+| **Project scope on routes keyed by resource ID** | Routes such as `/api/approvals/:approvalId/decide` carry no `:projectId`, so the project check skipped them. A project-scoped analyst or token could decide another project's approval, cancel its jobs or schedules, or read tenant-wide audit logs. | `5f85f49`. A global guard resolves each resource's project and applies the caller's per-project role. Workspace-wide controls are refused to scoped accounts. [Three cases](../../apps/api/src/project-scope-guard.test.ts) failed before the guard and pass after it. |
+| **MCP scope had no automated test** | Scope enforcement in `apps/mcp/src/index.ts` rested on code review alone. | `75d4594`. [The MCP test](../../apps/mcp/src/mcp-scope.test.ts) runs the real server over stdio. A scoped token sees only its own project, is refused for the other, and stops on revocation. The test fails when the check is removed. |
+| **Unrestorable backups** (availability) | Any dump of a 0015–0017 database failed to restore, because a function behind an index called `signal_page_key` unqualified under pg_dump's empty `search_path`. | `97c214f`. Migration `0018_restore_safe_citation_keys`, plus [a test](../../packages/db/src/migrations.pg.test.ts) that rebuilds every expression index under an empty `search_path`. The full [restore rehearsal](evidence/v21/install/rehearsal-amd64/rehearsal.log) passes. |
+| **Container base images** | The runtime image carried 311 known vulnerabilities, all from Debian 12 and the unused npm CLI. The web image used end-of-life Alpine 3.21 / nginx 1.27 and ran its master process as root. | `1dac8ec`. The runtime uses `node:22-alpine` with npm, npx, corepack and yarn removed. The web image uses nginx 1.30 and runs as `nginx`. The API, worker and web all run without root. |
+
+### Controls re-verified
+
+| Control | Evidence | Status |
+| --- | --- | --- |
+| Project-scoped staff, clients, API tokens, reports and exports | [governance.test.ts](../../apps/api/src/governance.test.ts) (scoped staff and named clients across API, portfolio, reports and tokens), [project-scope-guard.test.ts](../../apps/api/src/project-scope-guard.test.ts), [mcp-scope.test.ts](../../apps/mcp/src/mcp-scope.test.ts) | **VERIFIED** locally |
+| Jobs and schedules belong to one project | Resource-ID guard cases for jobs, schedules and automation tasks | **VERIFIED** locally |
+| Revocation and suspension | Token and session revocation in the MCP and API tests. Emergency suspension blocks dispatch, schedules and workers with HTTP 423 ([governance.test.ts](../../apps/api/src/governance.test.ts)). | **VERIFIED** locally |
+| OAuth 2.0 PKCE | S256 challenge, state replay rejected (409), callback exchange, renewal and revocation ([final-workflows-v21.test.ts](../../apps/api/src/final-workflows-v21.test.ts)) against a local token endpoint. | **VERIFIED** locally. **EXTERNALLY BLOCKED** against Google and other real providers. |
+| Crawler SSRF and DNS rebinding | Literal private addresses, hostnames that rebind at connect time, mixed answers and per-hop redirect checks ([safe-http.test.ts](../../packages/search-infra/src/safe-http.test.ts)). Robots, port and sitemap scope before any socket opens ([crawl-policy.test.ts](../../packages/search-infra/src/crawl-policy.test.ts)). | **VERIFIED** locally. Production egress rules remain **EXTERNALLY BLOCKED**. |
+| CSRF on cookie sessions | A cookie-authenticated write without `x-requested-with: signal` is refused (403) through nginx in the [production smoke](evidence/v21/install/smoke-setup.json). | **VERIFIED** |
+| One-time owner bootstrap | A wrong token gets 403, a second bootstrap gets 409, and setup closes after the first owner, on both architectures. | **VERIFIED** |
+
+### Supply-chain results
+
+Tools: Trivy 0.77.0 (DB of 15 December 2026), Syft 1.57.2, gitleaks 8.30.1 and `pnpm audit`. All ran locally in containers. The lockfile hash after the Vitest update is `d14a65fdfe87165890b4d0a78d99c2fb6c686aad5b1ae019d82b6f101b752100`.
+
+| Target | Vulnerabilities | Secrets | Misconfigurations |
+| --- | --- | --- | --- |
+| `signal-runtime` amd64 and arm64 (Alpine 3.25) | 0 | 0 | 0 |
+| `signal-web` amd64 and arm64 (Alpine 3.24, nginx 1.30.9) | 3 HIGH, 1 MEDIUM, all with fixed versions: BusyBox CVE-2026-140044 (busybox, busybox-binsh, ssl_client) and zlib CVE-2026-4738 | 0 | 0 |
+| Repository (lockfile and Dockerfile) | 0 | 0 | 0 |
+| `pnpm audit --prod` (286 packages) | 0 | — | — |
+| `pnpm audit` including development (550 packages) | 0 after Vitest 3.2.7 → 4.1.12. Before the update: 2 critical and 3 moderate, all in the test runner (tinypool, @vitest/mocker). | — | — |
+| gitleaks, 110 commits and working tree | — | 4 matches, all false positives: a Workforce OS idempotency key (a SHA-256 digest), two fixed queue deduplication keys and an unsigned display label in historical seed data. No credential found. | — |
+
+The 4 web-image findings are fixed upstream. They remain because this build host cannot reach the Alpine package mirror. Rebuild on the next `nginx:1.30-alpine` base, or run `apk upgrade --no-cache busybox zlib` on a host that can reach the mirror. In the web container, BusyBox serves only the loopback health check. The release decision carries this as an open item.
+
+### Findings still open
+
+* **Offline licence v1 keys are forgeable (commercial blocker).** Ed25519 `SIG-PERP-V2-*` keys verify offline against `SIGNAL_LICENSE_PUBLIC_KEY`. Legacy `SIG-PERP-<tier>-<customer>-<6 hex>` keys are still accepted. Their checksum is an FNV-1a hash with a constant that ships in the source, so anyone with the source archive can produce a valid v1 key for any tier. This affects licence enforcement, not tenant data, but it must close before commercial distribution. The recommended fix is to stop accepting v1 keys after migrating any issued keys to V2. That is a product decision, so it was not changed in this pass.
+* The Ed25519 public key must be configured explicitly. Without it, a V2 key degrades to Starter and the API states the reason.
+* Still **EXTERNALLY BLOCKED**: production egress and TLS policy, live CMS rollback against customer destinations, a deployed OVELIO, PROSPECTRA or Workforce OS endpoint, native ARM64 hardware, third-party penetration testing and legal clearance for distribution ([licence register](LICENSE-REGISTER.md)).

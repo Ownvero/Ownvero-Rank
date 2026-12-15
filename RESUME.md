@@ -1,26 +1,60 @@
-# SIGNAL V2.1 Release Candidate — Durable Resume Ledger
+# SIGNAL V2.1 resume ledger
 
-**Branch**: `completion/signal-v2.1` (do not modify `main`)  
-**Resumed From**: `80252e4`  
-**Saved At**: 2026-12-15 (user requested immediate save/commit/push/stop at 5% credit remaining)
+**Branch:** `completion/signal-v2.1`, mirrored to `claude/brave-maxwell-e5uan4`. Do not modify `main`.
+**Updated:** 15 December 2026
+**Decision:** [READY_FOR_INTERNAL_TESTING](RELEASE_DECISION.md) · [Requirements register](REQUIREMENTS-REGISTER.md)
 
-## Milestone Status
+## Milestones
 
-| # | Milestone | Status | Evidence / Next Action |
+| # | Milestone | Status | Commits |
 | --- | --- | --- | --- |
-| 0 | Reconnaissance, Ownvero reference repo audit (`Ownvero/OVELIO`), tooling & PG16 setup | **DONE** | Confirmed `Ownvero/OVELIO` inbound hook (`X-OVELIO-Signature: sha256=…`, `POST /api/public/hooks/:id`) & multi-touch attribution (`first_touch`/`last_touch`/`linear`/`u_shaped`). Verified no separate `PROSPECTRA` or `AI-Workforce-OS` repos exist in `Ownvero`. |
-| 1 | Isolated JS browser crawler (CDP Fetch subrequest scope, SSRF, resource limits, persisted audit) | **DONE (4/4 Chrome tests PASS)** | `packages/search-infra/src/rendered-crawler.ts`, `rendered-crawler.test.ts` (real headless Chrome: JS hydration, Source-vs-Rendered diff, CSS/XPath extraction, heavy image block, `169.254.169.254` SSRF block, cross-origin scope block, subrequest storm cap), `POST /api/projects/:projectId/audits/render-crawl` in `technical-depth-routes.ts` + HTTP 423 suspension guard. |
-| 2 | Genuine 100,000-request controlled HTTP crawl + interruption/restart/cancel/dedup verification | **DONE (VERIFIED on PG 16.16)** | `scripts/benchmark-100k-crawl.ts`, raw evidence `docs/v2/evidence/v21/crawl-100k-http.json`: **100,000 genuine HTTP page GETs** (`101,211` total HTTP reqs), `100,000` unique `page_audits`, `0` duplicates, `576.61 pages/s`, `287 MiB` peak RSS; Phase A interruption/stale-lease fence/restart PASS; Phase B cancellation fence PASS; Phase C 450 duplicate sitemap URLs deduplicated PASS. |
-| 3 | Optimize cold snapshot build + invalidation/concurrency/multi-tenant mixed workload tests | **DONE (VERIFIED on PG 16.16)** | `apps/api/src/page-intelligence.ts` (`SET LOCAL work_mem = '256MB'`, index-friendly expiry subqueries, narrow HashAggregate + single Hash Full Join, UNLOGGED cache tables in `0017_v21_final_workflows`). Raw evidence `docs/v2/evidence/v21/pages-100k-optimized.json` (`attention` p50/p95 `11.30 / 14.74 ms`, `detail` `14.80 / 21.82 ms`, cold warm-up `12.16 s`). `apps/api/src/page-intelligence-concurrency.test.ts` PASS (all 7 evidence tables invalidate immediately, zero cross-tenant leakage under 12-request concurrent storm). |
-| 4 | Missing core workflows (KPI builder, Strategy Knowledge Graph, Agency Profitability, Shopify/WooCommerce sync, Backlink Graph, Universal Action Closure) | **DONE (PASS on PG 16.16)** | Additive migration `0017_v21_final_workflows` (`packages/db/src/v21-migration.ts`, `migrations.ts`, `schema.ts`), `packages/search-infra/src/ecommerce-sync.ts`, `apps/api/src/final-workflows-v21.ts`. Test 1 in `final-workflows-v21.test.ts` PASSED on PG 16.16. |
-| 5 | Optional OVELIO (matched to `Ownvero/OVELIO`), PROSPECTRA & AI Workforce OS integration contracts | **95% DONE (1 minor test fix)** | `packages/content-execution/src/sibling-integrations.ts`, `apps/api/src/final-workflows-v21.ts`, `auth.ts`. OVELIO multi-touch + outbound signed hook + PROSPECTRA approval gate/handoff/suppression callback all PASS. Only 1 assertion left on `final-workflows-v21.test.ts:593` (`POST /integrations/workforce-os/delegate` returned 400 — inspect `delRes.json()` on resume). |
-| 6 | Complete Astryx UI audit & wiring for every V2.1 API | **IN_PROGRESS** | Created pure-Astryx `apps/web/src/components/V21OverviewPanels.tsx` & `apps/web/src/components/V21ResearchPanels.tsx` (not yet mounted in views). Resume by creating `V21VisibilityWebsitePanels.tsx` + `V21AgencyEditorialPanels.tsx`, mounting all 4 in `Overview.tsx`, `OverviewAndResearchViews.tsx`, `VisibilityAndWebsiteViews.tsx`, `OpportunitiesAndContentViews.tsx`, and `AutomationReportsSettingsViews.tsx`, then verifying `pnpm --dir apps/web exec astryx doctor --built .` (0 warn / 0 fail). |
-| 7 | Client isolation, revocation, protected downloads, emergency suspension & full OAuth 2.0 PKCE lifecycle | **DONE (PASS on PG 16.16)** | OAuth PKCE S256 initiation, state replay rejection (409), callback exchange, renewal, revocation (`apps/api/src/search-intelligence-v21.ts`), named client isolation + immediate revocation, and HTTP 423 suspension across all 6 new execution paths PASSED in Test 3 of `final-workflows-v21.test.ts`. |
-| 8 | Final Chrome E2E, WCAG 2.2 AA `axe-core`, responsiveness, failure states & cross-workflow acceptance | **PENDING** | Resume after Milestone 6 UI wiring. Run full Playwright suite + `axe-core` + screenshots into `docs/v2/evidence/v21/`. |
-| 9 | Container/OS vulnerability scan (Trivy), SBOM (Syft) & dependency licence review | **PENDING** | Run `aquasec/trivy` + `anchore/syft` containers against built V2.1 images + generate `docs/v2/LICENCE-REVIEW.md`. |
-| 10 | Clean V2.1 Docker install, upgrade (`0009`/`0014`→`0017`), backup/restore/rollback, AMD64+ARM64 packages, `SHA256SUMS`, `REQUIREMENTS-REGISTER.md` | **PENDING** | Build AMD64 + ARM64 images, run Compose install & upgrade/rollback rehearsal, generate source + image tarballs + `SHA256SUMS` + final `READY_FOR_INTERNAL_TESTING` register. |
+| 1 | Workforce OS delegation fixed against the real `Ownvero/ai-workforce-operating-system` contract. OVELIO and PROSPECTRA contracts verified. PROSPECTRA CSV export. Replay-safe callbacks. | DONE | `d5261fc` |
+| 2 | UI for every V2.1 API, with loading, empty, error, permission and suspended states, deep links, dark mode, responsive layouts and keyboard support | DONE | `d927379`, `3c6ae5a` |
+| 3 | Non-blocking page snapshots (202 building, stale within bounds, exact parity) and validation at 100k URLs / 1M observations | DONE | `cd39648` |
+| 4 | Security: sibling SSRF, project scope on resource-ID routes, MCP scope test | DONE | `a34e848`, `5f85f49`, `75d4594` |
+| 5 | Supply chain: hardened non-root Alpine images, Trivy, Syft, gitleaks, audits, Vitest update, licence register | DONE | `1dac8ec` |
+| 6 | Restore defect fixed (migration 0018). Install, crash recovery, upgrade, restore, failed restore and rollback rehearsed. | DONE | `97c214f` |
+| 7 | ARM64 under emulation; browser acceptance re-run | DONE | `837a2de` |
+| 8 | Release documents and kit | DONE when the GitHub pre-release `signal-v2.1-rc1` exists. See below. | this commit and later |
 
-## Exact Next Commands on Resume
-1. Start PG16: `docker run -d --rm --name signal-pg16 -e POSTGRES_USER=signal -e POSTGRES_HOST_AUTH_METHOD=trust -p 127.0.0.1:5544:5432 postgres:16-alpine`
-2. Fix 1-line `workforce-os/delegate` 400 in `apps/api/src/final-workflows-v21.test.ts:593` and re-run `SIGNAL_TEST_PG_ADMIN_URL=postgres://signal@127.0.0.1:5544/postgres pnpm exec vitest run apps/api/src/final-workflows-v21.test.ts`
-3. Complete Milestones 6, 8, 9, and 10 above.
+## Reproducing the environment
+
+The verification host had no services running at the start. To rebuild it:
+
+```bash
+# PostgreSQL 16 for the test suite (disposable)
+docker run -d --rm --name signal-pg16 -e POSTGRES_USER=signal -e POSTGRES_HOST_AUTH_METHOD=trust \
+  -p 127.0.0.1:5544:5432 postgres:16-alpine
+
+pnpm install --frozen-lockfile
+pnpm typecheck
+SIGNAL_TEST_PG_ADMIN_URL=postgres://signal@127.0.0.1:5544/postgres \
+SIGNAL_TEST_PG_MIGRATION_URL=postgres://signal@127.0.0.1:5544/<new empty database> \
+SIGNAL_ALLOW_LOOPBACK_INTEGRATIONS_FOR_TESTS=1 pnpm exec vitest run
+```
+
+`SIGNAL_TEST_PG_MIGRATION_URL` must name a **new, empty** database, because the migration test applies every migration from scratch.
+
+Images and rehearsal:
+
+```bash
+docker build --target runtime -t signal-runtime:amd64 .
+docker build --target web -t signal-web:amd64 .
+OLD_TAG=<V2 image tag> NEW_TAG=amd64 OLD_SRC=<checkout of 06bad11> bash scripts/release-rehearsal.sh /tmp/rehearsal
+```
+
+Notes for this cloud environment:
+
+* Docker Hub may rate-limit anonymous pulls. `mirror.gcr.io/library/<image>` serves the same official images.
+* Builds need `--secret id=build_ca,src=/root/.ccr/ca-bundle.crt` because the egress proxy inspects TLS.
+* ARM64 emulation needs `mount -t binfmt_misc binfmt_misc /proc/sys/fs/binfmt_misc` and then `docker run --privileged --rm tonistiigi/binfmt --install arm64`.
+
+Browser journeys run in sequence against one API, because e2e bootstraps the QA owner that the others sign in as: `e2e_browser_check.py`, `v2_browser_check.py`, `v21-ui-check.py`, `pages-check.py`. Use an API with `SIGNAL_SEED_DEMO=true` and `SIGNAL_PGLITE_PATH=memory://`, behind `vite preview` with `SIGNAL_API_URL`.
+
+## Next actions (outside this environment)
+
+1. Founder: install from the kit and work through [FOUNDER-TESTING-GUIDE.md](docs/v2/FOUNDER-TESTING-GUIDE.md).
+2. Operations: run `scripts/release-rehearsal.sh` on native ARM64 hardware.
+3. Product: decide whether to retire legacy v1 licence keys.
+4. Legal: SIGNAL licence, notices file, GPL source offer.
+5. Engineering: rebuild the web image once `nginx:1.30-alpine` ships the BusyBox and zlib fixes.

@@ -2,6 +2,8 @@
 
 14 December 2026 · [Release decision](COMPLETION.md) · [Founder checklist](FOUNDER-ACCEPTANCE.md) · [Security review](SECURITY-COMPLETION.md)
 
+> **V2.1:** this guide describes the V2 release (migrations through 0014). For V2.1 (through 0018), use the [V2.1 operations guide](OPERATIONS-V2.1.md) and the [founder testing guide](FOUNDER-TESTING-GUIDE.md). The V2 procedures below still describe how to roll back to V2.
+
 Use a disposable installation with fictional or approved test records. Keep supplier keys, paid schedules, real contact information and remote publishing disconnected. This branch retains the offline licensing implementation and independent PostgreSQL installation. The product manifests retain version 1.0.0. Identify this candidate by the revision in the package manifest, never by the manifest version alone.
 
 ## Choose a package

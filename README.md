@@ -1,5 +1,7 @@
 # SIGNAL V2 · Search intelligence
 
+**V2.1 · 15 December 2026 · [READY_FOR_INTERNAL_TESTING](RELEASE_DECISION.md).** Install with the [V2.1 operations guide](docs/v2/OPERATIONS-V2.1.md), test with the [founder testing guide](docs/v2/FOUNDER-TESTING-GUIDE.md), and check status in the [requirements register](REQUIREMENTS-REGISTER.md). Commercial release remains on hold. The V2 notes below are kept for history and for rollback.
+
 **14 December 2026 · Internal evaluation only.** Read the [completion decision](docs/v2/COMPLETION.md), [installation and upgrade guide through 0014](docs/v2/INTERNAL-TESTING.md), [verification results](docs/v2/VERIFICATION.md) and [founder checklist](docs/v2/FOUNDER-ACCEPTANCE.md) first. Commercial release remains on hold.
 
 **Integration history.** See the [execution ledger](docs/v2/LEDGER.md), [requirement coverage](docs/v2/COVERAGE.md), [architecture and upgrade guide](docs/v2/ARCHITECTURE.md) and [security findings](docs/v2/security_best_practices_report.md) before deploying or enabling external writes. The prior release notes describe V1. Commercial approval is outstanding.
