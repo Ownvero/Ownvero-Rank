@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "SIGNAL \u2014 Adaptive SEO, GEO, AEO & Search Intelligence Platform",
+  "description": "SIGNAL — Adaptive SEO, GEO, AEO & Search Intelligence Platform",
   "packageManager": "pnpm@12.21.0",
   "engines": {
     "node": ">=22.0.0"
