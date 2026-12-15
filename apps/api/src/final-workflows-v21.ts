@@ -43,6 +43,32 @@ import {
 } from '@signal/content-execution';
 import { syncEcommerceCatalogue, type EcommercePlatform } from '@signal/search-infra';
 import { httpError, requirePermission } from './auth.js';
+import { assertSafeOutboundUrl } from '@signal/contracts';
+
+const loopbackSiblingsForTests = () => process.env.SIGNAL_ALLOW_LOOPBACK_INTEGRATIONS_FOR_TESTS === '1';
+
+/**
+ * Sibling deliveries carry signatures or bearers: refuse internal or plain-HTTP destinations
+ * before anything is recorded. Hostnames that resolve to internal addresses are refused again
+ * at connect time by the guarded transport.
+ */
+function assertSiblingEndpoint(raw: string, label: string): URL {
+  const url = new URL(raw);
+  if (loopbackSiblingsForTests() && ['127.0.0.1', 'localhost', '::1', '[::1]'].includes(url.hostname)) return url;
+  try {
+    assertSafeOutboundUrl(raw);
+  } catch (err) {
+    throw httpError(400, `${label}: ${(err as Error).message}`);
+  }
+  if (url.protocol !== 'https:') throw httpError(400, `${label} must use HTTPS.`);
+  if (url.username || url.password) throw httpError(400, `${label} must not contain credentials.`);
+  return url;
+}
+
+/** Records a refused or unreachable sibling delivery as failed instead of a server error. */
+function failedDispatch(err: unknown, deliveryKey: string, endpoint: string) {
+  return { ok: false, httpStatus: 0, deliveryKey, endpoint, responseBody: { error: (err as Error).message } };
+}
 import { computeExecutiveSummarySql } from './executive-summary.js';
 
 interface KpiWidgetSpec {
@@ -1069,6 +1095,7 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
     };
     const hookUrl = (body.hookUrl ?? '').trim();
     if (!hookUrl || !URL.canParse(hookUrl)) throw httpError(400, 'Valid OVELIO hookUrl is required.');
+    assertSiblingEndpoint(hookUrl, 'OVELIO hookUrl');
     if (!body.contact?.email) throw httpError(400, 'contact.email is required.');
 
     const secret =
@@ -1095,8 +1122,8 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
       secret,
       deliveryKey,
       payload,
-      allowLoopbackForTests: process.env.SIGNAL_ALLOW_LOOPBACK_INTEGRATIONS_FOR_TESTS === '1',
-    });
+      allowLoopbackForTests: loopbackSiblingsForTests(),
+    }).catch((err) => failedDispatch(err, deliveryKey, hookUrl));
 
     const receiptId = `rcp_${crypto.randomUUID()}`;
     await db
@@ -1129,6 +1156,7 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
     if (!body.prospectId || !body.endpointUrl || !URL.canParse(body.endpointUrl)) {
       throw httpError(400, 'prospectId and valid PROSPECTRA endpointUrl are required.');
     }
+    assertSiblingEndpoint(body.endpointUrl, 'PROSPECTRA endpointUrl');
 
     const [prospect] = await db
       .select()
@@ -1164,14 +1192,15 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
       approvedAt: prospect.approvedAt?.toISOString() ?? null,
     };
 
+    const endpointUrl = body.endpointUrl;
     const result = await dispatchSignedSiblingWebhook({
       provider: 'prospectra',
-      endpointUrl: body.endpointUrl,
+      endpointUrl,
       secret,
       deliveryKey,
       payload,
-      allowLoopbackForTests: process.env.SIGNAL_ALLOW_LOOPBACK_INTEGRATIONS_FOR_TESTS === '1',
-    });
+      allowLoopbackForTests: loopbackSiblingsForTests(),
+    }).catch((err) => failedDispatch(err, deliveryKey, endpointUrl));
 
     if (result.ok) {
       await db
@@ -1340,7 +1369,7 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
     if (!body.endpointUrl || !URL.canParse(body.endpointUrl) || !body.objective?.trim()) {
       throw httpError(400, 'Valid AI Workforce OS webhook URL and objective are required.');
     }
-    const endpoint = new URL(body.endpointUrl);
+    const endpoint = assertSiblingEndpoint(body.endpointUrl, 'AI Workforce OS webhook URL');
     if (endpoint.pathname !== '/api/webhook' || endpoint.search || endpoint.username || endpoint.password) {
       throw httpError(400, 'Use the AI Workforce OS installation webhook URL ending in /api/webhook, without query strings or credentials.');
     }

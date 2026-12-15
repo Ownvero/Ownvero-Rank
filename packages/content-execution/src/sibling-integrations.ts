@@ -1,5 +1,26 @@
 import crypto from 'node:crypto';
 import { assertSafeOutboundUrl } from '@signal/contracts';
+import { guardedHttps, type SafeFetchOptions } from '@signal/search-infra';
+
+type SiblingResolver = SafeFetchOptions['resolver'];
+const LOOPBACK_HOSTS = ['127.0.0.1', 'localhost', '::1', '[::1]'];
+
+/**
+ * Every request to a sibling product carries a signature or a bearer, so it goes through the
+ * connector transport: HTTPS only, no redirects, and the private-address policy is applied to the
+ * exact IP each socket connects to (so a hostname that resolves or rebinds to an internal address
+ * is refused). Only the explicit loopback test seam uses a plain local request.
+ */
+async function siblingRequest(url: string, init: { method: 'GET' | 'POST'; headers: Record<string, string>; body?: string },
+  allowLoopbackForTests: boolean | undefined, resolver?: SiblingResolver): Promise<Response> {
+  const parsed = new URL(url);
+  if (allowLoopbackForTests && LOOPBACK_HOSTS.includes(parsed.hostname)) {
+    return fetch(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(10_000) });
+  }
+  assertSafeOutboundUrl(url);
+  if (parsed.protocol !== 'https:') throw new Error('SSRF_BLOCKED: sibling integrations require HTTPS.');
+  return guardedHttps(url, { ...init, signal: AbortSignal.timeout(10_000) }, resolver);
+}
 
 /**
  * Ownvero sibling product integration contracts:
@@ -217,13 +238,10 @@ export async function dispatchSignedSiblingWebhook(params: {
   /** AI Workforce OS service bearer (required for `workforce_os`). */
   serviceToken?: string;
   allowLoopbackForTests?: boolean;
+  /** Test seam: replaces DNS resolution for the guarded transport. */
+  resolver?: SiblingResolver;
 }): Promise<SignedDispatchResult> {
-  const { provider, endpointUrl, secret, deliveryKey, payload, serviceToken, allowLoopbackForTests } = params;
-  const parsed = new URL(endpointUrl);
-  const isLoopback = ['127.0.0.1', 'localhost', '::1'].includes(parsed.hostname);
-  if (!(allowLoopbackForTests && isLoopback)) {
-    assertSafeOutboundUrl(endpointUrl);
-  }
+  const { provider, endpointUrl, secret, deliveryKey, payload, serviceToken, allowLoopbackForTests, resolver } = params;
   const rawBody = JSON.stringify(payload);
   const ts = String(Math.floor(Date.now() / 1000));
   const headers: Record<string, string> = {
@@ -247,13 +265,7 @@ export async function dispatchSignedSiblingWebhook(params: {
     headers['x-signal-signature'] = `sha256=${signHmacSha256Hex(`${ts}.${rawBody}`, secret)}`;
   }
 
-  const res = await fetch(endpointUrl, {
-    method: 'POST',
-    headers,
-    body: rawBody,
-    redirect: 'error',
-    signal: AbortSignal.timeout(10_000),
-  });
+  const res = await siblingRequest(endpointUrl, { method: 'POST', headers, body: rawBody }, allowLoopbackForTests, resolver);
   const text = await res.text();
   let responseBody: unknown = text;
   try {
@@ -279,18 +291,16 @@ export async function fetchWorkforceOsTask(params: {
   externalTaskId: string;
   serviceToken: string;
   allowLoopbackForTests?: boolean;
+  /** Test seam: replaces DNS resolution for the guarded transport. */
+  resolver?: SiblingResolver;
 }): Promise<{ ok: boolean; httpStatus: number; state: string | null; body: unknown }> {
   const { webhookUrl, externalTaskId, serviceToken, allowLoopbackForTests } = params;
   if (!/^[0-9a-f-]{36}$/i.test(externalTaskId)) throw new Error('Invalid AI Workforce OS task id.');
   const target = new URL(`/api/tasks/${externalTaskId}`, webhookUrl).toString();
-  const isLoopback = ['127.0.0.1', 'localhost', '::1'].includes(new URL(target).hostname);
-  if (!(allowLoopbackForTests && isLoopback)) assertSafeOutboundUrl(target);
-  const res = await fetch(target, {
+  const res = await siblingRequest(target, {
     method: 'GET',
     headers: { authorization: `Bearer ${serviceToken}`, accept: 'application/json', 'user-agent': 'SIGNAL-Integration/2.1' },
-    redirect: 'error',
-    signal: AbortSignal.timeout(10_000),
-  });
+  }, allowLoopbackForTests, params.resolver);
   const text = await res.text();
   let body: unknown = text;
   try {

@@ -566,6 +566,15 @@ describe('SIGNAL V2.1 final workflows, Ownvero sibling contracts, OAuth lifecycl
     expect(ovDelivery).toBeDefined();
     const expectedOvSig = `sha256=${signHmacSha256Hex(JSON.stringify(ovDelivery!.body), ovelioSecret)}`;
     expect(ovDelivery!.headers['x-ovelio-signature']).toBe(expectedOvSig);
+    const ovelioDeliveriesBefore = receivedDeliveries.length;
+    for (const hookUrl of ['https://192.168.1.10/api/public/hooks/x', 'http://crm.example/api/public/hooks/x']) {
+      const refused = await app.inject({
+        method: 'POST', url: `/api/projects/${projectAId}/integrations/ovelio/sync-outbound`, headers: hdr(ownerCookie),
+        payload: { hookUrl, contact: { email: 'lead@client.example' } },
+      });
+      expect(refused.statusCode).toBe(400);
+    }
+    expect(receivedDeliveries.length).toBe(ovelioDeliveriesBefore);
 
     // PROSPECTRA: rejects unapproved prospect, delivers approved prospect, honors signed suppression callback
     const prosSecret = (
@@ -702,6 +711,11 @@ describe('SIGNAL V2.1 final workflows, Ownvero sibling contracts, OAuth lifecycl
     // Validation: wrong webhook path and non-UUID assignment are rejected before any dispatch
     expect((await delegate({ ...delegatePayload, endpointUrl: `${contractBaseUrl}/workforce-os/tasks` })).statusCode).toBe(400);
     expect((await delegate({ ...delegatePayload, agentId: 'not-a-uuid' })).statusCode).toBe(400);
+    // Internal, metadata and plain-HTTP destinations are refused before any task or receipt exists.
+    for (const endpointUrl of ['https://10.0.0.5/api/webhook', 'https://169.254.169.254/api/webhook', 'http://workforce.example/api/webhook']) {
+      const refused = await delegate({ ...delegatePayload, endpointUrl });
+      expect(refused.statusCode).toBe(400);
+    }
     expect(receivedDeliveries.filter((d) => d.path === '/api/webhook').length).toBe(deliveriesBefore);
 
     const delRes = await delegate(delegatePayload);
