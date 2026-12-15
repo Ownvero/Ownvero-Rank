@@ -1,0 +1,9 @@
+1/5 Verifying checksums
+signal-v2.1-source.tar.gz: OK
+signal-v2.1-linux-amd64.tar.gz: OK
+    A checksum detects damage. It cannot prove who produced the kit: obtain SHA256SUMS from a trusted source.
+2/5 Loading amd64 images
+Loaded image: signal-runtime:amd64
+Loaded image: signal-web:amd64
+3/5 Unpacking source into signal-v2.1
+install: signal-v2.1 already exists. Choose --dir, or follow the upgrade guide for an existing installation

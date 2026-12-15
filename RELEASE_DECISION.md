@@ -42,14 +42,13 @@ The decision rests on local verification on one x86-64 host. It is not a founder
 
 ## Release kit
 
-The kit is published as a GitHub pre-release on this repository, tagged `signal-v2.1-rc1`. The source archive and both image archives are built from the commit that adds this file. Their checksums are in the release's `SHA256SUMS`, and the same list is committed afterwards as [docs/v2/release/SHA256SUMS](docs/v2/release/SHA256SUMS).
+The kit was built from commit `6aa744762ba6cfca5fd573abc9c96afd6cf4ac88`. On a clean host its installer verified the checksums, loaded the images, came up healthy and passed 13/13 smoke checks with 18 migrations. Re-running into an existing directory, and installing a kit with one byte altered, were both refused ([evidence](docs/v2/evidence/v21/install/kit/)). The checksums are in [docs/v2/release/SHA256SUMS](docs/v2/release/SHA256SUMS).
 
-| File | Contents |
-| --- | --- |
-| `install.sh` | One-command installer |
-| `signal-v2.1-source.tar.gz` | `git archive` of the release commit |
-| `signal-v2.1-linux-amd64.tar.gz` | `signal-runtime:amd64` and `signal-web:amd64` (native build) |
-| `signal-v2.1-linux-arm64.tar.gz` | `signal-runtime:arm64` and `signal-web:arm64` (cross-built; verified under emulation) |
-| `SHA256SUMS` | SHA-256 of each file above |
+| File | Contents | SHA-256 |
+| --- | --- | --- |
+| `install.sh` | One-command installer | `f2050c4d775b…df85c` |
+| `signal-v2.1-source.tar.gz` | `git archive` of the release commit | `18de423aaa5c…50b9` |
+| `signal-v2.1-linux-amd64.tar.gz` | `signal-runtime:amd64`, `signal-web:amd64` (native) | `1d47f14554d1…5982` |
+| `signal-v2.1-linux-arm64.tar.gz` | `signal-runtime:arm64`, `signal-web:arm64` (emulation-verified) | `b71ed3792534…6267` |
 
-If the GitHub release cannot be published, the [resume ledger](RESUME.md) records where the kit is and how to rebuild it.
+**Download location: not yet durable.** This session is not permitted to create GitHub releases (HTTP 403). It would also not have published one: the repository is public, and distribution is not cleared. The kit therefore exists only on the verification host. Anyone with repository access can rebuild it from the commit with `scripts/build-release-kit.sh` and attach it to a **draft** pre-release, as described in [docs/v2/release/README.md](docs/v2/release/README.md). The source archive and installer rebuild byte for byte. The image archives rebuild to equivalent images with different checksums, so publish a rebuilt kit with its own `SHA256SUMS`.

@@ -1,0 +1,58 @@
+1/5 Verifying checksums
+signal-v2.1-source.tar.gz: OK
+signal-v2.1-linux-amd64.tar.gz: OK
+    A checksum detects damage. It cannot prove who produced the kit: obtain SHA256SUMS from a trusted source.
+2/5 Loading amd64 images
+Loaded image: signal-runtime:amd64
+Loaded image: signal-web:amd64
+3/5 Unpacking source into signal-v2.1
+4/5 Writing secrets to signal-v2.1/.env (owner-only)
+5/5 Starting SIGNAL (Compose project: signalkit)
+ Network signalkit_default Creating 
+ Volume signalkit_signal_pgdata Creating 
+ Volume signalkit_signal_pgdata Created 
+ Network signalkit_default Created 
+ Container signalkit-postgres-1 Creating 
+ Container signalkit-postgres-1 Created 
+ Container signalkit-api-1 Creating 
+ Container signalkit-api-1 Created 
+ Container signalkit-worker-1 Creating 
+ Container signalkit-web-1 Creating 
+ Container signalkit-web-1 Created 
+ Container signalkit-worker-1 Created 
+ Container signalkit-postgres-1 Starting 
+ Container signalkit-postgres-1 Started 
+ Container signalkit-postgres-1 Waiting 
+ Container signalkit-postgres-1 Healthy 
+ Container signalkit-api-1 Starting 
+ Container signalkit-api-1 Started 
+ Container signalkit-api-1 Waiting 
+ Container signalkit-api-1 Healthy 
+ Container signalkit-worker-1 Starting 
+ Container signalkit-web-1 Starting 
+ Container signalkit-worker-1 Started 
+ Container signalkit-web-1 Started 
+ Container signalkit-web-1 Waiting 
+ Container signalkit-postgres-1 Waiting 
+ Container signalkit-api-1 Waiting 
+ Container signalkit-worker-1 Waiting 
+ Container signalkit-api-1 Healthy 
+ Container signalkit-postgres-1 Healthy 
+ Container signalkit-worker-1 Healthy 
+ Container signalkit-web-1 Healthy 
+
+SIGNAL is running at http://127.0.0.1:5173 (loopback only).
+
+Next steps:
+  1. Copy /tmp/claude-0/s/176254783334/scratchpad/kit-install/signal-v2.1/.env to protected recovery storage. Without SIGNAL_MASTER_KEY
+     the encrypted credentials in this database cannot be recovered.
+  2. Open the address above, choose "Set up SIGNAL" and enter the
+     SIGNAL_BOOTSTRAP_TOKEN value from .env to create the owner account.
+  3. Manage the stack from /tmp/claude-0/s/176254783334/scratchpad/kit-install/signal-v2.1 with:
+       export COMPOSE_PROJECT_NAME=signalkit SIGNAL_ARCH=amd64
+       docker compose -f docker-compose.yml -f docs/v2/compose.images.yml ps
+  Put a TLS reverse proxy in front before exposing SIGNAL beyond this machine.
+
+real	0m19.408s
+user	0m1.170s
+sys	0m0.556s

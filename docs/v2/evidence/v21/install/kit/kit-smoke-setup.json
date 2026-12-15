@@ -1,0 +1,94 @@
+{
+ "mode": "setup",
+ "base": "http://127.0.0.1:5173",
+ "checks": [
+  {
+   "check": "GET /healthz",
+   "ok": true,
+   "detail": 200
+  },
+  {
+   "check": "GET /api/health",
+   "ok": true,
+   "detail": 200
+  },
+  {
+   "check": "setup is open and requires a token",
+   "ok": true,
+   "detail": {
+    "needsBootstrap": true,
+    "bootstrapTokenRequired": true,
+    "setupBlocked": false
+   }
+  },
+  {
+   "check": "bootstrap with a wrong token is refused",
+   "ok": true,
+   "detail": 403
+  },
+  {
+   "check": "first owner bootstrapped",
+   "ok": true,
+   "detail": 201
+  },
+  {
+   "check": "a second bootstrap is refused",
+   "ok": true,
+   "detail": 409
+  },
+  {
+   "check": "cookie-authenticated write without the CSRF header is refused",
+   "ok": true,
+   "detail": 403
+  },
+  {
+   "check": "project created",
+   "ok": true,
+   "detail": 201
+  },
+  {
+   "check": "empty page inventory answers without blocking",
+   "ok": true,
+   "detail": {
+    "status": 200,
+    "freshness": {
+     "state": "fresh",
+     "builtAt": "2026-12-15T03:08:11.800Z",
+     "maxStaleSeconds": 900
+    }
+   }
+  },
+  {
+   "check": "pasted-HTML audit recorded",
+   "ok": true,
+   "detail": 201
+  },
+  {
+   "check": "page inventory becomes fresh with the audited page",
+   "ok": true,
+   "detail": {
+    "status": 200,
+    "freshness": {
+     "state": "fresh",
+     "builtAt": "2026-12-15T03:08:11.904Z",
+     "maxStaleSeconds": 900
+    },
+    "total": 1
+   }
+  },
+  {
+   "check": "crawl job queued",
+   "ok": true,
+   "detail": 202
+  },
+  {
+   "check": "worker claimed and settled the job",
+   "ok": true,
+   "detail": {
+    "status": "failed",
+    "attempts": 3,
+    "lastError": null
+   }
+  }
+ ]
+}

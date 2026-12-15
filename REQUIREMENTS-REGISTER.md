@@ -94,7 +94,8 @@ Each requirement of the V2.1 final completion brief carries one status:
 
 | Deliverable | Status | Location |
 | --- | --- | --- |
-| Source archive, AMD64 and ARM64 image archives, install script, `SHA256SUMS` | See [RELEASE_DECISION.md](RELEASE_DECISION.md#release-kit) | GitHub pre-release on this repository |
+| Source archive, AMD64 and ARM64 image archives, install script, `SHA256SUMS` | **VERIFIED** (built and install-tested) | [Checksums](docs/v2/release/SHA256SUMS); reproducible with `scripts/build-release-kit.sh` |
+| Durable download location (GitHub release) | **EXTERNALLY BLOCKED** | Release creation was refused for this session (HTTP 403), and the public repository needs distribution clearance first. To create a draft, follow [docs/v2/release/README.md](docs/v2/release/README.md). |
 | Upgrade, backup, restore and rollback guides | **VERIFIED** | [OPERATIONS-V2.1.md](docs/v2/OPERATIONS-V2.1.md) |
 | Founder testing guide and acceptance checklist | **VERIFIED** | [FOUNDER-TESTING-GUIDE.md](docs/v2/FOUNDER-TESTING-GUIDE.md), [FOUNDER-ACCEPTANCE.md](docs/v2/FOUNDER-ACCEPTANCE.md) |
 | Screenshots, raw evidence, scan reports, SBOMs, licence register | **VERIFIED** | [docs/v2/evidence/v21](docs/v2/evidence/v21/), [LICENSE-REGISTER.md](docs/v2/LICENSE-REGISTER.md) |

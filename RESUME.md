@@ -15,7 +15,7 @@
 | 5 | Supply chain: hardened non-root Alpine images, Trivy, Syft, gitleaks, audits, Vitest update, licence register | DONE | `1dac8ec` |
 | 6 | Restore defect fixed (migration 0018). Install, crash recovery, upgrade, restore, failed restore and rollback rehearsed. | DONE | `97c214f` |
 | 7 | ARM64 under emulation; browser acceptance re-run | DONE | `837a2de` |
-| 8 | Release documents and kit | DONE when the GitHub pre-release `signal-v2.1-rc1` exists. See below. | this commit and later |
+| 8 | Release documents and install-tested kit built from `6aa7447` ([checksums](docs/v2/release/SHA256SUMS)) | DONE. The GitHub release was refused for this session (403). A founder must create a draft from `scripts/build-release-kit.sh`. | `6aa7447`, this commit |
 
 ## Reproducing the environment
 
@@ -53,7 +53,7 @@ Browser journeys run in sequence against one API, because e2e bootstraps the QA 
 
 ## Next actions (outside this environment)
 
-1. Founder: install from the kit and work through [FOUNDER-TESTING-GUIDE.md](docs/v2/FOUNDER-TESTING-GUIDE.md).
+1. Founder: build the kit with `scripts/build-release-kit.sh` and attach it to a **draft** GitHub pre-release ([how](docs/v2/release/README.md)). Then install from it and work through [FOUNDER-TESTING-GUIDE.md](docs/v2/FOUNDER-TESTING-GUIDE.md).
 2. Operations: run `scripts/release-rehearsal.sh` on native ARM64 hardware.
 3. Product: decide whether to retire legacy v1 licence keys.
 4. Legal: SIGNAL licence, notices file, GPL source offer.
