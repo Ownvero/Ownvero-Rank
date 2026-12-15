@@ -1,0 +1,21 @@
+$ pnpm -r --workspace-concurrency=2 typecheck
+packages/contracts typecheck$ tsc --noEmit -p tsconfig.json
+packages/contracts typecheck: Done
+apps/web typecheck$ tsc --noEmit
+packages/ai-visibility typecheck$ tsc --noEmit -p tsconfig.json
+packages/ai-visibility typecheck: Done
+packages/db typecheck$ tsc --noEmit -p tsconfig.json
+packages/db typecheck: Done
+packages/search-infra typecheck$ tsc --noEmit -p tsconfig.json
+apps/web typecheck: Done
+packages/jobs typecheck$ tsc --noEmit -p tsconfig.json
+packages/search-infra typecheck: Done
+packages/intelligence typecheck$ tsc --noEmit -p tsconfig.json
+packages/jobs typecheck: Done
+packages/intelligence typecheck: Done
+packages/content-execution typecheck$ tsc --noEmit -p tsconfig.json
+packages/content-execution typecheck: Done
+apps/api typecheck$ tsc --noEmit -p tsconfig.json
+apps/mcp typecheck$ tsc --noEmit -p tsconfig.json
+apps/mcp typecheck: Done
+apps/api typecheck: Done

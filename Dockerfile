@@ -18,7 +18,14 @@ COPY packages/db/package.json packages/db/
 COPY packages/intelligence/package.json packages/intelligence/
 COPY packages/jobs/package.json packages/jobs/
 COPY packages/search-infra/package.json packages/search-infra/
-RUN pnpm install --frozen-lockfile
+# Builds behind a TLS-inspecting proxy can pass its CA bundle as an optional
+# BuildKit secret (`--secret id=build_ca,src=<bundle>`). It is mounted only for
+# this step and never written to an image layer.
+RUN --mount=type=secret,id=build_ca,required=false \
+    if [ -s /run/secrets/build_ca ]; then \
+      export NODE_EXTRA_CA_CERTS=/run/secrets/build_ca npm_config_cafile=/run/secrets/build_ca; \
+    fi && \
+    pnpm install --frozen-lockfile
 # Keep source and compilation in one build layer. The mounted source excludes
 # node_modules, secrets, output and test results via .dockerignore.
 RUN --mount=type=bind,source=apps,target=/source/apps \
@@ -30,9 +37,15 @@ RUN --mount=type=bind,source=apps,target=/source/apps \
     cp -R package.json pnpm-workspace.yaml workers /runtime/ && \
     cp -R apps/api/dist /runtime/apps/api/ && cp -R apps/web/dist /runtime/apps/web/
 
-FROM node:22-slim AS runtime
+# The API ships as a self-contained esbuild bundle with no native modules, so
+# the runtime uses the smaller Alpine base and drops the package-manager CLIs
+# (npm, npx, corepack, yarn) that it never runs.
+FROM node:22-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
+RUN rm -rf /usr/local/lib/node_modules /opt/yarn-* \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+      /usr/local/bin/yarn /usr/local/bin/yarnpkg
 COPY --from=build --chown=node:node /runtime/ ./
 USER node
 EXPOSE 4000
@@ -41,9 +54,14 @@ HEALTHCHECK --interval=15s --timeout=5s --start-period=10s --retries=3 \
 # API by default; worker overrides CMD with ["node", "apps/api/dist/worker.mjs"]
 CMD ["node", "apps/api/dist/server.mjs"]
 
-FROM nginx:1.27-alpine AS web
+FROM nginx:1.30-alpine AS web
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/apps/web/dist /usr/share/nginx/html
+# Run the static server without root: drop the master's user switch, move the
+# pid file somewhere writable and hand the cache directories to nginx.
+RUN sed -i -e '/^user /d' -e 's#^pid .*#pid /tmp/nginx.pid;#' /etc/nginx/nginx.conf && \
+    chown -R nginx:nginx /var/cache/nginx
+USER nginx
 EXPOSE 8080
 HEALTHCHECK --interval=15s --timeout=5s --start-period=5s --retries=3 \
   CMD wget -Y off -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1

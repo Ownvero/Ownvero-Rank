@@ -1,0 +1,53 @@
+[
+ {
+  "RuleID": "generic-api-key",
+  "Description": "Detected a Generic API Key, potentially exposing access to various services and sensitive operations.",
+  "StartLine": 1,
+  "EndLine": 1,
+  "StartColumn": 83,
+  "EndColumn": 136,
+  "Match": "key\":\"REDACTED\"",
+  "Secret": "REDACTED",
+  "File": "/repo/docs/v2/evidence/v21/integrations/signal-workforce-os-run-delivery.json",
+  "SymlinkFile": "",
+  "Commit": "",
+  "Entropy": 4.025348,
+  "Date": "",
+  "Tags": [],
+  "Fingerprint": "/repo/docs/v2/evidence/v21/integrations/signal-workforce-os-run-delivery.json:generic-api-key:1"
+ },
+ {
+  "RuleID": "generic-api-key",
+  "Description": "Detected a Generic API Key, potentially exposing access to various services and sensitive operations.",
+  "StartLine": 356,
+  "EndLine": 356,
+  "StartColumn": 8,
+  "EndColumn": 40,
+  "Match": "idempotencyKey: 'REDACTED'",
+  "Secret": "REDACTED",
+  "File": "/repo/scripts/benchmark-100k-crawl.ts",
+  "SymlinkFile": "",
+  "Commit": "",
+  "Entropy": 3.5068905,
+  "Date": "",
+  "Tags": [],
+  "Fingerprint": "/repo/scripts/benchmark-100k-crawl.ts:generic-api-key:356"
+ },
+ {
+  "RuleID": "generic-api-key",
+  "Description": "Detected a Generic API Key, potentially exposing access to various services and sensitive operations.",
+  "StartLine": 363,
+  "EndLine": 363,
+  "StartColumn": 8,
+  "EndColumn": 40,
+  "Match": "idempotencyKey: 'REDACTED'",
+  "Secret": "REDACTED",
+  "File": "/repo/scripts/benchmark-100k-crawl.ts",
+  "SymlinkFile": "",
+  "Commit": "",
+  "Entropy": 3.5068905,
+  "Date": "",
+  "Tags": [],
+  "Fingerprint": "/repo/scripts/benchmark-100k-crawl.ts:generic-api-key:363"
+ }
+]

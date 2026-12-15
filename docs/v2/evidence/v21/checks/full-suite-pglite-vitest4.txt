@@ -1,0 +1,17 @@
+
+ RUN  v4.1.12 /home/user/Seo-Signal
+
+···········-·········stdout | apps/api/src/crawl-jobs.test.ts > durable site crawl > recovers after loss of a lease, fences stale attempts and commits one 25-page result
+{"workload":"simulated HTML, 10/25 pages checkpointed","driver":"pglite","resumeAndCommitMs":126,"processRssMiB":531}
+
+···----··························································································································································································································-
+
+ Test Files  55 passed | 2 skipped (57)
+      Tests  241 passed | 6 skipped (247)
+   Start at  02:26:42
+   Duration  40.82s (transform 3.53s, setup 0ms, import 29.55s, tests 84.90s, environment 5ms)
+
+
+real	0m41.417s
+user	2m7.501s
+sys	0m13.633s

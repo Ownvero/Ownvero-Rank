@@ -1,0 +1,4763 @@
+{
+ "SchemaVersion": 2,
+ "Trivy": {
+  "Version": "0.77.0"
+ },
+ "ReportID": "01a2778e-7510-7c22-88c4-f2f4e78f157f",
+ "CreatedAt": "2026-12-15T02:35:54.512797773Z",
+ "ArtifactID": "sha256:4aef35a83cb4891e3c89dc5d282883260f4df04e22ee198ecf497209cd4ff463",
+ "ArtifactName": "/src",
+ "ArtifactType": "repository",
+ "Metadata": {
+  "Commit": "5f85f4973231be1cbf9a5949766f53a243abe93a"
+ },
+ "Results": [
+  {
+   "Target": "pnpm-lock.yaml",
+   "Class": "lang-pkgs",
+   "Type": "pnpm",
+   "Packages": [
+    {
+     "ID": "@astryxdesign/core@0.7.17(@stylexjs/stylex@0.19.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)",
+     "Name": "@astryxdesign/core",
+     "Identifier": {
+      "PURL": "pkg:npm/%40astryxdesign/core@0.7.17",
+      "UID": "f2c6c875965563ec"
+     },
+     "Version": "0.7.17",
+     "Licenses": [
+      "MIT"
+     ],
+     "Relationship": "direct",
+     "DependsOn": [
+      "react-dom@19.3.1(react@19.3.1)",
+      "@stylexjs/stylex@0.19.2",
+      "intl-messageformat@11.2.15",
+      "react@19.3.1"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "@electric-sql/pglite@0.2.17",
+     "Name": "@electric-sql/pglite",
+     "Identifier": {
+      "PURL": "pkg:npm/%40electric-sql/pglite@0.2.17",
+      "UID": "e9e1d93445440c36"
+     },
+     "Version": "0.2.17",
+     "Licenses": [
+      "Apache-2.0"
+     ],
+     "Relationship": "direct",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "@fastify/cors@11.4.3",
+     "Name": "@fastify/cors",
+     "Identifier": {
+      "PURL": "pkg:npm/%40fastify/cors@11.4.3",
+      "UID": "7e24ba93a744ec23"
+     },
+     "Version": "11.4.3",
+     "Licenses": [
+      "MIT"
+     ],
+     "Relationship": "direct",
+     "DependsOn": [
+      "fastify-plugin@6.0.1",
+      "toad-cache@3.7.4"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "@fastify/helmet@13.2.0",
+     "Name": "@fastify/helmet",
+     "Identifier": {
+      "PURL": "pkg:npm/%40fastify/helmet@13.2.0",
+      "UID": "1ce1ecfc1d811a39"
+     },
+     "Version": "13.2.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Relationship": "direct",
+     "DependsOn": [
+      "fastify-plugin@6.0.1",
+      "helmet@8.3.0"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "@fastify/rate-limit@10.3.0",
+     "Name": "@fastify/rate-limit",
+     "Identifier": {
+      "PURL": "pkg:npm/%40fastify/rate-limit@10.3.0",
+      "UID": "1650ed76f7070725"
+     },
+     "Version": "10.3.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Relationship": "direct",
+     "DependsOn": [
+      "@lukeed/ms@2.0.2",
+      "fastify-plugin@5.1.0",
+      "toad-cache@3.7.4"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "@modelcontextprotocol/sdk@1.32.2(zod@4.6.7)",
+     "Name": "@modelcontextprotocol/sdk",
+     "Identifier": {
+      "PURL": "pkg:npm/%40modelcontextprotocol/sdk@1.32.2",
+      "UID": "b5fe5ce63a50a47"
+     },
+     "Version": "1.32.2",
+     "Licenses": [
+      "MIT"
+     ],
+     "Relationship": "direct",
+     "DependsOn": [
+      "@hono/node-server@2.1.11(hono@4.13.22)",
+      "cross-spawn@7.1.2",
+      "raw-body@3.0.2",
+      "cors@2.8.6",
+      "jose@6.2.18",
+      "express@5.3.0",
+      "express-rate-limit@8.7.5(express@5.3.0)",
+      "hono@4.13.22",
+      "zod@4.6.7",
+      "ajv@8.20.0",
+      "eventsource@3.0.7",
+      "pkce-challenge@5.0.2",
+      "zod-to-json-schema@3.25.2(zod@4.6.7)",
+      "ajv-formats@3.0.1",
+      "content-type@1.0.5",
+      "json-schema-typed@8.0.2",
+      "eventsource-parser@3.1.1"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "@stylexjs/stylex@0.19.2",
+     "Name": "@stylexjs/stylex",
+     "Identifier": {
+      "PURL": "pkg:npm/%40stylexjs/stylex@0.19.2",
+      "UID": "6fe6812ad4ace316"
+     },
+     "Version": "0.19.2",
+     "Licenses": [
+      "MIT"
+     ],
+     "Relationship": "direct",
+     "DependsOn": [
+      "styleq@0.2.1"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "@types/pg@8.23.1",
+     "Name": "@types/pg",
+     "Identifier": {
+      "PURL": "pkg:npm/%40types/pg@8.23.1",
+      "UID": "d65eb229ef3217e3"
+     },
+     "Version": "8.23.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Relationship": "direct",
+     "DependsOn": [
+      "@types/node@26.6.10",
+      "pg-protocol@1.16.1",
+      "pg-types@2.2.0"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "cheerio@1.2.0",
+     "Name": "cheerio",
+     "Identifier": {
+      "PURL": "pkg:npm/cheerio@1.2.0",
+      "UID": "9a437a52a7bac165"
+     },
+     "Version": "1.2.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Relationship": "direct",
+     "DependsOn": [
+      "cheerio-select@2.1.0",
+      "encoding-sniffer@0.2.1",
+      "htmlparser2@10.1.0",
+      "parse5-parser-stream@7.1.2",
+      "undici@7.30.2",
+      "dom-serializer@2.0.0",
+      "domutils@3.2.2",
+      "parse5@7.3.0",
+      "domhandler@5.0.3",
+      "parse5-htmlparser2-tree-adapter@7.1.0",
+      "whatwg-mimetype@4.0.0"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "diff@9.0.0",
+     "Name": "diff",
+     "Identifier": {
+      "PURL": "pkg:npm/diff@9.0.0",
+      "UID": "8692f6b47bbeb3a6"
+     },
+     "Version": "9.0.0",
+     "Licenses": [
+      "BSD-3-Clause"
+     ],
+     "Relationship": "direct",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "drizzle-orm@0.45.4(@electric-sql/pglite@0.2.17)(@types/pg@8.23.1)(pg@8.23.1)",
+     "Name": "drizzle-orm",
+     "Identifier": {
+      "PURL": "pkg:npm/drizzle-orm@0.45.4",
+      "UID": "e326f117095220d"
+     },
+     "Version": "0.45.4",
+     "Licenses": [
+      "Apache-2.0"
+     ],
+     "Relationship": "direct",
+     "DependsOn": [
+      "@types/pg@8.23.1",
+      "pg@8.23.1",
+      "@electric-sql/pglite@0.2.17"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "fastify@5.12.8",
+     "Name": "fastify",
+     "Identifier": {
+      "PURL": "pkg:npm/fastify@5.12.8",
+      "UID": "59b7605a7a4b82"
+     },
+     "Version": "5.12.8",
+     "Licenses": [
+      "MIT"
+     ],
+     "Relationship": "direct",
+     "DependsOn": [
+      "secure-json-parse@4.1.1",
+      "find-my-way@9.10.2",
+      "abstract-logging@2.0.1",
+      "process-warning@5.1.1",
+      "fast-json-stringify@7.3.10",
+      "rfdc@1.4.1",
+      "@fastify/error@4.3.0",
+      "@fastify/fast-json-stringify-compiler@5.2.0",
+      "semver@7.8.6",
+      "avvio@9.3.1",
+      "pino@10.4.0",
+      "@fastify/ajv-compiler@4.0.8",
+      "light-my-request@6.8.1",
+      "toad-cache@3.7.4",
+      "@fastify/proxy-addr@5.1.3"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "lucide-react@0.511.0(react@19.3.1)",
+     "Name": "lucide-react",
+     "Identifier": {
+      "PURL": "pkg:npm/lucide-react@0.511.0",
+      "UID": "39d4a7b6be206387"
+     },
+     "Version": "0.511.0",
+     "Licenses": [
+      "ISC"
+     ],
+     "Relationship": "direct",
+     "DependsOn": [
+      "react@19.3.1"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "pg@8.23.1",
+     "Name": "pg",
+     "Identifier": {
+      "PURL": "pkg:npm/pg@8.23.1",
+      "UID": "e46055bee7cd048a"
+     },
+     "Version": "8.23.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Relationship": "direct",
+     "DependsOn": [
+      "pg-protocol@1.16.1",
+      "pg-types@2.2.0",
+      "pgpass@1.0.5",
+      "pg-cloudflare@1.4.1",
+      "pg-connection-string@2.14.1",
+      "pg-pool@3.14.0(pg@8.23.1)"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "react@19.3.1",
+     "Name": "react",
+     "Identifier": {
+      "PURL": "pkg:npm/react@19.3.1",
+      "UID": "dfb95e505db74999"
+     },
+     "Version": "19.3.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Relationship": "direct",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "react-dom@19.3.1(react@19.3.1)",
+     "Name": "react-dom",
+     "Identifier": {
+      "PURL": "pkg:npm/react-dom@19.3.1",
+      "UID": "dd7abf2cf08b21a5"
+     },
+     "Version": "19.3.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Relationship": "direct",
+     "DependsOn": [
+      "react@19.3.1",
+      "scheduler@0.28.0"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "recharts@2.15.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)",
+     "Name": "recharts",
+     "Identifier": {
+      "PURL": "pkg:npm/recharts@2.15.4",
+      "UID": "7d6afa40672ef447"
+     },
+     "Version": "2.15.4",
+     "Licenses": [
+      "MIT"
+     ],
+     "Relationship": "direct",
+     "DependsOn": [
+      "react-is@18.3.1",
+      "react-smooth@4.0.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)",
+      "recharts-scale@0.4.5",
+      "lodash@4.18.1",
+      "react@19.3.1",
+      "tiny-invariant@1.3.3",
+      "eventemitter3@4.0.7",
+      "react-dom@19.3.1(react@19.3.1)",
+      "victory-vendor@36.9.2",
+      "clsx@2.1.1"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "schema-dts@1.1.5",
+     "Name": "schema-dts",
+     "Identifier": {
+      "PURL": "pkg:npm/schema-dts@1.1.5",
+      "UID": "11cbc7ce54ba1388"
+     },
+     "Version": "1.1.5",
+     "Licenses": [
+      "Apache-2.0"
+     ],
+     "Relationship": "direct",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "write-excel-file@4.1.13(bare-buffer@3.7.4)",
+     "Name": "write-excel-file",
+     "Identifier": {
+      "PURL": "pkg:npm/write-excel-file@4.1.13",
+      "UID": "2d565b2af678e2e7"
+     },
+     "Version": "4.1.13",
+     "Licenses": [
+      "MIT"
+     ],
+     "Relationship": "direct",
+     "DependsOn": [
+      "archiver-node@8.0.9(bare-buffer@3.7.4)",
+      "fflate@0.8.4"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "zod@4.6.7",
+     "Name": "zod",
+     "Identifier": {
+      "PURL": "pkg:npm/zod@4.6.7",
+      "UID": "282e72c0106dbdec"
+     },
+     "Version": "4.6.7",
+     "Licenses": [
+      "MIT"
+     ],
+     "Relationship": "direct",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "@babel/runtime@7.29.15",
+     "Name": "@babel/runtime",
+     "Identifier": {
+      "PURL": "pkg:npm/%40babel/runtime@7.29.15",
+      "UID": "96da781bf57b6984"
+     },
+     "Version": "7.29.15",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "@fastify/ajv-compiler@4.0.8",
+     "Name": "@fastify/ajv-compiler",
+     "Identifier": {
+      "PURL": "pkg:npm/%40fastify/ajv-compiler@4.0.8",
+      "UID": "d237f69bcc262909"
+     },
+     "Version": "4.0.8",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "ajv@8.20.0",
+      "ajv-formats@3.0.1",
+      "fast-uri@4.2.4"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "@fastify/deepmerge@3.2.4",
+     "Name": "@fastify/deepmerge",
+     "Identifier": {
+      "PURL": "pkg:npm/%40fastify/deepmerge@3.2.4",
+      "UID": "cea6ebc8c8461bf"
+     },
+     "Version": "3.2.4",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "@fastify/error@4.3.0",
+     "Name": "@fastify/error",
+     "Identifier": {
+      "PURL": "pkg:npm/%40fastify/error@4.3.0",
+      "UID": "2c13662f49a1e062"
+     },
+     "Version": "4.3.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "@fastify/fast-json-stringify-compiler@5.2.0",
+     "Name": "@fastify/fast-json-stringify-compiler",
+     "Identifier": {
+      "PURL": "pkg:npm/%40fastify/fast-json-stringify-compiler@5.2.0",
+      "UID": "51b9d7785d53b95"
+     },
+     "Version": "5.2.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "fast-json-stringify@7.3.10"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "@fastify/forwarded@3.1.2",
+     "Name": "@fastify/forwarded",
+     "Identifier": {
+      "PURL": "pkg:npm/%40fastify/forwarded@3.1.2",
+      "UID": "8b12706322420d93"
+     },
+     "Version": "3.1.2",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "@fastify/merge-json-schemas@0.2.2",
+     "Name": "@fastify/merge-json-schemas",
+     "Identifier": {
+      "PURL": "pkg:npm/%40fastify/merge-json-schemas@0.2.2",
+      "UID": "d2bf1abccf39ac83"
+     },
+     "Version": "0.2.2",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "dequal@2.0.3"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "@fastify/proxy-addr@5.1.3",
+     "Name": "@fastify/proxy-addr",
+     "Identifier": {
+      "PURL": "pkg:npm/%40fastify/proxy-addr@5.1.3",
+      "UID": "84037c80d2792f77"
+     },
+     "Version": "5.1.3",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "@fastify/forwarded@3.1.2",
+      "ipaddr.js@2.5.0"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "@formatjs/fast-memoize@3.1.7",
+     "Name": "@formatjs/fast-memoize",
+     "Identifier": {
+      "PURL": "pkg:npm/%40formatjs/fast-memoize@3.1.7",
+      "UID": "ba30a01585e9a211"
+     },
+     "Version": "3.1.7",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "@formatjs/icu-messageformat-parser@3.5.18",
+     "Name": "@formatjs/icu-messageformat-parser",
+     "Identifier": {
+      "PURL": "pkg:npm/%40formatjs/icu-messageformat-parser@3.5.18",
+      "UID": "118371670e978a80"
+     },
+     "Version": "3.5.18",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "@formatjs/icu-skeleton-parser@2.1.11"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "@formatjs/icu-skeleton-parser@2.1.11",
+     "Name": "@formatjs/icu-skeleton-parser",
+     "Identifier": {
+      "PURL": "pkg:npm/%40formatjs/icu-skeleton-parser@2.1.11",
+      "UID": "86486a32edb8ebb5"
+     },
+     "Version": "2.1.11",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "@hono/node-server@2.1.11(hono@4.13.22)",
+     "Name": "@hono/node-server",
+     "Identifier": {
+      "PURL": "pkg:npm/%40hono/node-server@2.1.11",
+      "UID": "f5158a6be9c82383"
+     },
+     "Version": "2.1.11",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "hono@4.13.22"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "@isaacs/nonrecursive-glob-match@1.1.0",
+     "Name": "@isaacs/nonrecursive-glob-match",
+     "Identifier": {
+      "PURL": "pkg:npm/%40isaacs/nonrecursive-glob-match@1.1.0",
+      "UID": "87fb20b403c056b"
+     },
+     "Version": "1.1.0",
+     "Licenses": [
+      "BlueOak-1.0.0"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "@lukeed/ms@2.0.2",
+     "Name": "@lukeed/ms",
+     "Identifier": {
+      "PURL": "pkg:npm/%40lukeed/ms@2.0.2",
+      "UID": "3aa8a92d128afdef"
+     },
+     "Version": "2.0.2",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "@pinojs/redact@0.4.0",
+     "Name": "@pinojs/redact",
+     "Identifier": {
+      "PURL": "pkg:npm/%40pinojs/redact@0.4.0",
+      "UID": "65af783ada98fbf4"
+     },
+     "Version": "0.4.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "@types/d3-array@3.2.2",
+     "Name": "@types/d3-array",
+     "Identifier": {
+      "PURL": "pkg:npm/%40types/d3-array@3.2.2",
+      "UID": "c591d6be3a519b15"
+     },
+     "Version": "3.2.2",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "@types/d3-color@3.1.3",
+     "Name": "@types/d3-color",
+     "Identifier": {
+      "PURL": "pkg:npm/%40types/d3-color@3.1.3",
+      "UID": "c9610c5a7602eba0"
+     },
+     "Version": "3.1.3",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "@types/d3-ease@3.0.2",
+     "Name": "@types/d3-ease",
+     "Identifier": {
+      "PURL": "pkg:npm/%40types/d3-ease@3.0.2",
+      "UID": "40c3fd685049a90b"
+     },
+     "Version": "3.0.2",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "@types/d3-interpolate@3.0.4",
+     "Name": "@types/d3-interpolate",
+     "Identifier": {
+      "PURL": "pkg:npm/%40types/d3-interpolate@3.0.4",
+      "UID": "f4e5e05a23e614fb"
+     },
+     "Version": "3.0.4",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "@types/d3-color@3.1.3"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "@types/d3-path@3.1.1",
+     "Name": "@types/d3-path",
+     "Identifier": {
+      "PURL": "pkg:npm/%40types/d3-path@3.1.1",
+      "UID": "70b5914ad7234a93"
+     },
+     "Version": "3.1.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "@types/d3-scale@4.0.9",
+     "Name": "@types/d3-scale",
+     "Identifier": {
+      "PURL": "pkg:npm/%40types/d3-scale@4.0.9",
+      "UID": "883e2b26274d0688"
+     },
+     "Version": "4.0.9",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "@types/d3-time@3.0.4"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "@types/d3-shape@3.2.0",
+     "Name": "@types/d3-shape",
+     "Identifier": {
+      "PURL": "pkg:npm/%40types/d3-shape@3.2.0",
+      "UID": "db06e1646b7a609e"
+     },
+     "Version": "3.2.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "@types/d3-path@3.1.1"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "@types/d3-time@3.0.4",
+     "Name": "@types/d3-time",
+     "Identifier": {
+      "PURL": "pkg:npm/%40types/d3-time@3.0.4",
+      "UID": "8a77e7582c56c74f"
+     },
+     "Version": "3.0.4",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "@types/d3-timer@3.0.2",
+     "Name": "@types/d3-timer",
+     "Identifier": {
+      "PURL": "pkg:npm/%40types/d3-timer@3.0.2",
+      "UID": "e8a699c784011293"
+     },
+     "Version": "3.0.2",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "@types/node@26.6.10",
+     "Name": "@types/node",
+     "Identifier": {
+      "PURL": "pkg:npm/%40types/node@26.6.10",
+      "UID": "e17cd1d5c3518e54"
+     },
+     "Version": "26.6.10",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "undici-types@8.9.0"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "abort-controller@3.0.0",
+     "Name": "abort-controller",
+     "Identifier": {
+      "PURL": "pkg:npm/abort-controller@3.0.0",
+      "UID": "5b981c85f4967ec0"
+     },
+     "Version": "3.0.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "event-target-shim@5.0.1"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "abstract-logging@2.0.1",
+     "Name": "abstract-logging",
+     "Identifier": {
+      "PURL": "pkg:npm/abstract-logging@2.0.1",
+      "UID": "95486192e975eb2a"
+     },
+     "Version": "2.0.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "accepts@2.0.0",
+     "Name": "accepts",
+     "Identifier": {
+      "PURL": "pkg:npm/accepts@2.0.0",
+      "UID": "5a65e437b0f1b748"
+     },
+     "Version": "2.0.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "mime-types@3.0.2",
+      "negotiator@1.1.0"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "ajv@8.20.0",
+     "Name": "ajv",
+     "Identifier": {
+      "PURL": "pkg:npm/ajv@8.20.0",
+      "UID": "511a8a4b41d3f055"
+     },
+     "Version": "8.20.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "require-from-string@2.0.2",
+      "fast-deep-equal@3.1.3",
+      "fast-uri@3.1.9",
+      "json-schema-traverse@1.0.0"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "ajv-formats@3.0.1",
+     "Name": "ajv-formats",
+     "Identifier": {
+      "PURL": "pkg:npm/ajv-formats@3.0.1",
+      "UID": "93e4589bb41f7969"
+     },
+     "Version": "3.0.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "ajv@8.20.0"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "archiver-node@8.0.9(bare-buffer@3.7.4)",
+     "Name": "archiver-node",
+     "Identifier": {
+      "PURL": "pkg:npm/archiver-node@8.0.9",
+      "UID": "7c656ae32fa25ce"
+     },
+     "Version": "8.0.9",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "is-stream@4.0.1",
+      "readable-stream@4.8.0",
+      "zip-stream@7.0.5",
+      "async@3.2.6",
+      "buffer-crc32@1.0.0",
+      "minimatch@11.0.13",
+      "tar-stream@3.3.0(bare-buffer@3.7.4)",
+      "normalize-path@3.0.0",
+      "readdir-glob@3.0.0"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "async@3.2.6",
+     "Name": "async",
+     "Identifier": {
+      "PURL": "pkg:npm/async@3.2.6",
+      "UID": "ce06686f406c4ee3"
+     },
+     "Version": "3.2.6",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "atomic-sleep@1.0.0",
+     "Name": "atomic-sleep",
+     "Identifier": {
+      "PURL": "pkg:npm/atomic-sleep@1.0.0",
+      "UID": "feadcfab05f3a781"
+     },
+     "Version": "1.0.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "avvio@9.3.1",
+     "Name": "avvio",
+     "Identifier": {
+      "PURL": "pkg:npm/avvio@9.3.1",
+      "UID": "8616d1cf35784215"
+     },
+     "Version": "9.3.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "@fastify/error@4.3.0",
+      "fastq@1.20.3"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "b4a@1.9.1",
+     "Name": "b4a",
+     "Identifier": {
+      "PURL": "pkg:npm/b4a@1.9.1",
+      "UID": "b9e06635e33ac54c"
+     },
+     "Version": "1.9.1",
+     "Licenses": [
+      "Apache-2.0"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "balanced-match@4.0.4",
+     "Name": "balanced-match",
+     "Identifier": {
+      "PURL": "pkg:npm/balanced-match@4.0.4",
+      "UID": "eca83baa294fc044"
+     },
+     "Version": "4.0.4",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "bare-buffer@3.7.4",
+     "Name": "bare-buffer",
+     "Identifier": {
+      "PURL": "pkg:npm/bare-buffer@3.7.4",
+      "UID": "703fe9808b6f960e"
+     },
+     "Version": "3.7.4",
+     "Licenses": [
+      "Apache-2.0"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "bare-events@2.10.3",
+     "Name": "bare-events",
+     "Identifier": {
+      "PURL": "pkg:npm/bare-events@2.10.3",
+      "UID": "96228be67d9974f2"
+     },
+     "Version": "2.10.3",
+     "Licenses": [
+      "Apache-2.0"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "bare-fs@4.10.0(bare-buffer@3.7.4)",
+     "Name": "bare-fs",
+     "Identifier": {
+      "PURL": "pkg:npm/bare-fs@4.10.0",
+      "UID": "385f5db937906e5c"
+     },
+     "Version": "4.10.0",
+     "Licenses": [
+      "Apache-2.0"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "bare-events@2.10.3",
+      "bare-path@3.1.3",
+      "bare-stream@2.13.4(bare-buffer@3.7.4)(bare-events@2.10.3)",
+      "bare-buffer@3.7.4",
+      "bare-url@2.7.0"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "bare-path@3.1.3",
+     "Name": "bare-path",
+     "Identifier": {
+      "PURL": "pkg:npm/bare-path@3.1.3",
+      "UID": "ffc4e18dfd43dec5"
+     },
+     "Version": "3.1.3",
+     "Licenses": [
+      "Apache-2.0"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "bare-stream@2.13.4(bare-buffer@3.7.4)(bare-events@2.10.3)",
+     "Name": "bare-stream",
+     "Identifier": {
+      "PURL": "pkg:npm/bare-stream@2.13.4",
+      "UID": "af5faf04e08e3160"
+     },
+     "Version": "2.13.4",
+     "Licenses": [
+      "Apache-2.0"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "bare-buffer@3.7.4",
+      "bare-events@2.10.3",
+      "b4a@1.9.1",
+      "streamx@2.28.1",
+      "teex@1.0.1"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "bare-url@2.7.0",
+     "Name": "bare-url",
+     "Identifier": {
+      "PURL": "pkg:npm/bare-url@2.7.0",
+      "UID": "4182946e48a43a2d"
+     },
+     "Version": "2.7.0",
+     "Licenses": [
+      "Apache-2.0"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "bare-path@3.1.3",
+      "bare-buffer@3.7.4"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "base64-js@1.5.1",
+     "Name": "base64-js",
+     "Identifier": {
+      "PURL": "pkg:npm/base64-js@1.5.1",
+      "UID": "acec2f3b0eb0ff16"
+     },
+     "Version": "1.5.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "body-parser@2.4.0",
+     "Name": "body-parser",
+     "Identifier": {
+      "PURL": "pkg:npm/body-parser@2.4.0",
+      "UID": "261796a6a0982e51"
+     },
+     "Version": "2.4.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "qs@6.17.1",
+      "content-type@2.1.0",
+      "raw-body@3.0.2",
+      "bytes@3.1.2",
+      "iconv-lite@0.7.3",
+      "type-is@2.1.0",
+      "debug@4.4.3",
+      "http-errors@2.0.1",
+      "on-finished@2.4.2"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "boolbase@1.0.0",
+     "Name": "boolbase",
+     "Identifier": {
+      "PURL": "pkg:npm/boolbase@1.0.0",
+      "UID": "600c72687c592a66"
+     },
+     "Version": "1.0.0",
+     "Licenses": [
+      "ISC"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "brace-expansion@5.1.4",
+     "Name": "brace-expansion",
+     "Identifier": {
+      "PURL": "pkg:npm/brace-expansion@5.1.4",
+      "UID": "239ffb712e57866b"
+     },
+     "Version": "5.1.4",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "balanced-match@4.0.4"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "buffer@6.0.3",
+     "Name": "buffer",
+     "Identifier": {
+      "PURL": "pkg:npm/buffer@6.0.3",
+      "UID": "734d65426a63feb6"
+     },
+     "Version": "6.0.3",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "base64-js@1.5.1",
+      "ieee754@1.2.1"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "buffer-crc32@1.0.0",
+     "Name": "buffer-crc32",
+     "Identifier": {
+      "PURL": "pkg:npm/buffer-crc32@1.0.0",
+      "UID": "cc3a8f0b1c2a582e"
+     },
+     "Version": "1.0.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "bytes@3.1.2",
+     "Name": "bytes",
+     "Identifier": {
+      "PURL": "pkg:npm/bytes@3.1.2",
+      "UID": "eda003f4acf1fe2f"
+     },
+     "Version": "3.1.2",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "call-bind-apply-helpers@1.0.2",
+     "Name": "call-bind-apply-helpers",
+     "Identifier": {
+      "PURL": "pkg:npm/call-bind-apply-helpers@1.0.2",
+      "UID": "99406a41f0835c8b"
+     },
+     "Version": "1.0.2",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "es-errors@1.3.0",
+      "function-bind@1.1.2"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "call-bound@1.0.4",
+     "Name": "call-bound",
+     "Identifier": {
+      "PURL": "pkg:npm/call-bound@1.0.4",
+      "UID": "15c1c970f493e43"
+     },
+     "Version": "1.0.4",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "call-bind-apply-helpers@1.0.2",
+      "get-intrinsic@1.3.0"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "cheerio-select@2.1.0",
+     "Name": "cheerio-select",
+     "Identifier": {
+      "PURL": "pkg:npm/cheerio-select@2.1.0",
+      "UID": "4ad6da0d1e44b18a"
+     },
+     "Version": "2.1.0",
+     "Licenses": [
+      "BSD-2-Clause"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "css-select@5.2.2",
+      "css-what@8.1.0",
+      "domelementtype@2.3.0",
+      "domhandler@5.0.3",
+      "domutils@3.2.2",
+      "boolbase@1.0.0"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "clsx@2.1.1",
+     "Name": "clsx",
+     "Identifier": {
+      "PURL": "pkg:npm/clsx@2.1.1",
+      "UID": "d281ed465f465857"
+     },
+     "Version": "2.1.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "compress-commons@7.0.1",
+     "Name": "compress-commons",
+     "Identifier": {
+      "PURL": "pkg:npm/compress-commons@7.0.1",
+      "UID": "9d40674277f23847"
+     },
+     "Version": "7.0.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "crc32-stream@7.0.1",
+      "is-stream@4.0.1",
+      "normalize-path@3.0.0",
+      "readable-stream@4.8.0",
+      "crc-32@1.2.2"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "content-disposition@2.0.1",
+     "Name": "content-disposition",
+     "Identifier": {
+      "PURL": "pkg:npm/content-disposition@2.0.1",
+      "UID": "8a75e7fd0ade373c"
+     },
+     "Version": "2.0.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "content-type@1.0.5",
+     "Name": "content-type",
+     "Identifier": {
+      "PURL": "pkg:npm/content-type@1.0.5",
+      "UID": "9807c64bf5a4f887"
+     },
+     "Version": "1.0.5",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "content-type@2.1.0",
+     "Name": "content-type",
+     "Identifier": {
+      "PURL": "pkg:npm/content-type@2.1.0",
+      "UID": "3fabbfd08da58dab"
+     },
+     "Version": "2.1.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "cookie@0.7.2",
+     "Name": "cookie",
+     "Identifier": {
+      "PURL": "pkg:npm/cookie@0.7.2",
+      "UID": "d283c25961c2e2d8"
+     },
+     "Version": "0.7.2",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "cookie@2.0.2",
+     "Name": "cookie",
+     "Identifier": {
+      "PURL": "pkg:npm/cookie@2.0.2",
+      "UID": "6764d4fef71afc7c"
+     },
+     "Version": "2.0.2",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "cookie-signature@1.2.2",
+     "Name": "cookie-signature",
+     "Identifier": {
+      "PURL": "pkg:npm/cookie-signature@1.2.2",
+      "UID": "ecb9774a697433bc"
+     },
+     "Version": "1.2.2",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "cors@2.8.6",
+     "Name": "cors",
+     "Identifier": {
+      "PURL": "pkg:npm/cors@2.8.6",
+      "UID": "d9c14379956444fb"
+     },
+     "Version": "2.8.6",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "object-assign@4.1.1",
+      "vary@1.1.2"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "crc-32@1.2.2",
+     "Name": "crc-32",
+     "Identifier": {
+      "PURL": "pkg:npm/crc-32@1.2.2",
+      "UID": "ba498d0c6c1304e9"
+     },
+     "Version": "1.2.2",
+     "Licenses": [
+      "Apache-2.0"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "crc32-stream@7.0.1",
+     "Name": "crc32-stream",
+     "Identifier": {
+      "PURL": "pkg:npm/crc32-stream@7.0.1",
+      "UID": "7597a2ffed00d890"
+     },
+     "Version": "7.0.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "readable-stream@4.8.0",
+      "crc-32@1.2.2"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "cross-spawn@7.1.2",
+     "Name": "cross-spawn",
+     "Identifier": {
+      "PURL": "pkg:npm/cross-spawn@7.1.2",
+      "UID": "ca987399992876c"
+     },
+     "Version": "7.1.2",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "path-key@3.1.1",
+      "shebang-command@2.0.0",
+      "which@2.0.2"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "css-select@5.2.2",
+     "Name": "css-select",
+     "Identifier": {
+      "PURL": "pkg:npm/css-select@5.2.2",
+      "UID": "a0078460d08fcf55"
+     },
+     "Version": "5.2.2",
+     "Licenses": [
+      "BSD-2-Clause"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "domhandler@5.0.3",
+      "domutils@3.2.2",
+      "nth-check@2.1.1",
+      "boolbase@1.0.0",
+      "css-what@8.1.0"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "css-what@8.1.0",
+     "Name": "css-what",
+     "Identifier": {
+      "PURL": "pkg:npm/css-what@8.1.0",
+      "UID": "4153fb645c8722b7"
+     },
+     "Version": "8.1.0",
+     "Licenses": [
+      "BSD-2-Clause"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "csstype@3.2.4",
+     "Name": "csstype",
+     "Identifier": {
+      "PURL": "pkg:npm/csstype@3.2.4",
+      "UID": "914ac046a6cd3b10"
+     },
+     "Version": "3.2.4",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "d3-array@3.2.5",
+     "Name": "d3-array",
+     "Identifier": {
+      "PURL": "pkg:npm/d3-array@3.2.5",
+      "UID": "63043693dd558c7c"
+     },
+     "Version": "3.2.5",
+     "Licenses": [
+      "ISC"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "internmap@2.0.3"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "d3-color@3.1.1",
+     "Name": "d3-color",
+     "Identifier": {
+      "PURL": "pkg:npm/d3-color@3.1.1",
+      "UID": "6ebc27588c8da48a"
+     },
+     "Version": "3.1.1",
+     "Licenses": [
+      "ISC"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "d3-ease@3.0.2",
+     "Name": "d3-ease",
+     "Identifier": {
+      "PURL": "pkg:npm/d3-ease@3.0.2",
+      "UID": "71d02ca7818cd610"
+     },
+     "Version": "3.0.2",
+     "Licenses": [
+      "BSD-3-Clause"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "d3-format@3.1.3",
+     "Name": "d3-format",
+     "Identifier": {
+      "PURL": "pkg:npm/d3-format@3.1.3",
+      "UID": "1c47ac49fff02de6"
+     },
+     "Version": "3.1.3",
+     "Licenses": [
+      "ISC"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "d3-interpolate@3.0.2",
+     "Name": "d3-interpolate",
+     "Identifier": {
+      "PURL": "pkg:npm/d3-interpolate@3.0.2",
+      "UID": "60622694c99ca3ca"
+     },
+     "Version": "3.0.2",
+     "Licenses": [
+      "ISC"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "d3-color@3.1.1"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "d3-path@3.1.1",
+     "Name": "d3-path",
+     "Identifier": {
+      "PURL": "pkg:npm/d3-path@3.1.1",
+      "UID": "6390c0c6737c0a0a"
+     },
+     "Version": "3.1.1",
+     "Licenses": [
+      "ISC"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "d3-scale@4.0.3",
+     "Name": "d3-scale",
+     "Identifier": {
+      "PURL": "pkg:npm/d3-scale@4.0.3",
+      "UID": "43444844bfc586a3"
+     },
+     "Version": "4.0.3",
+     "Licenses": [
+      "ISC"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "d3-array@3.2.5",
+      "d3-format@3.1.3",
+      "d3-interpolate@3.0.2",
+      "d3-time@3.1.1",
+      "d3-time-format@4.1.1"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "d3-shape@3.2.1",
+     "Name": "d3-shape",
+     "Identifier": {
+      "PURL": "pkg:npm/d3-shape@3.2.1",
+      "UID": "5da5976e417a3aa8"
+     },
+     "Version": "3.2.1",
+     "Licenses": [
+      "ISC"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "d3-path@3.1.1"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "d3-time@3.1.1",
+     "Name": "d3-time",
+     "Identifier": {
+      "PURL": "pkg:npm/d3-time@3.1.1",
+      "UID": "9bae7ff99ad3bd33"
+     },
+     "Version": "3.1.1",
+     "Licenses": [
+      "ISC"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "d3-array@3.2.5"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "d3-time-format@4.1.1",
+     "Name": "d3-time-format",
+     "Identifier": {
+      "PURL": "pkg:npm/d3-time-format@4.1.1",
+      "UID": "f7f847e9ad3c0cfa"
+     },
+     "Version": "4.1.1",
+     "Licenses": [
+      "ISC"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "d3-time@3.1.1"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "d3-timer@3.0.2",
+     "Name": "d3-timer",
+     "Identifier": {
+      "PURL": "pkg:npm/d3-timer@3.0.2",
+      "UID": "c39149d5f9a4e7a8"
+     },
+     "Version": "3.0.2",
+     "Licenses": [
+      "ISC"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "debug@4.4.3",
+     "Name": "debug",
+     "Identifier": {
+      "PURL": "pkg:npm/debug@4.4.3",
+      "UID": "651abb557fd34f4a"
+     },
+     "Version": "4.4.3",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "ms@2.1.3"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "decimal.js-light@2.5.1",
+     "Name": "decimal.js-light",
+     "Identifier": {
+      "PURL": "pkg:npm/decimal.js-light@2.5.1",
+      "UID": "3cd57a7b7b3a0335"
+     },
+     "Version": "2.5.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "depd@2.0.0",
+     "Name": "depd",
+     "Identifier": {
+      "PURL": "pkg:npm/depd@2.0.0",
+      "UID": "8cda09495e993530"
+     },
+     "Version": "2.0.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "dequal@2.0.3",
+     "Name": "dequal",
+     "Identifier": {
+      "PURL": "pkg:npm/dequal@2.0.3",
+      "UID": "57b2b7d8069de7f1"
+     },
+     "Version": "2.0.3",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "dom-helpers@5.2.1",
+     "Name": "dom-helpers",
+     "Identifier": {
+      "PURL": "pkg:npm/dom-helpers@5.2.1",
+      "UID": "e96264615aece8ac"
+     },
+     "Version": "5.2.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "@babel/runtime@7.29.15",
+      "csstype@3.2.4"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "dom-serializer@2.0.0",
+     "Name": "dom-serializer",
+     "Identifier": {
+      "PURL": "pkg:npm/dom-serializer@2.0.0",
+      "UID": "9798f60071058cda"
+     },
+     "Version": "2.0.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "domelementtype@2.3.0",
+      "domhandler@5.0.3",
+      "entities@4.5.0"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "domelementtype@2.3.0",
+     "Name": "domelementtype",
+     "Identifier": {
+      "PURL": "pkg:npm/domelementtype@2.3.0",
+      "UID": "93036af1b19c285d"
+     },
+     "Version": "2.3.0",
+     "Licenses": [
+      "BSD-2-Clause"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "domhandler@5.0.3",
+     "Name": "domhandler",
+     "Identifier": {
+      "PURL": "pkg:npm/domhandler@5.0.3",
+      "UID": "a7ba855f8cf26d1c"
+     },
+     "Version": "5.0.3",
+     "Licenses": [
+      "BSD-2-Clause"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "domelementtype@2.3.0"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "domutils@3.2.2",
+     "Name": "domutils",
+     "Identifier": {
+      "PURL": "pkg:npm/domutils@3.2.2",
+      "UID": "b78ed906c8a2d6ce"
+     },
+     "Version": "3.2.2",
+     "Licenses": [
+      "BSD-2-Clause"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "dom-serializer@2.0.0",
+      "domelementtype@2.3.0",
+      "domhandler@5.0.3"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "dunder-proto@1.0.1",
+     "Name": "dunder-proto",
+     "Identifier": {
+      "PURL": "pkg:npm/dunder-proto@1.0.1",
+      "UID": "9ec976d8bc3963a1"
+     },
+     "Version": "1.0.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "call-bind-apply-helpers@1.0.2",
+      "es-errors@1.3.0",
+      "gopd@1.2.0"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "ee-first@1.1.1",
+     "Name": "ee-first",
+     "Identifier": {
+      "PURL": "pkg:npm/ee-first@1.1.1",
+      "UID": "8a0f3b9b46261671"
+     },
+     "Version": "1.1.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "encodeurl@2.0.3",
+     "Name": "encodeurl",
+     "Identifier": {
+      "PURL": "pkg:npm/encodeurl@2.0.3",
+      "UID": "94e9d982f2fb427c"
+     },
+     "Version": "2.0.3",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "encoding-sniffer@0.2.1",
+     "Name": "encoding-sniffer",
+     "Identifier": {
+      "PURL": "pkg:npm/encoding-sniffer@0.2.1",
+      "UID": "3e05900d1715798b"
+     },
+     "Version": "0.2.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "iconv-lite@0.6.3",
+      "whatwg-encoding@3.1.1"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "entities@4.5.0",
+     "Name": "entities",
+     "Identifier": {
+      "PURL": "pkg:npm/entities@4.5.0",
+      "UID": "f86113317a9b0fd8"
+     },
+     "Version": "4.5.0",
+     "Licenses": [
+      "BSD-2-Clause"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "entities@6.0.1",
+     "Name": "entities",
+     "Identifier": {
+      "PURL": "pkg:npm/entities@6.0.1",
+      "UID": "b19ed9304cc388e4"
+     },
+     "Version": "6.0.1",
+     "Licenses": [
+      "BSD-2-Clause"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "entities@7.0.1",
+     "Name": "entities",
+     "Identifier": {
+      "PURL": "pkg:npm/entities@7.0.1",
+      "UID": "86a553358698e89d"
+     },
+     "Version": "7.0.1",
+     "Licenses": [
+      "BSD-2-Clause"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "es-define-property@1.0.1",
+     "Name": "es-define-property",
+     "Identifier": {
+      "PURL": "pkg:npm/es-define-property@1.0.1",
+      "UID": "c86e5697f0eab136"
+     },
+     "Version": "1.0.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "es-errors@1.3.0",
+     "Name": "es-errors",
+     "Identifier": {
+      "PURL": "pkg:npm/es-errors@1.3.0",
+      "UID": "6909bfec4326aae2"
+     },
+     "Version": "1.3.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "es-object-atoms@1.1.2",
+     "Name": "es-object-atoms",
+     "Identifier": {
+      "PURL": "pkg:npm/es-object-atoms@1.1.2",
+      "UID": "4d9fa978ff7867f4"
+     },
+     "Version": "1.1.2",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "es-errors@1.3.0"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "escape-html@1.0.3",
+     "Name": "escape-html",
+     "Identifier": {
+      "PURL": "pkg:npm/escape-html@1.0.3",
+      "UID": "39902977365771de"
+     },
+     "Version": "1.0.3",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "etag@1.8.1",
+     "Name": "etag",
+     "Identifier": {
+      "PURL": "pkg:npm/etag@1.8.1",
+      "UID": "c5588817c06f497"
+     },
+     "Version": "1.8.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "event-target-shim@5.0.1",
+     "Name": "event-target-shim",
+     "Identifier": {
+      "PURL": "pkg:npm/event-target-shim@5.0.1",
+      "UID": "5cd4972863c6f8ca"
+     },
+     "Version": "5.0.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "eventemitter3@4.0.7",
+     "Name": "eventemitter3",
+     "Identifier": {
+      "PURL": "pkg:npm/eventemitter3@4.0.7",
+      "UID": "dc95bbef4510bb47"
+     },
+     "Version": "4.0.7",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "events@3.3.0",
+     "Name": "events",
+     "Identifier": {
+      "PURL": "pkg:npm/events@3.3.0",
+      "UID": "b9b4a2538c230e97"
+     },
+     "Version": "3.3.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "events-universal@1.0.1",
+     "Name": "events-universal",
+     "Identifier": {
+      "PURL": "pkg:npm/events-universal@1.0.1",
+      "UID": "7a50f19b1b5ec366"
+     },
+     "Version": "1.0.1",
+     "Licenses": [
+      "Apache-2.0"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "bare-events@2.10.3"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "eventsource@3.0.7",
+     "Name": "eventsource",
+     "Identifier": {
+      "PURL": "pkg:npm/eventsource@3.0.7",
+      "UID": "280e04d26f5bbfb3"
+     },
+     "Version": "3.0.7",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "eventsource-parser@3.1.1"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "eventsource-parser@3.1.1",
+     "Name": "eventsource-parser",
+     "Identifier": {
+      "PURL": "pkg:npm/eventsource-parser@3.1.1",
+      "UID": "2dce5eed7c132cee"
+     },
+     "Version": "3.1.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "express@5.3.0",
+     "Name": "express",
+     "Identifier": {
+      "PURL": "pkg:npm/express@5.3.0",
+      "UID": "869280aaf73fdfe8"
+     },
+     "Version": "5.3.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "vary@1.1.2",
+      "depd@2.0.0",
+      "escape-html@1.0.3",
+      "etag@1.8.1",
+      "mime-types@3.0.2",
+      "fresh@2.0.0",
+      "parseurl@1.3.3",
+      "accepts@2.0.0",
+      "content-type@2.1.0",
+      "on-finished@2.4.2",
+      "qs@6.17.1",
+      "cookie@0.7.2",
+      "debug@4.4.3",
+      "statuses@2.0.2",
+      "type-is@2.1.0",
+      "once@1.4.0",
+      "content-disposition@2.0.1",
+      "cookie-signature@1.2.2",
+      "merge-descriptors@2.0.0",
+      "proxy-addr@2.0.8",
+      "body-parser@2.4.0",
+      "send@1.2.1",
+      "router@2.3.0",
+      "finalhandler@2.1.1",
+      "http-errors@2.0.1",
+      "range-parser@1.3.0",
+      "encodeurl@2.0.3",
+      "serve-static@2.2.1"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "express-rate-limit@8.7.5(express@5.3.0)",
+     "Name": "express-rate-limit",
+     "Identifier": {
+      "PURL": "pkg:npm/express-rate-limit@8.7.5",
+      "UID": "b6c31c38d81a5085"
+     },
+     "Version": "8.7.5",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "express@5.3.0",
+      "ip-address@10.7.6",
+      "debug@4.4.3"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "fast-decode-uri-component@1.0.1",
+     "Name": "fast-decode-uri-component",
+     "Identifier": {
+      "PURL": "pkg:npm/fast-decode-uri-component@1.0.1",
+      "UID": "ea4bfa4ee8c91fea"
+     },
+     "Version": "1.0.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "fast-deep-equal@3.1.3",
+     "Name": "fast-deep-equal",
+     "Identifier": {
+      "PURL": "pkg:npm/fast-deep-equal@3.1.3",
+      "UID": "c4e8eee55557806f"
+     },
+     "Version": "3.1.3",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "fast-equals@5.4.5",
+     "Name": "fast-equals",
+     "Identifier": {
+      "PURL": "pkg:npm/fast-equals@5.4.5",
+      "UID": "846ccbb23b6947cc"
+     },
+     "Version": "5.4.5",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "fast-fifo@1.3.2",
+     "Name": "fast-fifo",
+     "Identifier": {
+      "PURL": "pkg:npm/fast-fifo@1.3.2",
+      "UID": "138e6e563ee63173"
+     },
+     "Version": "1.3.2",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "fast-json-stringify@7.3.10",
+     "Name": "fast-json-stringify",
+     "Identifier": {
+      "PURL": "pkg:npm/fast-json-stringify@7.3.10",
+      "UID": "8ed6a172f3f943af"
+     },
+     "Version": "7.3.10",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "json-schema-ref-resolver@3.0.1",
+      "rfdc@1.4.1",
+      "@fastify/merge-json-schemas@0.2.2",
+      "ajv@8.20.0",
+      "ajv-formats@3.0.1",
+      "fast-uri@4.2.4"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "fast-querystring@1.1.2",
+     "Name": "fast-querystring",
+     "Identifier": {
+      "PURL": "pkg:npm/fast-querystring@1.1.2",
+      "UID": "287870bca11c123"
+     },
+     "Version": "1.1.2",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "fast-decode-uri-component@1.0.1"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "fast-uri@3.1.9",
+     "Name": "fast-uri",
+     "Identifier": {
+      "PURL": "pkg:npm/fast-uri@3.1.9",
+      "UID": "984378fcbdb1c0af"
+     },
+     "Version": "3.1.9",
+     "Licenses": [
+      "BSD-3-Clause"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "fast-uri@4.2.4",
+     "Name": "fast-uri",
+     "Identifier": {
+      "PURL": "pkg:npm/fast-uri@4.2.4",
+      "UID": "3cebc162fc2263f4"
+     },
+     "Version": "4.2.4",
+     "Licenses": [
+      "BSD-3-Clause"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "fastify-plugin@5.1.0",
+     "Name": "fastify-plugin",
+     "Identifier": {
+      "PURL": "pkg:npm/fastify-plugin@5.1.0",
+      "UID": "5cc023ed61a7e63"
+     },
+     "Version": "5.1.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "fastify-plugin@6.0.1",
+     "Name": "fastify-plugin",
+     "Identifier": {
+      "PURL": "pkg:npm/fastify-plugin@6.0.1",
+      "UID": "1fc51182e0d4bfe4"
+     },
+     "Version": "6.0.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "fastq@1.20.3",
+     "Name": "fastq",
+     "Identifier": {
+      "PURL": "pkg:npm/fastq@1.20.3",
+      "UID": "ff53e11b89360031"
+     },
+     "Version": "1.20.3",
+     "Licenses": [
+      "ISC"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "reusify@1.1.0"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "fflate@0.8.4",
+     "Name": "fflate",
+     "Identifier": {
+      "PURL": "pkg:npm/fflate@0.8.4",
+      "UID": "e6678d84f9440440"
+     },
+     "Version": "0.8.4",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "finalhandler@2.1.1",
+     "Name": "finalhandler",
+     "Identifier": {
+      "PURL": "pkg:npm/finalhandler@2.1.1",
+      "UID": "8db2ecc17d41cd4"
+     },
+     "Version": "2.1.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "statuses@2.0.2",
+      "debug@4.4.3",
+      "encodeurl@2.0.3",
+      "escape-html@1.0.3",
+      "on-finished@2.4.2",
+      "parseurl@1.3.3"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "find-my-way@9.10.2",
+     "Name": "find-my-way",
+     "Identifier": {
+      "PURL": "pkg:npm/find-my-way@9.10.2",
+      "UID": "d5fed5e2632fea27"
+     },
+     "Version": "9.10.2",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "fast-deep-equal@3.1.3",
+      "fast-querystring@1.1.2",
+      "safe-regex2@5.1.2"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "forwarded@0.2.0",
+     "Name": "forwarded",
+     "Identifier": {
+      "PURL": "pkg:npm/forwarded@0.2.0",
+      "UID": "5ba54ae4f70a73e6"
+     },
+     "Version": "0.2.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "fresh@2.0.0",
+     "Name": "fresh",
+     "Identifier": {
+      "PURL": "pkg:npm/fresh@2.0.0",
+      "UID": "eabaa0218b8aee38"
+     },
+     "Version": "2.0.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "function-bind@1.1.2",
+     "Name": "function-bind",
+     "Identifier": {
+      "PURL": "pkg:npm/function-bind@1.1.2",
+      "UID": "d6075f6ecb1c7330"
+     },
+     "Version": "1.1.2",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "get-intrinsic@1.3.0",
+     "Name": "get-intrinsic",
+     "Identifier": {
+      "PURL": "pkg:npm/get-intrinsic@1.3.0",
+      "UID": "6c4690b4151822fe"
+     },
+     "Version": "1.3.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "has-symbols@1.1.0",
+      "call-bind-apply-helpers@1.0.2",
+      "es-object-atoms@1.1.2",
+      "gopd@1.2.0",
+      "es-define-property@1.0.1",
+      "get-proto@1.0.1",
+      "math-intrinsics@1.1.0",
+      "hasown@2.0.4",
+      "es-errors@1.3.0",
+      "function-bind@1.1.2"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "get-proto@1.0.1",
+     "Name": "get-proto",
+     "Identifier": {
+      "PURL": "pkg:npm/get-proto@1.0.1",
+      "UID": "4d760a5a827088ba"
+     },
+     "Version": "1.0.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "dunder-proto@1.0.1",
+      "es-object-atoms@1.1.2"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "gopd@1.2.0",
+     "Name": "gopd",
+     "Identifier": {
+      "PURL": "pkg:npm/gopd@1.2.0",
+      "UID": "ced64490576aea46"
+     },
+     "Version": "1.2.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "has-symbols@1.1.0",
+     "Name": "has-symbols",
+     "Identifier": {
+      "PURL": "pkg:npm/has-symbols@1.1.0",
+      "UID": "a12af63db948efb8"
+     },
+     "Version": "1.1.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "hasown@2.0.4",
+     "Name": "hasown",
+     "Identifier": {
+      "PURL": "pkg:npm/hasown@2.0.4",
+      "UID": "d6e0f52993d5e9b4"
+     },
+     "Version": "2.0.4",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "function-bind@1.1.2"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "helmet@8.3.0",
+     "Name": "helmet",
+     "Identifier": {
+      "PURL": "pkg:npm/helmet@8.3.0",
+      "UID": "5e0ecbbdd3f8aff6"
+     },
+     "Version": "8.3.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "hono@4.13.22",
+     "Name": "hono",
+     "Identifier": {
+      "PURL": "pkg:npm/hono@4.13.22",
+      "UID": "912c372014f1060a"
+     },
+     "Version": "4.13.22",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "htmlparser2@10.1.0",
+     "Name": "htmlparser2",
+     "Identifier": {
+      "PURL": "pkg:npm/htmlparser2@10.1.0",
+      "UID": "65d54cf0e8b4f4"
+     },
+     "Version": "10.1.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "domutils@3.2.2",
+      "entities@7.0.1",
+      "domelementtype@2.3.0",
+      "domhandler@5.0.3"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "http-errors@2.0.1",
+     "Name": "http-errors",
+     "Identifier": {
+      "PURL": "pkg:npm/http-errors@2.0.1",
+      "UID": "2a7c76b0636ad91b"
+     },
+     "Version": "2.0.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "toidentifier@1.0.1",
+      "depd@2.0.0",
+      "inherits@2.0.4",
+      "setprototypeof@1.2.0",
+      "statuses@2.0.2"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "iconv-lite@0.6.3",
+     "Name": "iconv-lite",
+     "Identifier": {
+      "PURL": "pkg:npm/iconv-lite@0.6.3",
+      "UID": "ddc2aef629df4745"
+     },
+     "Version": "0.6.3",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "safer-buffer@2.1.2"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "iconv-lite@0.7.3",
+     "Name": "iconv-lite",
+     "Identifier": {
+      "PURL": "pkg:npm/iconv-lite@0.7.3",
+      "UID": "51fc0d3edd56fe6b"
+     },
+     "Version": "0.7.3",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "safer-buffer@2.1.2"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "ieee754@1.2.1",
+     "Name": "ieee754",
+     "Identifier": {
+      "PURL": "pkg:npm/ieee754@1.2.1",
+      "UID": "7a7c03e6a3dfae99"
+     },
+     "Version": "1.2.1",
+     "Licenses": [
+      "BSD-3-Clause"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "inherits@2.0.4",
+     "Name": "inherits",
+     "Identifier": {
+      "PURL": "pkg:npm/inherits@2.0.4",
+      "UID": "f0e3197dfa224c48"
+     },
+     "Version": "2.0.4",
+     "Licenses": [
+      "ISC"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "internmap@2.0.3",
+     "Name": "internmap",
+     "Identifier": {
+      "PURL": "pkg:npm/internmap@2.0.3",
+      "UID": "4589945a9aac12ae"
+     },
+     "Version": "2.0.3",
+     "Licenses": [
+      "ISC"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "intl-messageformat@11.2.15",
+     "Name": "intl-messageformat",
+     "Identifier": {
+      "PURL": "pkg:npm/intl-messageformat@11.2.15",
+      "UID": "2c20116eb450f2f4"
+     },
+     "Version": "11.2.15",
+     "Licenses": [
+      "BSD-3-Clause"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "@formatjs/fast-memoize@3.1.7",
+      "@formatjs/icu-messageformat-parser@3.5.18"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "ip-address@10.7.6",
+     "Name": "ip-address",
+     "Identifier": {
+      "PURL": "pkg:npm/ip-address@10.7.6",
+      "UID": "94c84f7a3fddeb5f"
+     },
+     "Version": "10.7.6",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "ipaddr.js@1.9.1",
+     "Name": "ipaddr.js",
+     "Identifier": {
+      "PURL": "pkg:npm/ipaddr.js@1.9.1",
+      "UID": "909e16abf2d54705"
+     },
+     "Version": "1.9.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "ipaddr.js@2.5.0",
+     "Name": "ipaddr.js",
+     "Identifier": {
+      "PURL": "pkg:npm/ipaddr.js@2.5.0",
+      "UID": "a726d3c6e4362ae6"
+     },
+     "Version": "2.5.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "is-promise@4.0.0",
+     "Name": "is-promise",
+     "Identifier": {
+      "PURL": "pkg:npm/is-promise@4.0.0",
+      "UID": "c202dc7bcc1f72"
+     },
+     "Version": "4.0.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "is-stream@4.0.1",
+     "Name": "is-stream",
+     "Identifier": {
+      "PURL": "pkg:npm/is-stream@4.0.1",
+      "UID": "9137303bd65bf24"
+     },
+     "Version": "4.0.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "isexe@2.0.0",
+     "Name": "isexe",
+     "Identifier": {
+      "PURL": "pkg:npm/isexe@2.0.0",
+      "UID": "63b98e200c0ae3e6"
+     },
+     "Version": "2.0.0",
+     "Licenses": [
+      "ISC"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "jose@6.2.18",
+     "Name": "jose",
+     "Identifier": {
+      "PURL": "pkg:npm/jose@6.2.18",
+      "UID": "4745352b59efff40"
+     },
+     "Version": "6.2.18",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "js-tokens@4.0.0",
+     "Name": "js-tokens",
+     "Identifier": {
+      "PURL": "pkg:npm/js-tokens@4.0.0",
+      "UID": "587cf2f348bae64f"
+     },
+     "Version": "4.0.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "json-schema-ref-resolver@3.0.1",
+     "Name": "json-schema-ref-resolver",
+     "Identifier": {
+      "PURL": "pkg:npm/json-schema-ref-resolver@3.0.1",
+      "UID": "5019334878f9d524"
+     },
+     "Version": "3.0.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "dequal@2.0.3"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "json-schema-traverse@1.0.0",
+     "Name": "json-schema-traverse",
+     "Identifier": {
+      "PURL": "pkg:npm/json-schema-traverse@1.0.0",
+      "UID": "1c80ca8a1b15dc8a"
+     },
+     "Version": "1.0.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "json-schema-typed@8.0.2",
+     "Name": "json-schema-typed",
+     "Identifier": {
+      "PURL": "pkg:npm/json-schema-typed@8.0.2",
+      "UID": "790eb2223da29623"
+     },
+     "Version": "8.0.2",
+     "Licenses": [
+      "BSD-2-Clause"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "light-my-request@6.8.1",
+     "Name": "light-my-request",
+     "Identifier": {
+      "PURL": "pkg:npm/light-my-request@6.8.1",
+      "UID": "a4b2fcc759cee607"
+     },
+     "Version": "6.8.1",
+     "Licenses": [
+      "BSD-3-Clause"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "process-warning@5.1.1",
+      "set-cookie-parser@3.2.3",
+      "@fastify/deepmerge@3.2.4",
+      "cookie@2.0.2"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "lodash@4.18.1",
+     "Name": "lodash",
+     "Identifier": {
+      "PURL": "pkg:npm/lodash@4.18.1",
+      "UID": "ecae7de9378077a7"
+     },
+     "Version": "4.18.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "loose-envify@1.4.0",
+     "Name": "loose-envify",
+     "Identifier": {
+      "PURL": "pkg:npm/loose-envify@1.4.0",
+      "UID": "e6a4388a8b4d4974"
+     },
+     "Version": "1.4.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "js-tokens@4.0.0"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "math-intrinsics@1.1.0",
+     "Name": "math-intrinsics",
+     "Identifier": {
+      "PURL": "pkg:npm/math-intrinsics@1.1.0",
+      "UID": "9c0b3ffc9f21ea87"
+     },
+     "Version": "1.1.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "media-typer@1.1.1",
+     "Name": "media-typer",
+     "Identifier": {
+      "PURL": "pkg:npm/media-typer@1.1.1",
+      "UID": "26b9241558de9edf"
+     },
+     "Version": "1.1.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "merge-descriptors@2.0.0",
+     "Name": "merge-descriptors",
+     "Identifier": {
+      "PURL": "pkg:npm/merge-descriptors@2.0.0",
+      "UID": "2b1def12a32e2946"
+     },
+     "Version": "2.0.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "mime-db@1.54.0",
+     "Name": "mime-db",
+     "Identifier": {
+      "PURL": "pkg:npm/mime-db@1.54.0",
+      "UID": "aeb11ef2b1609ce2"
+     },
+     "Version": "1.54.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "mime-types@3.0.2",
+     "Name": "mime-types",
+     "Identifier": {
+      "PURL": "pkg:npm/mime-types@3.0.2",
+      "UID": "90879c66e760bf5"
+     },
+     "Version": "3.0.2",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "mime-db@1.54.0"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "minimatch@11.0.13",
+     "Name": "minimatch",
+     "Identifier": {
+      "PURL": "pkg:npm/minimatch@11.0.13",
+      "UID": "45932fab6c2c65fe"
+     },
+     "Version": "11.0.13",
+     "Licenses": [
+      "BlueOak-1.0.0"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "brace-expansion@5.1.4",
+      "@isaacs/nonrecursive-glob-match@1.1.0"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "ms@2.1.3",
+     "Name": "ms",
+     "Identifier": {
+      "PURL": "pkg:npm/ms@2.1.3",
+      "UID": "f41e10a55a0be35f"
+     },
+     "Version": "2.1.3",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "negotiator@1.1.0",
+     "Name": "negotiator",
+     "Identifier": {
+      "PURL": "pkg:npm/negotiator@1.1.0",
+      "UID": "8f45f7072fa46ce9"
+     },
+     "Version": "1.1.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "content-type@2.1.0"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "normalize-path@3.0.0",
+     "Name": "normalize-path",
+     "Identifier": {
+      "PURL": "pkg:npm/normalize-path@3.0.0",
+      "UID": "3571f75b9f467f2a"
+     },
+     "Version": "3.0.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "nth-check@2.1.1",
+     "Name": "nth-check",
+     "Identifier": {
+      "PURL": "pkg:npm/nth-check@2.1.1",
+      "UID": "c9c875dea9f2fe25"
+     },
+     "Version": "2.1.1",
+     "Licenses": [
+      "BSD-2-Clause"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "boolbase@1.0.0"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "object-assign@4.1.1",
+     "Name": "object-assign",
+     "Identifier": {
+      "PURL": "pkg:npm/object-assign@4.1.1",
+      "UID": "3e1b899b9cfcf322"
+     },
+     "Version": "4.1.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "object-inspect@1.14.0",
+     "Name": "object-inspect",
+     "Identifier": {
+      "PURL": "pkg:npm/object-inspect@1.14.0",
+      "UID": "93dd3a3cb4da8c6a"
+     },
+     "Version": "1.14.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "on-exit-leak-free@2.1.2",
+     "Name": "on-exit-leak-free",
+     "Identifier": {
+      "PURL": "pkg:npm/on-exit-leak-free@2.1.2",
+      "UID": "5e35162d81954631"
+     },
+     "Version": "2.1.2",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "on-finished@2.4.2",
+     "Name": "on-finished",
+     "Identifier": {
+      "PURL": "pkg:npm/on-finished@2.4.2",
+      "UID": "61533cf946d799e3"
+     },
+     "Version": "2.4.2",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "ee-first@1.1.1"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "once@1.4.0",
+     "Name": "once",
+     "Identifier": {
+      "PURL": "pkg:npm/once@1.4.0",
+      "UID": "a597ee56611da42f"
+     },
+     "Version": "1.4.0",
+     "Licenses": [
+      "ISC"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "wrappy@1.0.2"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "parse5@7.3.0",
+     "Name": "parse5",
+     "Identifier": {
+      "PURL": "pkg:npm/parse5@7.3.0",
+      "UID": "fd5d3f3e4e6992d3"
+     },
+     "Version": "7.3.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "entities@6.0.1"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "parse5-htmlparser2-tree-adapter@7.1.0",
+     "Name": "parse5-htmlparser2-tree-adapter",
+     "Identifier": {
+      "PURL": "pkg:npm/parse5-htmlparser2-tree-adapter@7.1.0",
+      "UID": "adf98a57d0c3a2dd"
+     },
+     "Version": "7.1.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "domhandler@5.0.3",
+      "parse5@7.3.0"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "parse5-parser-stream@7.1.2",
+     "Name": "parse5-parser-stream",
+     "Identifier": {
+      "PURL": "pkg:npm/parse5-parser-stream@7.1.2",
+      "UID": "5a55835cc3f41617"
+     },
+     "Version": "7.1.2",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "parse5@7.3.0"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "parseurl@1.3.3",
+     "Name": "parseurl",
+     "Identifier": {
+      "PURL": "pkg:npm/parseurl@1.3.3",
+      "UID": "2ebd2fb7106e67f0"
+     },
+     "Version": "1.3.3",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "path-key@3.1.1",
+     "Name": "path-key",
+     "Identifier": {
+      "PURL": "pkg:npm/path-key@3.1.1",
+      "UID": "a00b70d495fbf3ea"
+     },
+     "Version": "3.1.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "path-to-regexp@8.4.2",
+     "Name": "path-to-regexp",
+     "Identifier": {
+      "PURL": "pkg:npm/path-to-regexp@8.4.2",
+      "UID": "197eabfbb8b4db3c"
+     },
+     "Version": "8.4.2",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "pg-cloudflare@1.4.1",
+     "Name": "pg-cloudflare",
+     "Identifier": {
+      "PURL": "pkg:npm/pg-cloudflare@1.4.1",
+      "UID": "a1e3e3805a8ac005"
+     },
+     "Version": "1.4.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "pg-connection-string@2.14.1",
+     "Name": "pg-connection-string",
+     "Identifier": {
+      "PURL": "pkg:npm/pg-connection-string@2.14.1",
+      "UID": "ca8342c70f73cc6e"
+     },
+     "Version": "2.14.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "pg-int8@1.0.1",
+     "Name": "pg-int8",
+     "Identifier": {
+      "PURL": "pkg:npm/pg-int8@1.0.1",
+      "UID": "1f2e8da6480ac2a8"
+     },
+     "Version": "1.0.1",
+     "Licenses": [
+      "ISC"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "pg-pool@3.14.0(pg@8.23.1)",
+     "Name": "pg-pool",
+     "Identifier": {
+      "PURL": "pkg:npm/pg-pool@3.14.0",
+      "UID": "e132099e921dbfe6"
+     },
+     "Version": "3.14.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "pg@8.23.1"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "pg-protocol@1.16.1",
+     "Name": "pg-protocol",
+     "Identifier": {
+      "PURL": "pkg:npm/pg-protocol@1.16.1",
+      "UID": "15076d1935774c88"
+     },
+     "Version": "1.16.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "pg-types@2.2.0",
+     "Name": "pg-types",
+     "Identifier": {
+      "PURL": "pkg:npm/pg-types@2.2.0",
+      "UID": "529db138f52f270e"
+     },
+     "Version": "2.2.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "postgres-date@1.0.7",
+      "postgres-interval@1.2.0",
+      "pg-int8@1.0.1",
+      "postgres-array@2.0.0",
+      "postgres-bytea@1.0.1"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "pgpass@1.0.5",
+     "Name": "pgpass",
+     "Identifier": {
+      "PURL": "pkg:npm/pgpass@1.0.5",
+      "UID": "3785c2c559cc4069"
+     },
+     "Version": "1.0.5",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "split2@4.2.0"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "pino@10.4.0",
+     "Name": "pino",
+     "Identifier": {
+      "PURL": "pkg:npm/pino@10.4.0",
+      "UID": "d3bfa8a1169901db"
+     },
+     "Version": "10.4.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "@pinojs/redact@0.4.0",
+      "atomic-sleep@1.0.0",
+      "pino-std-serializers@7.1.0",
+      "quick-format-unescaped@4.0.4",
+      "sonic-boom@4.2.1",
+      "on-exit-leak-free@2.1.2",
+      "process-warning@5.1.1",
+      "pino-abstract-transport@3.0.0",
+      "real-require@1.0.0",
+      "safe-stable-stringify@2.5.0",
+      "thread-stream@4.2.1"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "pino-abstract-transport@3.0.0",
+     "Name": "pino-abstract-transport",
+     "Identifier": {
+      "PURL": "pkg:npm/pino-abstract-transport@3.0.0",
+      "UID": "c9d3c52aebb6b81b"
+     },
+     "Version": "3.0.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "split2@4.2.0"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "pino-std-serializers@7.1.0",
+     "Name": "pino-std-serializers",
+     "Identifier": {
+      "PURL": "pkg:npm/pino-std-serializers@7.1.0",
+      "UID": "5b23528f897e4bb"
+     },
+     "Version": "7.1.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "pkce-challenge@5.0.2",
+     "Name": "pkce-challenge",
+     "Identifier": {
+      "PURL": "pkg:npm/pkce-challenge@5.0.2",
+      "UID": "23905eefb5cd35ef"
+     },
+     "Version": "5.0.2",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "postgres-array@2.0.0",
+     "Name": "postgres-array",
+     "Identifier": {
+      "PURL": "pkg:npm/postgres-array@2.0.0",
+      "UID": "c8336f282d4ae071"
+     },
+     "Version": "2.0.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "postgres-bytea@1.0.1",
+     "Name": "postgres-bytea",
+     "Identifier": {
+      "PURL": "pkg:npm/postgres-bytea@1.0.1",
+      "UID": "3c33012860af194d"
+     },
+     "Version": "1.0.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "postgres-date@1.0.7",
+     "Name": "postgres-date",
+     "Identifier": {
+      "PURL": "pkg:npm/postgres-date@1.0.7",
+      "UID": "46e441b8672fceaa"
+     },
+     "Version": "1.0.7",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "postgres-interval@1.2.0",
+     "Name": "postgres-interval",
+     "Identifier": {
+      "PURL": "pkg:npm/postgres-interval@1.2.0",
+      "UID": "311d1290469a82dc"
+     },
+     "Version": "1.2.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "xtend@4.0.2"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "process@0.11.10",
+     "Name": "process",
+     "Identifier": {
+      "PURL": "pkg:npm/process@0.11.10",
+      "UID": "c08c8443f8204ff9"
+     },
+     "Version": "0.11.10",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "process-warning@5.1.1",
+     "Name": "process-warning",
+     "Identifier": {
+      "PURL": "pkg:npm/process-warning@5.1.1",
+      "UID": "783a30c66e88e65b"
+     },
+     "Version": "5.1.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "prop-types@15.8.1",
+     "Name": "prop-types",
+     "Identifier": {
+      "PURL": "pkg:npm/prop-types@15.8.1",
+      "UID": "76fe73db77cd39aa"
+     },
+     "Version": "15.8.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "loose-envify@1.4.0",
+      "object-assign@4.1.1",
+      "react-is@16.13.1"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "proxy-addr@2.0.8",
+     "Name": "proxy-addr",
+     "Identifier": {
+      "PURL": "pkg:npm/proxy-addr@2.0.8",
+      "UID": "6f785106910f9dde"
+     },
+     "Version": "2.0.8",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "forwarded@0.2.0",
+      "ipaddr.js@1.9.1"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "qs@6.17.1",
+     "Name": "qs",
+     "Identifier": {
+      "PURL": "pkg:npm/qs@6.17.1",
+      "UID": "1372e79418711f5b"
+     },
+     "Version": "6.17.1",
+     "Licenses": [
+      "BSD-3-Clause"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "side-channel@1.1.1",
+      "es-define-property@1.0.1"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "quick-format-unescaped@4.0.4",
+     "Name": "quick-format-unescaped",
+     "Identifier": {
+      "PURL": "pkg:npm/quick-format-unescaped@4.0.4",
+      "UID": "fbf21dd0cbdbeee3"
+     },
+     "Version": "4.0.4",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "range-parser@1.3.0",
+     "Name": "range-parser",
+     "Identifier": {
+      "PURL": "pkg:npm/range-parser@1.3.0",
+      "UID": "9601a873a9c49fce"
+     },
+     "Version": "1.3.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "raw-body@3.0.2",
+     "Name": "raw-body",
+     "Identifier": {
+      "PURL": "pkg:npm/raw-body@3.0.2",
+      "UID": "18d0d41c4f5cfe1"
+     },
+     "Version": "3.0.2",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "http-errors@2.0.1",
+      "iconv-lite@0.7.3",
+      "unpipe@1.0.0",
+      "bytes@3.1.2"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "react-is@16.13.1",
+     "Name": "react-is",
+     "Identifier": {
+      "PURL": "pkg:npm/react-is@16.13.1",
+      "UID": "1b5c558e411c98f4"
+     },
+     "Version": "16.13.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "react-is@18.3.1",
+     "Name": "react-is",
+     "Identifier": {
+      "PURL": "pkg:npm/react-is@18.3.1",
+      "UID": "432074249c840cdf"
+     },
+     "Version": "18.3.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "react-smooth@4.0.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)",
+     "Name": "react-smooth",
+     "Identifier": {
+      "PURL": "pkg:npm/react-smooth@4.0.4",
+      "UID": "43d03ea8ec9c4591"
+     },
+     "Version": "4.0.4",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "react-dom@19.3.1(react@19.3.1)",
+      "react-transition-group@4.4.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)",
+      "fast-equals@5.4.5",
+      "prop-types@15.8.1",
+      "react@19.3.1"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "react-transition-group@4.4.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)",
+     "Name": "react-transition-group",
+     "Identifier": {
+      "PURL": "pkg:npm/react-transition-group@4.4.5",
+      "UID": "e3cbf0a23fb1f275"
+     },
+     "Version": "4.4.5",
+     "Licenses": [
+      "BSD-3-Clause"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "dom-helpers@5.2.1",
+      "loose-envify@1.4.0",
+      "prop-types@15.8.1",
+      "react@19.3.1",
+      "react-dom@19.3.1(react@19.3.1)",
+      "@babel/runtime@7.29.15"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "readable-stream@4.8.0",
+     "Name": "readable-stream",
+     "Identifier": {
+      "PURL": "pkg:npm/readable-stream@4.8.0",
+      "UID": "fd2bdd19189d1422"
+     },
+     "Version": "4.8.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "buffer@6.0.3",
+      "events@3.3.0",
+      "process@0.11.10",
+      "string_decoder@1.4.0",
+      "abort-controller@3.0.0"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "readdir-glob@3.0.0",
+     "Name": "readdir-glob",
+     "Identifier": {
+      "PURL": "pkg:npm/readdir-glob@3.0.0",
+      "UID": "cd656f787f7ae187"
+     },
+     "Version": "3.0.0",
+     "Licenses": [
+      "Apache-2.0"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "minimatch@11.0.13"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "real-require@1.0.0",
+     "Name": "real-require",
+     "Identifier": {
+      "PURL": "pkg:npm/real-require@1.0.0",
+      "UID": "c13a821050109e44"
+     },
+     "Version": "1.0.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "recharts-scale@0.4.5",
+     "Name": "recharts-scale",
+     "Identifier": {
+      "PURL": "pkg:npm/recharts-scale@0.4.5",
+      "UID": "3d69d7c88265f0ff"
+     },
+     "Version": "0.4.5",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "decimal.js-light@2.5.1"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "require-from-string@2.0.2",
+     "Name": "require-from-string",
+     "Identifier": {
+      "PURL": "pkg:npm/require-from-string@2.0.2",
+      "UID": "f62506aac3b4a7e2"
+     },
+     "Version": "2.0.2",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "ret@0.5.1",
+     "Name": "ret",
+     "Identifier": {
+      "PURL": "pkg:npm/ret@0.5.1",
+      "UID": "bb7b1ed39e0d1a4f"
+     },
+     "Version": "0.5.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "reusify@1.1.0",
+     "Name": "reusify",
+     "Identifier": {
+      "PURL": "pkg:npm/reusify@1.1.0",
+      "UID": "ae73ddacda4cb018"
+     },
+     "Version": "1.1.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "rfdc@1.4.1",
+     "Name": "rfdc",
+     "Identifier": {
+      "PURL": "pkg:npm/rfdc@1.4.1",
+      "UID": "4512715b7af718a5"
+     },
+     "Version": "1.4.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "router@2.3.0",
+     "Name": "router",
+     "Identifier": {
+      "PURL": "pkg:npm/router@2.3.0",
+      "UID": "ce6487283c03a203"
+     },
+     "Version": "2.3.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "depd@2.0.0",
+      "is-promise@4.0.0",
+      "parseurl@1.3.3",
+      "path-to-regexp@8.4.2",
+      "debug@4.4.3"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "safe-buffer@5.2.1",
+     "Name": "safe-buffer",
+     "Identifier": {
+      "PURL": "pkg:npm/safe-buffer@5.2.1",
+      "UID": "93c2c05d64d7b45c"
+     },
+     "Version": "5.2.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "safe-regex2@5.1.2",
+     "Name": "safe-regex2",
+     "Identifier": {
+      "PURL": "pkg:npm/safe-regex2@5.1.2",
+      "UID": "13b6f1b52309aa4a"
+     },
+     "Version": "5.1.2",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "ret@0.5.1"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "safe-stable-stringify@2.5.0",
+     "Name": "safe-stable-stringify",
+     "Identifier": {
+      "PURL": "pkg:npm/safe-stable-stringify@2.5.0",
+      "UID": "ecce1dbf44f96526"
+     },
+     "Version": "2.5.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "safer-buffer@2.1.2",
+     "Name": "safer-buffer",
+     "Identifier": {
+      "PURL": "pkg:npm/safer-buffer@2.1.2",
+      "UID": "586bf77691063bad"
+     },
+     "Version": "2.1.2",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "scheduler@0.28.0",
+     "Name": "scheduler",
+     "Identifier": {
+      "PURL": "pkg:npm/scheduler@0.28.0",
+      "UID": "1542e57fd62d1bd9"
+     },
+     "Version": "0.28.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "secure-json-parse@4.1.1",
+     "Name": "secure-json-parse",
+     "Identifier": {
+      "PURL": "pkg:npm/secure-json-parse@4.1.1",
+      "UID": "cd360dd9f312f0d7"
+     },
+     "Version": "4.1.1",
+     "Licenses": [
+      "BSD-3-Clause"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "semver@7.8.6",
+     "Name": "semver",
+     "Identifier": {
+      "PURL": "pkg:npm/semver@7.8.6",
+      "UID": "3a8f8a62a4004484"
+     },
+     "Version": "7.8.6",
+     "Licenses": [
+      "ISC"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "send@1.2.1",
+     "Name": "send",
+     "Identifier": {
+      "PURL": "pkg:npm/send@1.2.1",
+      "UID": "4989c1c927447897"
+     },
+     "Version": "1.2.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "range-parser@1.3.0",
+      "ms@2.1.3",
+      "debug@4.4.3",
+      "escape-html@1.0.3",
+      "http-errors@2.0.1",
+      "encodeurl@2.0.3",
+      "mime-types@3.0.2",
+      "on-finished@2.4.2",
+      "statuses@2.0.2",
+      "etag@1.8.1",
+      "fresh@2.0.0"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "serve-static@2.2.1",
+     "Name": "serve-static",
+     "Identifier": {
+      "PURL": "pkg:npm/serve-static@2.2.1",
+      "UID": "68cc2e74b5bbba5a"
+     },
+     "Version": "2.2.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "escape-html@1.0.3",
+      "parseurl@1.3.3",
+      "send@1.2.1",
+      "encodeurl@2.0.3"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "set-cookie-parser@3.2.3",
+     "Name": "set-cookie-parser",
+     "Identifier": {
+      "PURL": "pkg:npm/set-cookie-parser@3.2.3",
+      "UID": "d87f9af66632588f"
+     },
+     "Version": "3.2.3",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "setprototypeof@1.2.0",
+     "Name": "setprototypeof",
+     "Identifier": {
+      "PURL": "pkg:npm/setprototypeof@1.2.0",
+      "UID": "6207c78d5e259a2"
+     },
+     "Version": "1.2.0",
+     "Licenses": [
+      "ISC"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "shebang-command@2.0.0",
+     "Name": "shebang-command",
+     "Identifier": {
+      "PURL": "pkg:npm/shebang-command@2.0.0",
+      "UID": "c11bfce26df46f67"
+     },
+     "Version": "2.0.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "shebang-regex@3.0.0"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "shebang-regex@3.0.0",
+     "Name": "shebang-regex",
+     "Identifier": {
+      "PURL": "pkg:npm/shebang-regex@3.0.0",
+      "UID": "88c9454a79d7ec7"
+     },
+     "Version": "3.0.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "side-channel@1.1.1",
+     "Name": "side-channel",
+     "Identifier": {
+      "PURL": "pkg:npm/side-channel@1.1.1",
+      "UID": "253d3b7a42a10ad6"
+     },
+     "Version": "1.1.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "side-channel-list@1.0.1",
+      "side-channel-map@1.0.1",
+      "side-channel-weakmap@1.0.2",
+      "es-errors@1.3.0",
+      "object-inspect@1.14.0"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "side-channel-list@1.0.1",
+     "Name": "side-channel-list",
+     "Identifier": {
+      "PURL": "pkg:npm/side-channel-list@1.0.1",
+      "UID": "c86bc1ac05d295f3"
+     },
+     "Version": "1.0.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "es-errors@1.3.0",
+      "object-inspect@1.14.0"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "side-channel-map@1.0.1",
+     "Name": "side-channel-map",
+     "Identifier": {
+      "PURL": "pkg:npm/side-channel-map@1.0.1",
+      "UID": "216d9b767f2489e"
+     },
+     "Version": "1.0.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "object-inspect@1.14.0",
+      "call-bound@1.0.4",
+      "es-errors@1.3.0",
+      "get-intrinsic@1.3.0"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "side-channel-weakmap@1.0.2",
+     "Name": "side-channel-weakmap",
+     "Identifier": {
+      "PURL": "pkg:npm/side-channel-weakmap@1.0.2",
+      "UID": "7f780c68bd157c8e"
+     },
+     "Version": "1.0.2",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "es-errors@1.3.0",
+      "get-intrinsic@1.3.0",
+      "object-inspect@1.14.0",
+      "side-channel-map@1.0.1",
+      "call-bound@1.0.4"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "sonic-boom@4.2.1",
+     "Name": "sonic-boom",
+     "Identifier": {
+      "PURL": "pkg:npm/sonic-boom@4.2.1",
+      "UID": "baff1928ad82d6d5"
+     },
+     "Version": "4.2.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "atomic-sleep@1.0.0"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "split2@4.2.0",
+     "Name": "split2",
+     "Identifier": {
+      "PURL": "pkg:npm/split2@4.2.0",
+      "UID": "5e65c8eeed4edd73"
+     },
+     "Version": "4.2.0",
+     "Licenses": [
+      "ISC"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "statuses@2.0.2",
+     "Name": "statuses",
+     "Identifier": {
+      "PURL": "pkg:npm/statuses@2.0.2",
+      "UID": "b29e5eef9c45d1ed"
+     },
+     "Version": "2.0.2",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "streamx@2.28.1",
+     "Name": "streamx",
+     "Identifier": {
+      "PURL": "pkg:npm/streamx@2.28.1",
+      "UID": "fcf85049ca5f174c"
+     },
+     "Version": "2.28.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "text-decoder@1.2.7",
+      "events-universal@1.0.1",
+      "fast-fifo@1.3.2"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "string_decoder@1.4.0",
+     "Name": "string_decoder",
+     "Identifier": {
+      "PURL": "pkg:npm/string_decoder@1.4.0",
+      "UID": "4c4eff687d50c3b3"
+     },
+     "Version": "1.4.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "safe-buffer@5.2.1"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "styleq@0.2.1",
+     "Name": "styleq",
+     "Identifier": {
+      "PURL": "pkg:npm/styleq@0.2.1",
+      "UID": "8f35c6c28a4840be"
+     },
+     "Version": "0.2.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "tar-stream@3.3.0(bare-buffer@3.7.4)",
+     "Name": "tar-stream",
+     "Identifier": {
+      "PURL": "pkg:npm/tar-stream@3.3.0",
+      "UID": "23b2a0b6f6c98219"
+     },
+     "Version": "3.3.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "fast-fifo@1.3.2",
+      "streamx@2.28.1",
+      "b4a@1.9.1",
+      "bare-fs@4.10.0(bare-buffer@3.7.4)"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "teex@1.0.1",
+     "Name": "teex",
+     "Identifier": {
+      "PURL": "pkg:npm/teex@1.0.1",
+      "UID": "c4e7a76a37b1d8b1"
+     },
+     "Version": "1.0.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "streamx@2.28.1"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "text-decoder@1.2.7",
+     "Name": "text-decoder",
+     "Identifier": {
+      "PURL": "pkg:npm/text-decoder@1.2.7",
+      "UID": "90ef84c0ae37877e"
+     },
+     "Version": "1.2.7",
+     "Licenses": [
+      "Apache-2.0"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "b4a@1.9.1"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "thread-stream@4.2.1",
+     "Name": "thread-stream",
+     "Identifier": {
+      "PURL": "pkg:npm/thread-stream@4.2.1",
+      "UID": "746676a6fce3c765"
+     },
+     "Version": "4.2.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "real-require@1.0.0"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "tiny-invariant@1.3.3",
+     "Name": "tiny-invariant",
+     "Identifier": {
+      "PURL": "pkg:npm/tiny-invariant@1.3.3",
+      "UID": "b646594c83354892"
+     },
+     "Version": "1.3.3",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "toad-cache@3.7.4",
+     "Name": "toad-cache",
+     "Identifier": {
+      "PURL": "pkg:npm/toad-cache@3.7.4",
+      "UID": "9e6b7ce0b9139f92"
+     },
+     "Version": "3.7.4",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "toidentifier@1.0.1",
+     "Name": "toidentifier",
+     "Identifier": {
+      "PURL": "pkg:npm/toidentifier@1.0.1",
+      "UID": "21438cf94ea53c81"
+     },
+     "Version": "1.0.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "type-is@2.1.0",
+     "Name": "type-is",
+     "Identifier": {
+      "PURL": "pkg:npm/type-is@2.1.0",
+      "UID": "d966fc2f8ae5c35d"
+     },
+     "Version": "2.1.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "media-typer@1.1.1",
+      "mime-types@3.0.2",
+      "content-type@2.1.0"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "undici@7.30.2",
+     "Name": "undici",
+     "Identifier": {
+      "PURL": "pkg:npm/undici@7.30.2",
+      "UID": "2877136918228144"
+     },
+     "Version": "7.30.2",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "undici-types@8.9.0",
+     "Name": "undici-types",
+     "Identifier": {
+      "PURL": "pkg:npm/undici-types@8.9.0",
+      "UID": "c0ef777a5db18aa"
+     },
+     "Version": "8.9.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "unpipe@1.0.0",
+     "Name": "unpipe",
+     "Identifier": {
+      "PURL": "pkg:npm/unpipe@1.0.0",
+      "UID": "fa0f6f989b0b078c"
+     },
+     "Version": "1.0.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "vary@1.1.2",
+     "Name": "vary",
+     "Identifier": {
+      "PURL": "pkg:npm/vary@1.1.2",
+      "UID": "a7e006a2b75eff9d"
+     },
+     "Version": "1.1.2",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "victory-vendor@36.9.2",
+     "Name": "victory-vendor",
+     "Identifier": {
+      "PURL": "pkg:npm/victory-vendor@36.9.2",
+      "UID": "8d55972217cb254b"
+     },
+     "Version": "36.9.2",
+     "Licenses": [
+      "MIT AND ISC"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "d3-scale@4.0.3",
+      "@types/d3-scale@4.0.9",
+      "@types/d3-shape@3.2.0",
+      "d3-time@3.1.1",
+      "@types/d3-interpolate@3.0.4",
+      "@types/d3-time@3.0.4",
+      "@types/d3-ease@3.0.2",
+      "d3-ease@3.0.2",
+      "d3-interpolate@3.0.2",
+      "d3-shape@3.2.1",
+      "d3-timer@3.0.2",
+      "@types/d3-array@3.2.2",
+      "@types/d3-timer@3.0.2",
+      "d3-array@3.2.5"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "whatwg-encoding@3.1.1",
+     "Name": "whatwg-encoding",
+     "Identifier": {
+      "PURL": "pkg:npm/whatwg-encoding@3.1.1",
+      "UID": "7471a18ed9d7cf2e"
+     },
+     "Version": "3.1.1",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "iconv-lite@0.6.3"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "whatwg-mimetype@4.0.0",
+     "Name": "whatwg-mimetype",
+     "Identifier": {
+      "PURL": "pkg:npm/whatwg-mimetype@4.0.0",
+      "UID": "14ad658a7c9016a3"
+     },
+     "Version": "4.0.0",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "which@2.0.2",
+     "Name": "which",
+     "Identifier": {
+      "PURL": "pkg:npm/which@2.0.2",
+      "UID": "9770ea859bc08fe2"
+     },
+     "Version": "2.0.2",
+     "Licenses": [
+      "ISC"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "isexe@2.0.0"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "wrappy@1.0.2",
+     "Name": "wrappy",
+     "Identifier": {
+      "PURL": "pkg:npm/wrappy@1.0.2",
+      "UID": "5d44fd0738834d54"
+     },
+     "Version": "1.0.2",
+     "Licenses": [
+      "ISC"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "xtend@4.0.2",
+     "Name": "xtend",
+     "Identifier": {
+      "PURL": "pkg:npm/xtend@4.0.2",
+      "UID": "57ab6e526d552705"
+     },
+     "Version": "4.0.2",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "zip-stream@7.0.5",
+     "Name": "zip-stream",
+     "Identifier": {
+      "PURL": "pkg:npm/zip-stream@7.0.5",
+      "UID": "30a1d950ae0695db"
+     },
+     "Version": "7.0.5",
+     "Licenses": [
+      "MIT"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "compress-commons@7.0.1",
+      "normalize-path@3.0.0",
+      "readable-stream@4.8.0"
+     ],
+     "AnalyzedBy": "pnpm"
+    },
+    {
+     "ID": "zod-to-json-schema@3.25.2(zod@4.6.7)",
+     "Name": "zod-to-json-schema",
+     "Identifier": {
+      "PURL": "pkg:npm/zod-to-json-schema@3.25.2",
+      "UID": "926e0e9aa417ae1"
+     },
+     "Version": "3.25.2",
+     "Licenses": [
+      "ISC"
+     ],
+     "Indirect": true,
+     "Relationship": "indirect",
+     "DependsOn": [
+      "zod@4.6.7"
+     ],
+     "AnalyzedBy": "pnpm"
+    }
+   ]
+  },
+  {
+   "Target": "Dockerfile",
+   "Class": "config",
+   "Type": "dockerfile",
+   "MisconfSummary": {
+    "Successes": 27,
+    "Failures": 0
+   }
+  }
+ ]
+}

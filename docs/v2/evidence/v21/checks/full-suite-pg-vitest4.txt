@@ -1,0 +1,19 @@
+
+ RUN  v4.1.12 /home/user/Seo-Signal
+
+·····················stderr | packages/jobs/src/jobs.test.ts > @signal/jobs durable queue (PostgreSQL) > never overspends or double-claims under real concurrency
+[SIGNAL DB] idle client error terminating connection due to administrator command
+
+···stdout | apps/api/src/crawl-jobs.test.ts > durable site crawl > recovers after loss of a lease, fences stale attempts and commits one 25-page result
+{"workload":"simulated HTML, 10/25 pages checkpointed","driver":"postgres","resumeAndCommitMs":102,"processRssMiB":179}
+
+·······················stderr | apps/api/src/hardening.test.ts > @signal/api spending, security hardening, real workforce & commercial release gates
+[SIGNAL DB] idle client error terminating connection due to administrator command
+
+········································································································································································································
+
+ Test Files  57 passed (57)
+      Tests  247 passed (247)
+   Start at  02:27:30
+   Duration  27.05s (transform 3.31s, setup 0ms, import 25.89s, tests 44.76s, environment 5ms)
+
