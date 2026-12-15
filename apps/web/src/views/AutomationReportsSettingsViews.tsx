@@ -1,3 +1,4 @@
+import { V21AgencyPanel, V21IntegrationsPanel, V21ReportTemplatesPanel } from '../components/V21AgencyEditorialPanels.js';
 import { BillingReviews } from '../components/BillingReviews.js';
 import { useMedia, useTab } from '../navigation.js';
 import React, { useEffect, useState } from 'react';
@@ -1128,6 +1129,9 @@ export function ReportsSection({
           )}
         </Stack>
       </Card>
+
+      <V21ReportTemplatesPanel key={'tpl' + data.project.id} projectId={data.project.id} defaultSource={reportSource} />
+      <V21AgencyPanel key={'agency' + data.project.id} projectId={data.project.id} />
     </Stack>
   );
 }
@@ -1135,7 +1139,7 @@ export function ReportsSection({
 // ============================================================================
 // 9. SETTINGS SECTION (Integration Centre, Members, API Tokens, Branding, Views, Projects, Backup)
 // ============================================================================
-type SettingsTab = 'integrations' | 'members' | 'tokens' | 'branding' | 'workspace';
+type SettingsTab = 'integrations' | 'connected' | 'members' | 'tokens' | 'branding' | 'workspace';
 
 export function SettingsSection({
   projects,
@@ -1160,7 +1164,7 @@ export function SettingsSection({
   onRefreshIntegrations: () => Promise<void>;
   onRefreshSavedViews: () => Promise<void>;
 }) {
-  const [tab, setTab] = useTab<SettingsTab>(['integrations','members','tokens','branding','workspace']);
+  const [tab, setTab] = useTab<SettingsTab>(['integrations','connected','members','tokens','branding','workspace']);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ status: 'info' | 'error'; text: string } | null>(null);
 
@@ -1458,6 +1462,7 @@ export function SettingsSection({
     <Stack direction="vertical" gap={5}>
       <SectionTabs value={tab} onChange={(v) => setTab(v as SettingsTab)} label="Settings tabs" options={[
           { value: 'integrations', label: 'Integration centre' },
+          { value: 'connected', label: 'Connected products & OAuth' },
           { value: 'members', label: 'Members & RBAC' },
           { value: 'tokens', label: 'API tokens' },
           { value: 'branding', label: 'White-label & views' },
@@ -1471,6 +1476,10 @@ export function SettingsSection({
           description={notice.text}
         />
       )}
+
+      {tab === 'connected' && (activeProjectId
+        ? <V21IntegrationsPanel key={activeProjectId} projectId={activeProjectId} />
+        : <Text size="sm" color="secondary">Select a project to connect search consoles, analytics and sibling products.</Text>)}
 
       {tab === 'integrations' && (
         <Stack direction="vertical" gap={4}>

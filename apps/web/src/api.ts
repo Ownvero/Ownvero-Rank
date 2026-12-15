@@ -360,6 +360,30 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
   return data as T;
 }
 
+/** Downloads a protected file with the session cookie and active tenant header (never a bare link). */
+export async function downloadProtected(path: string, fallbackName: string): Promise<void> {
+  const headers: Record<string, string> = { 'x-requested-with': 'signal' };
+  if (activeTenantId) headers['x-signal-tenant'] = activeTenantId;
+  const res = await fetch(path, { credentials: 'same-origin', headers });
+  if (!res.ok) {
+    let message = `Download failed (HTTP ${res.status})`;
+    try {
+      message = ((await res.json()) as { error?: string }).error ?? message;
+    } catch {
+      // non-JSON error body
+    }
+    throw new ApiError(message, res.status);
+  }
+  const blob = await res.blob();
+  const match = (res.headers.get('content-disposition') ?? '').match(/filename="([^"]+)"/);
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = match?.[1] ?? fallbackName;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export interface MembershipRecord {
   tenantId: string;
   tenantName: string;

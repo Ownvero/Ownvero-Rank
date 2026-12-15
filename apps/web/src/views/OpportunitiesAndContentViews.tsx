@@ -1,3 +1,4 @@
+import { V21ActionClosurePanel, V21EditorialPanel } from '../components/V21AgencyEditorialPanels.js';
 import { useNavigation, useMedia, routeQuery } from '../navigation.js';
 import { Drawer, DrawerHeader } from '@astryxdesign/core/Drawer';
 import { Layout, LayoutContent } from '@astryxdesign/core/Layout';
@@ -196,6 +197,7 @@ export function OpportunitiesSection({
       <Button label="Generate from evidence" size="sm" variant="primary" isLoading={generating} isDisabled={busy} onClick={() => void handleGenerate()} />
     </Stack>
     {!opportunity && message}
+    {!opportunity && <V21ActionClosurePanel projectId={data.project.id} opportunities={data.opportunities} onVerified={() => void onRefresh()} />}
     <Stack direction="horizontal" align="center" gap={2} wrap="wrap">
       {shortcuts.map(({ label, count, patch }) => <Button key={label} size="sm" label={label + ' · ' + count}
         variant={priorityState === 'active' && (owner || '') === patch.owner && (category || '') === patch.category && !q ? 'primary' : 'secondary'}
@@ -376,6 +378,7 @@ export function ContentSection({
   const { route, filter } = useNavigation();
   const narrow = useMedia('(max-width: 70rem)');
   const calendar = route.filters.tab === 'calendar';
+  const review = route.filters.tab === 'review';
   const [team, setTeam] = useState<Editors>({ canWrite: false, editors: [] });
   const [planning, setPlanning] = useState<ContentDoc | null>(null);
   const [notes, setNotes] = useState<{ query: string; url: string; text: string } | null>(null);
@@ -629,10 +632,11 @@ export function ContentSection({
       {conflict && <Button label="Reload latest revision" isDisabled={locked} onClick={() => void reloadLatest()} />}
 
       <Stack direction="horizontal" gap={2} justify="between" align="center" wrap="wrap">
-        <SegmentedControl label="Content workspace" value={calendar ? 'calendar' : 'draft'}
+        <SegmentedControl label="Content workspace" value={calendar ? 'calendar' : review ? 'review' : 'draft'}
           onChange={tab => filter({ tab }, true)}>
           <SegmentedControlItem value="draft" label="Studio" />
           <SegmentedControlItem value="calendar" label="Editorial calendar" />
+          <SegmentedControlItem value="review" label="Review & scheduling" />
         </SegmentedControl>
         {team.canWrite && <Button label="New draft" variant="secondary" size="sm" isDisabled={locked}
           onClick={() => {
@@ -660,7 +664,7 @@ export function ContentSection({
           setFeedback({ status: 'info', text: 'Plan saved for ' + planning.title + '.' });
           setPlanning(null);
         }} />}
-      {loading ? <Text size="sm">Loading documents…</Text> : calendar ?
+      {review ? <V21EditorialPanel projectId={data.project.id} approvals={data.approvals} /> : loading ? <Text size="sm">Loading documents…</Text> : calendar ?
         <EditorialCalendar docs={docs} team={team} locked={locked} plan={setPlanning} open={doc => {
           if (selectedId !== doc.id && !canLeave()) return;
           if (selectedId !== doc.id) selectDoc(doc);

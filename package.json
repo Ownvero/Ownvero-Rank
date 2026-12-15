@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "SIGNAL — Adaptive SEO, GEO, AEO & Search Intelligence Platform",
+  "description": "SIGNAL \u2014 Adaptive SEO, GEO, AEO & Search Intelligence Platform",
   "packageManager": "pnpm@12.21.0",
   "engines": {
     "node": ">=22.0.0"
@@ -28,7 +28,8 @@
     "worker": "pnpm --filter @signal/api exec tsx src/worker.ts",
     "build:vercel": "node scripts/build-vercel.mjs",
     "test:pg:api": "SIGNAL_TEST_PG_ADMIN_URL=${SIGNAL_TEST_PG_ADMIN_URL:-postgres://signal@localhost:5544/postgres} vitest run apps/api/src",
-    "test:pg": "SIGNAL_TEST_PG_ADMIN_URL=${SIGNAL_TEST_PG_ADMIN_URL:-postgres://signal@localhost:5544/postgres} vitest run packages/jobs packages/db"
+    "test:pg": "SIGNAL_TEST_PG_ADMIN_URL=${SIGNAL_TEST_PG_ADMIN_URL:-postgres://signal@localhost:5544/postgres} vitest run packages/jobs packages/db",
+    "test:e2e:v21": "python3 scripts/v21-ui-check.py"
   },
   "devDependencies": {
     "@astryxdesign/cli": "0.7.17",

@@ -16,6 +16,7 @@
   "exports": {
     "./editorial": "./src/editorial.ts",
     "./statistics": "./src/statistics.ts",
+    "./rbac": "./src/rbac.ts",
     ".": {
       "types": "./src/index.ts",
       "default": "./src/index.ts"

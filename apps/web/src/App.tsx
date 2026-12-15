@@ -46,6 +46,7 @@ import {
 } from './api.js';
 import type { SessionContextValue } from './AuthGate.js';
 import { isActive } from './worklist.js';
+import { V21Role } from './components/V21Shared.js';
 // Defer section families until the workspace actually needs them.
 const Pages = React.lazy(() => import('./views/Pages.js').then(m => ({ default: m.Pages })));
 const OnboardingView = React.lazy(() => import('./views/OnboardingView.js').then(m => ({ default: m.OnboardingView })));
@@ -316,6 +317,7 @@ export function App({ session, signOut }: SessionContextValue) {
       <Navigation.Provider value={{ dirty, route, go, filter: (patch, push = false) => {
         if (active.current === route) move({ ...route, filters: cleanFilters({ ...route.filters, ...patch }) }, push);
       } }}>
+      <V21Role.Provider value={currentMembership?.role}>
       <CommandPalette label="Search SIGNAL" isOpen={palette} onOpenChange={setPalette} searchSource={commands}
         onValueChange={id => commands.items.find(i => i.id === id)?.run()}
         renderItem={item => <Stack direction="horizontal" align="center" justify="between" gap={3}>
@@ -486,6 +488,7 @@ export function App({ session, signOut }: SessionContextValue) {
           </React.Suspense>
         </Stack>
       </AppShell>
+      </V21Role.Provider>
       </Navigation.Provider>
     </Theme>
   );

@@ -16,6 +16,7 @@ import type { PeriodMetrics, Portfolio, WindowKey } from '@signal/contracts';
 import { wilsonConfidenceInterval } from '@signal/contracts/statistics';
 import { apiFetch, signalApi, type ProjectRecord, type OverviewResponse } from '../api.js';
 import { PageHighlights } from './Pages.js';
+import { V21OverviewPanels } from '../components/V21OverviewPanels.js';
 import { SearchPortfolio } from '../components/SearchPortfolio.js';
 import { PerformancePulse } from '../components/PerformancePulse.js';
 import { PageReviewEvidence } from '../components/PageReviewEvidence.js';
@@ -55,6 +56,7 @@ export function OverviewSection({ viewer, data, dateRange, projects, onDraftOppo
   const [notice, setNotice] = useState('');
   const source = evidenceSource(data, route.filters.source);
   const comparing = route.filters.panel === 'portfolio';
+  const kpiPanel = route.filters.panel === 'kpi';
   const organic = comparing && route.filters.layout === 'organic';
   const focus = data.opportunities.find(o => o.id === route.filters.opportunity);
   const key = dateRange + (comparing ? 'auto' : source);
@@ -117,12 +119,15 @@ export function OverviewSection({ viewer, data, dateRange, projects, onDraftOppo
           onClick={() => filter({ layout: organic ? '' : 'organic' }, true)} />}
         {!comparing && <Selector label="Evidence source" isLabelHidden size="sm" options={sources} value={source}
           onChange={v => filter({ source: v }, true)} />}
+        {!comparing && <Button label={kpiPanel ? 'Hide KPI boards' : 'KPI boards & margins'} size="sm" variant="secondary"
+          onClick={() => filter({ panel: kpiPanel ? '' : 'kpi' }, true)} />}
         <Button label={comparing ? 'Back to project' : 'Compare projects'} size="sm" variant="secondary"
           onClick={() => filter({ panel: comparing ? '' : 'portfolio', layout: '', q: '', sort: '', chart: '' }, true)} />
         <Button label="Add a website" size="sm" variant="primary" onClick={() => go('onboarding')} />
       </Stack>
     </Stack>
     {error && <Banner status="error" title="Update failed" description={error} />}
+    {kpiPanel && <V21OverviewPanels projectId={data.project.id} />}
     {notice && <Banner status="success" title={notice} />}
     {!organic && !portfolio && !error && <Skeleton height={128} />}
     {organic ? <SearchPortfolio key={route.tenant + dateRange} projects={projects} /> : comparing ? <Card padding={4}><Stack gap={3}>

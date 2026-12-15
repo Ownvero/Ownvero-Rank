@@ -1074,7 +1074,7 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
     const secret =
       (await getScopedSecret(db, masterKey, req.tenantCtx.tenantId, projectId, 'ovelio', `webhook_signing_secret:${projectId}`)) ??
       (await getScopedSecret(db, masterKey, req.tenantCtx.tenantId, projectId, 'ovelio', 'webhook_secret'));
-    if (!secret) throw httpError(400, 'Configure an OVELIO signing secret in Settings first.');
+    if (!secret) throw httpError(409, 'INTEGRATION_NOT_CONFIGURED: Generate an OVELIO signing secret in Settings first.');
 
     const deliveryKey = (body.deliveryKey ?? `ov_${crypto.randomUUID()}`).trim().slice(0, 120);
     const payload = {
@@ -1148,7 +1148,7 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
     const secret =
       (await getScopedSecret(db, masterKey, req.tenantCtx.tenantId, projectId, 'prospectra', 'webhook_secret')) ??
       (await getScopedSecret(db, masterKey, req.tenantCtx.tenantId, projectId, 'prospectra', 'api_key'));
-    if (!secret) throw httpError(400, 'Configure a PROSPECTRA signing secret in Settings first.');
+    if (!secret) throw httpError(409, 'INTEGRATION_NOT_CONFIGURED: Generate a PROSPECTRA relay signing secret in Settings first.');
 
     const deliveryKey = `prs_${prospect.id}_${Date.now()}`;
     const payload = {

@@ -1,0 +1,29 @@
+{
+  "checks": 11,
+  "passedChecks": [
+    "overview KPI board saved, graph rebuilt, panel survives reload",
+    "research depth and authority tabs load and link intersect runs",
+    "visibility evidence and local tabs load; NAP listing checked",
+    "website rendered and catalogue tabs load",
+    "editorial comment added and resolved; competitor coverage computed",
+    "opportunities load with closure verification panel",
+    "report template saved and PDF generated (5346 bytes); billing profile and time log update margin",
+    "OAuth fails closed without client, delegation refused when unconfigured, daily import labelled imported",
+    "V2.1 surfaces at 390px and 768px without horizontal overflow",
+    "dark colour scheme renders V2.1 settings panel",
+    "keyboard focus and activation on KPI builder"
+  ],
+  "errors": [],
+  "axe": {
+    "overview-kpi": [],
+    "research-depth": [],
+    "research-authority": [],
+    "visibility-evidence": [],
+    "visibility-local": [],
+    "website-rendered": [],
+    "content-review": [],
+    "reports": [],
+    "settings-connected": [],
+    "settings-connected-dark": []
+  }
+}

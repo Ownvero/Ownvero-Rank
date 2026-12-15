@@ -1,4 +1,5 @@
 import { ResearchSnapshots } from '../components/ResearchSnapshots.js';
+import { V21AuthorityPanel, V21KeywordDepthPanel } from '../components/V21ResearchPanels.js';
 import { useMediaQuery } from '@astryxdesign/core/hooks';
 import { SearchPerformance } from '../components/SearchPerformance.js';
 import { ResearchGrid } from '../components/ResearchGrid.js';
@@ -39,6 +40,8 @@ const researchTabs = [
   { value: 'backlinks', label: 'Backlinks & gaps' },
   { value: 'imports', label: 'First-party & CSV' },
   { value: 'snapshots', label: 'Inventories' },
+  { value: 'depth', label: 'Rank history & cannibalisation' },
+  { value: 'authority', label: 'Authority & outreach' },
 ];
 const dollars = (cents: number) => 'US$' + Number((cents / 100).toFixed(4)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 
@@ -309,6 +312,8 @@ export function ResearchSection({
         />
       )}
 
+      {tab === 'depth' && <V21KeywordDepthPanel key={data.project.id} projectId={data.project.id} />}
+      {tab === 'authority' && <V21AuthorityPanel key={data.project.id} projectId={data.project.id} primaryDomain={data.project.primaryDomain} />}
       {tab === 'snapshots' && <ResearchSnapshots key={data.project.id} project={data.project} filters={active} change={change} refresh={onRefresh} />}
 
       {tab === 'performance' && (

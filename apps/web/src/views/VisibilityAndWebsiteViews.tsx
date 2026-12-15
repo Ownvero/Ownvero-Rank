@@ -1,3 +1,4 @@
+import { V21AiEvidencePanel, V21CommercePanel, V21LocalPanel, V21WebsiteDepthPanel } from '../components/V21VisibilityWebsitePanels.js';
 import { useNavigation, useMedia, useTab } from '../navigation.js';
 import { summarizeVisibilityObservations } from '@signal/contracts/statistics';
 import { evidenceSource, sources, selectAnswers } from '../evidence.js';
@@ -34,7 +35,7 @@ import { AnswerTable, GapPanel, SourceTable } from '../components/VisibilityTabl
 // ============================================================================
 // 3. Visibility. Keep the observation sample independent of table drilldowns.
 // ============================================================================
-type VisibilityTab = 'monitor' | 'prompts' | 'competitors' | 'citations';
+type VisibilityTab = 'monitor' | 'prompts' | 'competitors' | 'citations' | 'evidence' | 'local';
 const clearFocus = { answer: '', compare: '', page: '', domain: '', category: '', metric: '' };
 
 export function VisibilitySection({ data, integrations, onRefresh, onNavigate }: {
@@ -43,7 +44,7 @@ export function VisibilitySection({ data, integrations, onRefresh, onNavigate }:
   onRefresh: () => Promise<void>;
   onNavigate: (section: string) => void;
 }) {
-  const [tab] = useTab<VisibilityTab>(['monitor', 'prompts', 'competitors', 'citations']);
+  const [tab] = useTab<VisibilityTab>(['monitor', 'prompts', 'competitors', 'citations', 'evidence', 'local']);
   const { route, filter, go } = useNavigation();
   const source = evidenceSource(data, route.filters.source);
   const small = useMedia('(max-width: 52rem)');
@@ -112,6 +113,8 @@ export function VisibilitySection({ data, integrations, onRefresh, onNavigate }:
         { value: 'prompts', label: 'Prompt portfolio' },
         { value: 'competitors', label: 'Competitors' },
         { value: 'citations', label: 'Citation sources' },
+        { value: 'evidence', label: 'Facts & surfaces' },
+        { value: 'local', label: 'Local listings & reviews' },
       ]} />
       <Stack direction="horizontal" wrap="wrap" gap={2}>
         <Button label="Run live probe" icon={<Icon icon={Radio} size="sm" />} size="sm" variant="secondary" onClick={() => collect('live')} />
@@ -202,6 +205,8 @@ export function VisibilitySection({ data, integrations, onRefresh, onNavigate }:
       </Stack></Card>
     </>}
 
+    {tab === 'evidence' && <V21AiEvidencePanel projectId={data.project.id} observations={sample} />}
+    {tab === 'local' && <V21LocalPanel projectId={data.project.id} business={{ name: data.project.name, website: `https://${data.project.primaryDomain}/` }} />}
     {(tab === 'citations' || tab === 'competitors') && <>
       <SourceTable key={tab} evidence={evidence} publishers={tab === 'competitors'} />
       <Grid columns={{ minWidth: 325, max: 2 }} gap={4}>
@@ -239,7 +244,7 @@ export function VisibilitySection({ data, integrations, onRefresh, onNavigate }:
 // ============================================================================
 import { AuditEvidence, WebsiteInvestigation } from './WebsiteInvestigation.js';
 
-type WebsiteTab = 'crawl' | 'audits' | 'logs' | 'commerce';
+type WebsiteTab = 'crawl' | 'audits' | 'logs' | 'commerce' | 'rendered' | 'catalogue';
 
 type AuditRow = OverviewResponse['audits'][number];
 
@@ -257,7 +262,7 @@ export function WebsiteSection({
   data: OverviewResponse;
   onRefresh: () => Promise<void>;
 }) {
-  const [tab, setTab] = useTab<WebsiteTab>(['crawl', 'audits', 'logs', 'commerce']);
+  const [tab, setTab] = useTab<WebsiteTab>(['crawl', 'audits', 'logs', 'commerce', 'rendered', 'catalogue']);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ status: 'info' | 'error'; text: string } | null>(null);
 
@@ -458,6 +463,8 @@ export function WebsiteSection({
           { value: 'audits', label: 'Page audits & Lighthouse' },
           { value: 'logs', label: 'AI crawler & referral logs' },
           { value: 'commerce', label: 'Agent commerce' },
+          { value: 'rendered', label: 'Rendered crawl & architecture' },
+          { value: 'catalogue', label: 'Product catalogue' },
         ]} />
 
       {feedback && (
@@ -627,6 +634,8 @@ export function WebsiteSection({
         </Grid>
       )}
 
+      {tab === 'rendered' && <V21WebsiteDepthPanel projectId={data.project.id} crawls={data.crawls ?? []} primaryDomain={data.project.primaryDomain} />}
+      {tab === 'catalogue' && <V21CommercePanel projectId={data.project.id} />}
       {tab === 'commerce' && (
         <Card padding={4}>
           <Stack direction="vertical" gap={3}>
