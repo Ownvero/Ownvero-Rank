@@ -8,7 +8,8 @@ import { createDatabase, type DatabaseHandle } from './client.js';
  * - With SIGNAL_TEST_PG_ADMIN_URL (e.g. postgres://user@host:5432/postgres): a throwaway real
  *   PostgreSQL database, created and dropped per call, so concurrency is exercised for real.
  */
-export async function createTestDatabase(opts: { real?: boolean } = {}): Promise<DatabaseHandle & { kind: 'pglite' | 'postgres' }> {
+/** `url` is set for a real PostgreSQL database, so a child process can connect to the same one. */
+export async function createTestDatabase(opts: { real?: boolean } = {}): Promise<DatabaseHandle & { kind: 'pglite' | 'postgres'; url?: string }> {
   const admin = process.env.SIGNAL_TEST_PG_ADMIN_URL;
   if (!admin || opts.real === false) {
     return { ...(await createDatabase({ pglitePath: 'memory://' })), kind: 'pglite' };
@@ -24,6 +25,7 @@ export async function createTestDatabase(opts: { real?: boolean } = {}): Promise
   return {
     ...handle,
     kind: 'postgres',
+    url: url.toString(),
     close: async () => {
       await handle.close();
       const c = new pg.Client({ connectionString: admin });
