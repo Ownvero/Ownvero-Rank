@@ -1,0 +1,56 @@
+{
+  "measuredAt": "2026-12-15T01:13:27.193Z",
+  "driver": "postgresql-16",
+  "targetPages": 100000,
+  "concurrency": 48,
+  "batchSize": 2000,
+  "phaseA_interruptionAndRestart": {
+    "passed": true,
+    "targetPages": 1000,
+    "checkpointBeforeCrash": 300,
+    "staleWorkerFencedOut": true,
+    "recoveredAudits": 1000,
+    "uniqueAudits": 1000,
+    "duplicates": 0
+  },
+  "phaseB_cancellation": {
+    "passed": true,
+    "committedBeforeCancel": 200,
+    "postCancelWriteBlockedByFence": true
+  },
+  "phaseC_duplicatePrevention": {
+    "passed": true,
+    "jobIdempotencyDeduplicated": true,
+    "rawSitemapUrlsDiscovered": 100450,
+    "intentionalDuplicatesInjected": 450,
+    "uniqueFrontierUrlsStored": 100000
+  },
+  "phaseD_genuine100kHttpCrawl": {
+    "passed": true,
+    "genuineHttpPageRequestsServed": 100000,
+    "totalHttpRequestsIncludingSitemapsAndPhases": 101211,
+    "sitemapRequests": 11,
+    "frontierCheckedCount": 100000,
+    "persistedPageAudits": 100000,
+    "uniquePersistedUrls": 100000,
+    "duplicatePersistedUrls": 0,
+    "sitemapDiscoveryAndDedupMs": 14829,
+    "totalElapsedMs": 173428,
+    "pagesPerSecond": 576.61,
+    "peakProcessRssMiB": 287,
+    "statusCodeBreakdown": [
+      {
+        "status_code": 200,
+        "count": 98000
+      },
+      {
+        "status_code": 404,
+        "count": 1000
+      },
+      {
+        "status_code": 500,
+        "count": 1000
+      }
+    ]
+  }
+}

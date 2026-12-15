@@ -54,7 +54,10 @@ export async function refreshOAuthAccessToken(params: {
   const work = (async () => {
     const endpoint = params.tokenEndpoint?.trim() || DEFAULT_TOKEN_ENDPOINTS[params.provider];
     const parsed = new URL(endpoint);
-    if (parsed.protocol !== 'https:') {
+    const allowLoopback =
+      process.env.SIGNAL_ALLOW_LOOPBACK_INTEGRATIONS_FOR_TESTS === '1' &&
+      ['127.0.0.1', 'localhost', '::1'].includes(parsed.hostname);
+    if (parsed.protocol !== 'https:' && !allowLoopback) {
       throw new Error('OAUTH_INSECURE_ENDPOINT: OAuth token endpoint must use HTTPS.');
     }
     const body = new URLSearchParams({
@@ -63,7 +66,7 @@ export async function refreshOAuthAccessToken(params: {
       client_id: params.clientId,
       client_secret: params.clientSecret,
     });
-    const fetchFn = params.fetchImpl ?? guardedHttps;
+    const fetchFn = params.fetchImpl ?? (allowLoopback ? fetch : guardedHttps);
     const resp = await fetchFn(endpoint, {
       method: 'POST',
       redirect: 'error',

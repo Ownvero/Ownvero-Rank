@@ -9,6 +9,8 @@ import {
   encryptedSecrets,
   eq,
   firstPartyDailyMetrics,
+  inArray,
+  oauthStates,
   opportunities,
   projects,
   rankSnapshots,
@@ -636,6 +638,305 @@ export function registerSearchIntelligenceV21(
       refreshed: true,
       rotatedRefreshToken: Boolean(refreshed.refreshToken),
       expiresAt: refreshed.expiresAt.toISOString(),
+    };
+  });
+
+  // 5. OAuth 2.0 Initiation (PKCE S256 + CSRF state), Callback Exchange & Revocation
+  const DEFAULT_OAUTH_AUTH_ENDPOINTS: Record<OAuthProviderId, { authorizeUrl: string; tokenUrl: string; revokeUrl: string; defaultScopes: string[] }> = {
+    google_gsc: {
+      authorizeUrl: 'https://accounts.google.com/o/oauth2/v2/auth',
+      tokenUrl: 'https://oauth2.googleapis.com/token',
+      revokeUrl: 'https://oauth2.googleapis.com/revoke',
+      defaultScopes: ['https://www.googleapis.com/auth/webmasters.readonly'],
+    },
+    google_ga4: {
+      authorizeUrl: 'https://accounts.google.com/o/oauth2/v2/auth',
+      tokenUrl: 'https://oauth2.googleapis.com/token',
+      revokeUrl: 'https://oauth2.googleapis.com/revoke',
+      defaultScopes: ['https://www.googleapis.com/auth/analytics.readonly'],
+    },
+    google_gbp: {
+      authorizeUrl: 'https://accounts.google.com/o/oauth2/v2/auth',
+      tokenUrl: 'https://oauth2.googleapis.com/token',
+      revokeUrl: 'https://oauth2.googleapis.com/revoke',
+      defaultScopes: ['https://www.googleapis.com/auth/business.manage'],
+    },
+    google_merchant: {
+      authorizeUrl: 'https://accounts.google.com/o/oauth2/v2/auth',
+      tokenUrl: 'https://oauth2.googleapis.com/token',
+      revokeUrl: 'https://oauth2.googleapis.com/revoke',
+      defaultScopes: ['https://www.googleapis.com/auth/content'],
+    },
+    bing_webmaster: {
+      authorizeUrl: 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize',
+      tokenUrl: 'https://login.microsoftonline.com/common/oauth2/v2.0/token',
+      revokeUrl: '',
+      defaultScopes: ['offline_access'],
+    },
+  };
+
+  app.post('/api/projects/:projectId/integrations/:provider/oauth/initiate', async (req, reply) => {
+    requirePermission(req, 'integrations:manage');
+    const { projectId, provider } = req.params as { projectId: string; provider: string };
+    const tenantId = req.tenantCtx.tenantId;
+    await requireProject(tenantId, projectId);
+    if (!VALID_OAUTH_PROVIDERS.has(provider as OAuthProviderId)) {
+      throw httpError(400, `Unsupported OAuth provider: ${provider}`);
+    }
+    const body = (req.body ?? {}) as { redirectUri?: string; scopes?: string[]; authorizeEndpoint?: string };
+    const redirectUri = (body.redirectUri ?? '').trim();
+    if (!redirectUri || !URL.canParse(redirectUri)) {
+      throw httpError(400, 'A valid redirectUri is required.');
+    }
+
+    const secretRows = await db
+      .select()
+      .from(encryptedSecrets)
+      .where(and(eq(encryptedSecrets.tenantId, tenantId), credentialScope(projectId), eq(encryptedSecrets.provider, provider), eq(encryptedSecrets.keyName, 'client_id')))
+      .orderBy(desc(encryptedSecrets.projectId));
+    const clientIdRow = secretRows[0];
+    if (!clientIdRow) {
+      throw httpError(400, `Store client_id for ${provider} in Settings before initiating OAuth.`);
+    }
+    const clientId = decryptSecret(clientIdRow, masterKey);
+
+    const cfg = DEFAULT_OAUTH_AUTH_ENDPOINTS[provider as OAuthProviderId];
+    const scopes = Array.isArray(body.scopes) && body.scopes.length ? body.scopes.slice(0, 10) : cfg.defaultScopes;
+    const state = `ost_${crypto.randomBytes(24).toString('base64url')}`;
+    const codeVerifier = crypto.randomBytes(32).toString('base64url');
+    const codeChallenge = crypto.createHash('sha256').update(codeVerifier).digest('base64url');
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+
+    await db.insert(oauthStates).values({
+      state,
+      tenantId,
+      projectId,
+      userId: req.tenantCtx.userId,
+      provider,
+      codeVerifier,
+      redirectUri,
+      scopes,
+      expiresAt,
+    });
+
+    const authUrl = new URL(body.authorizeEndpoint?.trim() || cfg.authorizeUrl);
+    authUrl.searchParams.set('response_type', 'code');
+    authUrl.searchParams.set('client_id', clientId);
+    authUrl.searchParams.set('redirect_uri', redirectUri);
+    authUrl.searchParams.set('scope', scopes.join(' '));
+    authUrl.searchParams.set('state', state);
+    authUrl.searchParams.set('code_challenge', codeChallenge);
+    authUrl.searchParams.set('code_challenge_method', 'S256');
+    authUrl.searchParams.set('access_type', 'offline');
+    authUrl.searchParams.set('prompt', 'consent');
+
+    return reply.code(201).send({
+      provider,
+      state,
+      codeChallengeMethod: 'S256',
+      authorizationUrl: authUrl.toString(),
+      expiresAt: expiresAt.toISOString(),
+    });
+  });
+
+  app.post('/api/projects/:projectId/integrations/:provider/oauth/callback', async (req, reply) => {
+    requirePermission(req, 'integrations:manage');
+    const { projectId, provider } = req.params as { projectId: string; provider: string };
+    const tenantId = req.tenantCtx.tenantId;
+    await requireProject(tenantId, projectId);
+    if (!VALID_OAUTH_PROVIDERS.has(provider as OAuthProviderId)) {
+      throw httpError(400, `Unsupported OAuth provider: ${provider}`);
+    }
+
+    const body = (req.body ?? {}) as { state?: string; code?: string; tokenEndpoint?: string };
+    if (!body.state?.trim() || !body.code?.trim()) {
+      throw httpError(400, 'state and authorization code are required.');
+    }
+
+    const [st] = await db
+      .select()
+      .from(oauthStates)
+      .where(
+        and(
+          eq(oauthStates.state, body.state.trim()),
+          eq(oauthStates.tenantId, tenantId),
+          eq(oauthStates.projectId, projectId),
+          eq(oauthStates.provider, provider),
+        ),
+      );
+    if (!st) throw httpError(400, 'OAUTH_STATE_INVALID: State parameter does not match this project/provider.');
+    if (st.consumedAt) throw httpError(409, 'OAUTH_STATE_REPLAYED: State has already been consumed.');
+    if (st.expiresAt.getTime() <= Date.now()) throw httpError(410, 'OAUTH_STATE_EXPIRED: Restart OAuth initiation.');
+    if (st.userId !== req.tenantCtx.userId) throw httpError(403, 'OAUTH_STATE_USER_MISMATCH: Callback must be completed by the initiating user.');
+
+    // Atomically mark state consumed before exchanging code
+    const consumed = await db
+      .update(oauthStates)
+      .set({ consumedAt: new Date() })
+      .where(and(eq(oauthStates.state, st.state), sql`${oauthStates.consumedAt} is null`))
+      .returning();
+    if (!consumed.length) throw httpError(409, 'OAUTH_STATE_REPLAYED: State already consumed.');
+
+    const secretRows = await db
+      .select()
+      .from(encryptedSecrets)
+      .where(and(eq(encryptedSecrets.tenantId, tenantId), credentialScope(projectId), eq(encryptedSecrets.provider, provider)))
+      .orderBy(desc(encryptedSecrets.projectId));
+    const byName = new Map(secretRows.map((r) => [r.keyName, r]));
+    const clientIdRow = byName.get('client_id');
+    const clientSecretRow = byName.get('client_secret');
+    if (!clientIdRow || !clientSecretRow) {
+      throw httpError(400, `Missing client_id or client_secret for ${provider}.`);
+    }
+
+    const cfg = DEFAULT_OAUTH_AUTH_ENDPOINTS[provider as OAuthProviderId];
+    const tokenUrl = body.tokenEndpoint?.trim() || cfg.tokenUrl;
+    const form = new URLSearchParams({
+      grant_type: 'authorization_code',
+      code: body.code.trim(),
+      redirect_uri: st.redirectUri,
+      client_id: decryptSecret(clientIdRow, masterKey),
+      client_secret: decryptSecret(clientSecretRow, masterKey),
+      code_verifier: st.codeVerifier,
+    });
+    const f = fetchImpl ?? fetch;
+    const tokenRes = await f(tokenUrl, {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
+      body: form.toString(),
+    });
+    if (!tokenRes.ok) {
+      throw httpError(502, `OAUTH_TOKEN_EXCHANGE_FAILED: HTTP ${tokenRes.status}`);
+    }
+    const tokenData = (await tokenRes.json()) as {
+      access_token?: string;
+      refresh_token?: string;
+      expires_in?: number;
+      token_type?: string;
+      scope?: string;
+    };
+    if (!tokenData.access_token) throw httpError(502, 'OAUTH_TOKEN_EXCHANGE_FAILED: Missing access_token.');
+    const expiresAt = new Date(Date.now() + Math.max(60, Number(tokenData.expires_in ?? 3600)) * 1000);
+
+    const storeSecret = async (keyName: string, plaintext: string, exp: Date | null) => {
+      const enc = encryptSecret(plaintext, masterKey);
+      await db
+        .insert(encryptedSecrets)
+        .values({
+          id: `sec_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`,
+          tenantId,
+          projectId,
+          provider,
+          keyName,
+          ciphertext: enc.ciphertext,
+          iv: enc.iv,
+          authTag: enc.authTag,
+          expiresAt: exp,
+          metadata: { tokenType: tokenData.token_type ?? 'Bearer', scope: tokenData.scope ?? st.scopes.join(' ') },
+        })
+        .onConflictDoUpdate({
+          target: [encryptedSecrets.tenantId, encryptedSecrets.provider, encryptedSecrets.keyName, encryptedSecrets.projectId],
+          set: {
+            ciphertext: enc.ciphertext,
+            iv: enc.iv,
+            authTag: enc.authTag,
+            expiresAt: exp,
+            metadata: { tokenType: tokenData.token_type ?? 'Bearer', scope: tokenData.scope ?? st.scopes.join(' ') },
+            updatedAt: new Date(),
+          },
+        });
+    };
+
+    await storeSecret('access_token', tokenData.access_token, expiresAt);
+    if (tokenData.refresh_token) {
+      await storeSecret('refresh_token', tokenData.refresh_token, null);
+    }
+
+    await db.insert(auditLogs).values({
+      id: `aud_${crypto.randomUUID()}`,
+      tenantId,
+      actorId: req.tenantCtx.userId,
+      action: 'integration.oauth_connected',
+      resourceType: 'encrypted_secret',
+      resourceId: `${provider}:${projectId}`,
+      metadata: { provider, hasRefreshToken: Boolean(tokenData.refresh_token), expiresAt: expiresAt.toISOString() },
+    });
+
+    return reply.code(201).send({
+      provider,
+      connected: true,
+      hasRefreshToken: Boolean(tokenData.refresh_token),
+      expiresAt: expiresAt.toISOString(),
+    });
+  });
+
+  app.post('/api/projects/:projectId/integrations/:provider/oauth/revoke', async (req) => {
+    requirePermission(req, 'integrations:manage');
+    const { projectId, provider } = req.params as { projectId: string; provider: string };
+    const tenantId = req.tenantCtx.tenantId;
+    await requireProject(tenantId, projectId);
+    if (!VALID_OAUTH_PROVIDERS.has(provider as OAuthProviderId)) {
+      throw httpError(400, `Unsupported OAuth provider: ${provider}`);
+    }
+    const body = (req.body ?? {}) as { revocationEndpoint?: string };
+
+    const tokenRows = await db
+      .select()
+      .from(encryptedSecrets)
+      .where(
+        and(
+          eq(encryptedSecrets.tenantId, tenantId),
+          eq(encryptedSecrets.projectId, projectId),
+          eq(encryptedSecrets.provider, provider),
+          inArray(encryptedSecrets.keyName, ['access_token', 'refresh_token', 'oauth_token']),
+        ),
+      );
+
+    let remoteRevoked = false;
+    const revokeUrl = body.revocationEndpoint?.trim() || DEFAULT_OAUTH_AUTH_ENDPOINTS[provider as OAuthProviderId].revokeUrl;
+    const refreshRow = tokenRows.find((r) => r.keyName === 'refresh_token') ?? tokenRows.find((r) => r.keyName === 'access_token');
+    if (revokeUrl && refreshRow && (fetchImpl || body.revocationEndpoint)) {
+      try {
+        const f = fetchImpl ?? fetch;
+        const r = await f(revokeUrl, {
+          method: 'POST',
+          headers: { 'content-type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ token: decryptSecret(refreshRow, masterKey) }).toString(),
+        });
+        remoteRevoked = r.ok;
+      } catch {
+        remoteRevoked = false;
+      }
+    }
+
+    if (tokenRows.length) {
+      await db
+        .delete(encryptedSecrets)
+        .where(
+          and(
+            eq(encryptedSecrets.tenantId, tenantId),
+            eq(encryptedSecrets.projectId, projectId),
+            eq(encryptedSecrets.provider, provider),
+            inArray(encryptedSecrets.keyName, ['access_token', 'refresh_token', 'oauth_token']),
+          ),
+        );
+    }
+
+    await db.insert(auditLogs).values({
+      id: `aud_${crypto.randomUUID()}`,
+      tenantId,
+      actorId: req.tenantCtx.userId,
+      action: 'integration.oauth_revoked',
+      resourceType: 'encrypted_secret',
+      resourceId: `${provider}:${projectId}`,
+      metadata: { provider, removedSecretCount: tokenRows.length, remoteRevoked },
+    });
+
+    return {
+      provider,
+      revoked: true,
+      removedSecretCount: tokenRows.length,
+      remoteRevoked,
     };
   });
 }

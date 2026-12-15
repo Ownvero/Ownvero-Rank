@@ -9,3 +9,5 @@ export * from './csv-import.js';
 export * from './site-crawler.js';
 export * from './technical-depth.js';
 export * from './oauth-renewal.js';
+export * from './rendered-crawler.js';
+export * from './ecommerce-sync.js';

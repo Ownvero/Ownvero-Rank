@@ -1,7 +1,9 @@
+import crypto from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { and, crawlRuns, desc, eq, pageAudits, projects, type SignalDb } from '@signal/db';
 import {
   computeCrawlLinkDepth,
+  crawlRenderedPage,
   diffSourceVsRenderedHtml,
   findNearDuplicatePairs,
   runCustomExtractions,
@@ -250,5 +252,107 @@ export function registerTechnicalDepthRoutes(app: FastifyInstance, db: SignalDb)
       .header('Content-Type', 'text/csv; charset=utf-8')
       .header('Content-Disposition', `attachment; filename="crawl-issues-${crawlId}.csv"`)
       .send(csv);
+  });
+
+  // 5. Isolated JavaScript Browser Crawl (CDP Fetch subrequest scope, SSRF, resource limits, persisted audit)
+  app.post('/api/projects/:projectId/audits/render-crawl', async (req, reply) => {
+    requirePermission(req, 'research:run');
+    const { projectId } = req.params as { projectId: string };
+    const [project] = await db
+      .select({ id: projects.id, primaryDomain: projects.primaryDomain, additionalDomains: projects.additionalDomains })
+      .from(projects)
+      .where(and(eq(projects.id, projectId), eq(projects.tenantId, req.tenantCtx.tenantId)));
+    if (!project) throw httpError(404, 'Project not found.');
+
+    const body = (req.body ?? {}) as {
+      url?: string;
+      subrequestScope?: 'same_origin' | 'allowlist';
+      allowedOrigins?: string[];
+      maxSubrequests?: number;
+      timeoutMs?: number;
+      settleMs?: number;
+      blockHeavyResources?: boolean;
+      extractionRules?: CustomExtractionRule[];
+    };
+    const rawUrl = (body.url ?? '').trim();
+    if (!rawUrl || !URL.canParse(rawUrl)) {
+      throw httpError(400, 'A valid http(s) url is required for isolated browser rendering.');
+    }
+
+    const allowLoopback = process.env.SIGNAL_ALLOW_LOOPBACK_RENDER_FOR_TESTS === '1';
+    let rendered;
+    try {
+      rendered = await crawlRenderedPage(rawUrl, {
+        subrequestScope: body.subrequestScope === 'allowlist' ? 'allowlist' : 'same_origin',
+        allowedOrigins: Array.isArray(body.allowedOrigins) ? body.allowedOrigins.slice(0, 10) : [],
+        maxSubrequests: typeof body.maxSubrequests === 'number' ? body.maxSubrequests : 40,
+        timeoutMs: typeof body.timeoutMs === 'number' ? body.timeoutMs : 15_000,
+        settleMs: typeof body.settleMs === 'number' ? body.settleMs : 400,
+        blockHeavyResources: body.blockHeavyResources !== false,
+        extractionRules: Array.isArray(body.extractionRules) ? body.extractionRules.slice(0, 20) : undefined,
+        allowLoopbackForTests: allowLoopback,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Isolated browser render failed.';
+      if (msg.startsWith('RENDERED_CRAWL_BLOCKED:')) throw httpError(403, msg);
+      if (msg.startsWith('RENDERED_CRAWLER_UNAVAILABLE:')) throw httpError(503, msg);
+      throw httpError(422, msg);
+    }
+
+    const auditId = `aud_${crypto.randomUUID()}`;
+    await db.insert(pageAudits).values({
+      id: auditId,
+      tenantId: req.tenantCtx.tenantId,
+      projectId,
+      url: rendered.url,
+      finalUrl: rendered.finalUrl,
+      statusCode: rendered.statusCode,
+      contentHash: rendered.audit.contentHash,
+      responseTimeMs: rendered.elapsedMs,
+      title: rendered.audit.title,
+      metaDescription: rendered.audit.metaDescription,
+      canonicalUrl: rendered.audit.canonicalUrl,
+      metaRobots: rendered.audit.metaRobots,
+      wordCount: rendered.audit.wordCount,
+      readinessScore: rendered.audit.readinessScore,
+      structuredDataTypes: rendered.audit.structuredDataTypes,
+      defects: rendered.audit.defects as unknown as Array<Record<string, unknown>>,
+      contentSimhash: rendered.contentSimhash,
+      hreflangLinks: rendered.hreflangLinks as unknown as Array<Record<string, unknown>>,
+      customExtractions: rendered.customExtractions.map((e) => ({
+        name: e.name,
+        kind: e.kind,
+        values: e.values,
+        ...(e.error ? { error: e.error } : {}),
+      })),
+      renderedDiff: {
+        ...rendered.renderedDiff,
+        browserVersion: rendered.browserVersion,
+        allowedSubrequestCount: rendered.allowedSubrequests.length,
+        blockedSubrequests: rendered.blockedSubrequests.slice(0, 100),
+        consoleErrors: rendered.consoleErrors.slice(0, 50),
+      } as unknown as Record<string, unknown>,
+      dataOrigin: 'live_observed',
+    });
+
+    return reply.code(201).send({
+      auditId,
+      url: rendered.url,
+      finalUrl: rendered.finalUrl,
+      statusCode: rendered.statusCode,
+      elapsedMs: rendered.elapsedMs,
+      browserVersion: rendered.browserVersion,
+      readinessScore: rendered.audit.readinessScore,
+      title: rendered.audit.title,
+      wordCount: rendered.audit.wordCount,
+      structuredDataTypes: rendered.audit.structuredDataTypes,
+      defects: rendered.audit.defects,
+      renderedDiff: rendered.renderedDiff,
+      customExtractions: rendered.customExtractions,
+      allowedSubrequests: rendered.allowedSubrequests,
+      blockedSubrequests: rendered.blockedSubrequests,
+      consoleErrors: rendered.consoleErrors,
+      truncated: rendered.truncated,
+    });
   });
 }

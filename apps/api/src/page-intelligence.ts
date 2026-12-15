@@ -129,6 +129,9 @@ async function ensurePageSnapshot(db: SignalDb, s: Selection): Promise<{
       return { anchor: recheck.anchor, counts: recheck.counts };
     }
 
+    // Elevate transaction-local sort/hash memory so 100k-URL HashAggregates and Hash Joins stay purely in RAM.
+    await tx.execute(sql`set local work_mem = '256MB'`);
+
     const project = sql`tenant_id = ${s.tenant} and project_id = ${s.project}`;
     const scope = sql`${project} and data_origin = ${s.source}`;
     const inRange = sql`between ${s.from} and ${s.end}`;
@@ -141,7 +144,22 @@ async function ensurePageSnapshot(db: SignalDb, s: Selection): Promise<{
         and source = ${s.source} and range_key = ${s.range}
     `);
 
-    await tx.execute(sql`
+    const expiryExpr = rangeDays === null
+      ? sql`least(
+          (select fetched_at from page_audits where ${scope} and fetched_at > ${s.end} order by fetched_at asc limit 1),
+          (select observed_at from visibility_observations where ${scope} and observed_at > ${s.end} and engine not in ('google_organic', 'bing_organic') order by observed_at asc limit 1),
+          (select occurred_at from revenue_events where ${scope} and event_type = 'conversion' and occurred_at > ${s.end} order by occurred_at asc limit 1)
+        )`
+      : sql`least(
+          (select fetched_at + (${rangeDays} * interval '1 day') from page_audits where ${scope} and fetched_at ${inRange} order by fetched_at asc limit 1),
+          (select fetched_at from page_audits where ${scope} and fetched_at > ${s.end} order by fetched_at asc limit 1),
+          (select observed_at + (${rangeDays} * interval '1 day') from visibility_observations where ${scope} and observed_at ${inRange} and engine not in ('google_organic', 'bing_organic') order by observed_at asc limit 1),
+          (select observed_at from visibility_observations where ${scope} and observed_at > ${s.end} and engine not in ('google_organic', 'bing_organic') order by observed_at asc limit 1),
+          (select occurred_at + (${rangeDays} * interval '1 day') from revenue_events where ${scope} and event_type = 'conversion' and occurred_at ${inRange} order by occurred_at asc limit 1),
+          (select occurred_at from revenue_events where ${scope} and event_type = 'conversion' and occurred_at > ${s.end} order by occurred_at asc limit 1)
+        )`;
+
+    const metaRes = await tx.execute(sql`
       with
         anchor as (
           select max(day) as day from search_performance
@@ -149,24 +167,17 @@ async function ensurePageSnapshot(db: SignalDb, s: Selection): Promise<{
         ),
         latest as (
           select distinct on (url)
-            url, id as audit_id, title, status_code as status,
-            round(readiness_score)::int as readiness,
-            jsonb_array_length(defects)::int as issues,
-            fetched_at as audited
-          from page_audits
-          where ${scope} and fetched_at ${inRange}
-          order by url, fetched_at desc, id desc
-        ),
-        k as (
-          select
-            target_url as url,
-            count(*)::int as terms,
-            min(current_rank) filter (where current_rank > 0) as best_rank,
-            count(*) filter (where current_rank between 4 and 10)::int as near,
-            count(*) filter (where previous_rank > 0 and current_rank > previous_rank)::int as losing
-          from keywords
-          where ${scope} and target_url is not null
-          group by target_url
+            url, audit_id, title, status, readiness, issues, audited
+          from (
+            select
+              url, id as audit_id, title, status_code as status,
+              round(readiness_score)::int as readiness,
+              jsonb_array_length(defects)::int as issues,
+              fetched_at as audited
+            from page_audits
+            where ${scope} and fetched_at ${inRange}
+          ) pa_narrow
+          order by url, audited desc, audit_id desc
         ),
         c as (
           select c->>'url' as url, count(distinct id)::int as citations
@@ -184,68 +195,32 @@ async function ensurePageSnapshot(db: SignalDb, s: Selection): Promise<{
           where ${scope} and not is_lost
           group by target_url
         ),
-        r as (
-          select landing_url as url, count(*)::int as conversions, sum(value_cents)::float8 as revenue
-          from revenue_events
-          where ${scope} and event_type = 'conversion' and occurred_at ${inRange}
-          group by landing_url
-        ),
-        g as (
-          select page as url, sum(clicks)::float8 as clicks, sum(impressions)::float8 as impressions
-          from search_performance
-          where ${project} and source = 'gsc_csv' and ${s.source}::text <> 'demo_seed' and ${windowCond}
-          group by page
-        ),
-        tasks as (
-          select target_url as url, min(id) as task
-          from opportunities
-          where ${project}
-            and status in ('open', 'in_progress', 'approved', 'awaiting_approval', 'implemented')
-            and target_url is not null
-            and evidence_refs @> jsonb_build_array(jsonb_build_object('type', 'page_review', 'ref', ${s.source}::text))
-          group by target_url
-        ),
-        combined as (
-          select url, title, audit_id, audited, readiness, status, issues,
-            0::int as terms, null::int as best_rank, 0::int as near, 0::int as losing,
+        narrow_signals as (
+          select target_url as url,
+            1::int as terms,
+            case when current_rank > 0 then current_rank else null end as best_rank,
+            case when current_rank between 4 and 10 then 1 else 0 end as near,
+            case when previous_rank > 0 and current_rank > previous_rank then 1 else 0 end as losing,
             0::int as citations, 0::int as domains, 0::int as conversions,
             null::float8 as revenue, null::float8 as clicks, null::float8 as impressions
-          from latest
+          from keywords
+          where ${scope} and target_url is not null
           union all
-          select url, null, null, null, null, null, null,
-            terms, best_rank, near, losing,
-            0, 0, 0, null, null, null
-          from k
+          select url, 0, null, 0, 0, citations, 0, 0, null, null, null from c
           union all
-          select url, null, null, null, null, null, null,
-            0, null, 0, 0,
-            citations, 0, 0, null, null, null
-          from c
+          select url, 0, null, 0, 0, 0, domains, 0, null, null, null from b
           union all
-          select url, null, null, null, null, null, null,
-            0, null, 0, 0,
-            0, domains, 0, null, null, null
-          from b
+          select landing_url as url, 0, null, 0, 0, 0, 0, 1::int, value_cents::float8, null, null
+          from revenue_events
+          where ${scope} and event_type = 'conversion' and occurred_at ${inRange}
           union all
-          select url, null, null, null, null, null, null,
-            0, null, 0, 0,
-            0, 0, conversions, revenue, null, null
-          from r
-          union all
-          select url, null, null, null, null, null, null,
-            0, null, 0, 0,
-            0, 0, 0, null, clicks, impressions
-          from g
+          select page as url, 0, null, 0, 0, 0, 0, 0, null, clicks::float8, impressions::float8
+          from search_performance
+          where ${project} and source = 'gsc_csv' and ${s.source}::text <> 'demo_seed' and ${windowCond}
         ),
-        reduced as (
+        metrics as (
           select
             url,
-            max(title) as title,
-            max(audit_id) as audit_id,
-            max(audited) as audited,
-            max(readiness) as readiness,
-            max(status) as status,
-            max(issues) as issues,
             sum(terms)::int as terms,
             min(best_rank) as best_rank,
             sum(near)::int as near,
@@ -256,43 +231,60 @@ async function ensurePageSnapshot(db: SignalDb, s: Selection): Promise<{
             sum(revenue)::float8 as revenue,
             sum(clicks)::float8 as clicks,
             sum(impressions)::float8 as impressions
-          from combined
+          from narrow_signals
           where url is not null
-            and length(url) <= 4096
-            and (left(url, 8) = 'https://' or left(url, 7) = 'http://' or url ~* '^https?://')
           group by url
+        ),
+        tasks as (
+          select target_url as url, min(id) as task
+          from opportunities
+          where ${project}
+            and status in ('open', 'in_progress', 'approved', 'awaiting_approval', 'implemented')
+            and target_url is not null
+            and evidence_refs @> jsonb_build_array(jsonb_build_object('type', 'page_review', 'ref', ${s.source}::text))
+          group by target_url
+        ),
+        reduced as (
+          select
+            coalesce(latest.url, metrics.url) as url,
+            latest.title,
+            latest.audit_id,
+            latest.audited,
+            latest.readiness,
+            latest.status,
+            latest.issues,
+            coalesce(metrics.terms, 0)::int as terms,
+            metrics.best_rank,
+            coalesce(metrics.near, 0)::int as near,
+            coalesce(metrics.losing, 0)::int as losing,
+            coalesce(metrics.citations, 0)::int as citations,
+            coalesce(metrics.domains, 0)::int as domains,
+            coalesce(metrics.conversions, 0)::int as conversions,
+            metrics.revenue,
+            metrics.clicks,
+            metrics.impressions
+          from latest
+          full join metrics on metrics.url = latest.url
+        ),
+        inserted as (
+          insert into page_inventory_rows (
+            tenant_id, project_id, source, range_key, url_key, url,
+            title, audit_id, audited, readiness, status, issues,
+            terms, best_rank, near, losing, citations, domains,
+            conversions, revenue, clicks, impressions, task
+          )
+          select
+            ${s.tenant}, ${s.project}, ${s.source}, ${s.range}, ${keyFor(sql`reduced.url`)}, reduced.url,
+            reduced.title, reduced.audit_id, reduced.audited, reduced.readiness, reduced.status, reduced.issues,
+            reduced.terms, reduced.best_rank, reduced.near, reduced.losing, reduced.citations, reduced.domains,
+            reduced.conversions, reduced.revenue, reduced.clicks, reduced.impressions, tasks.task
+          from reduced
+          left join tasks on tasks.url = reduced.url
+          where reduced.url is not null
+            and length(reduced.url) <= 4096
+            and (left(reduced.url, 8) = 'https://' or left(reduced.url, 7) = 'http://' or reduced.url ~* '^https?://')
+          returning losing, issues, near, citations, conversions, audit_id, status, terms, domains, clicks
         )
-      insert into page_inventory_rows (
-        tenant_id, project_id, source, range_key, url_key, url,
-        title, audit_id, audited, readiness, status, issues,
-        terms, best_rank, near, losing, citations, domains,
-        conversions, revenue, clicks, impressions, task
-      )
-      select
-        ${s.tenant}, ${s.project}, ${s.source}, ${s.range}, ${keyFor(sql`reduced.url`)}, reduced.url,
-        reduced.title, reduced.audit_id, reduced.audited, reduced.readiness, reduced.status, reduced.issues,
-        reduced.terms, reduced.best_rank, reduced.near, reduced.losing, reduced.citations, reduced.domains,
-        reduced.conversions, reduced.revenue, reduced.clicks, reduced.impressions, tasks.task
-      from reduced
-      left join tasks on tasks.url = reduced.url
-    `);
-
-    const expiryExpr = rangeDays === null
-      ? sql`least(
-          (select min(fetched_at) from page_audits where ${scope} and fetched_at > ${s.end}),
-          (select min(observed_at) from visibility_observations where ${scope} and observed_at > ${s.end} and engine not in ('google_organic', 'bing_organic')),
-          (select min(occurred_at) from revenue_events where ${scope} and event_type = 'conversion' and occurred_at > ${s.end})
-        )`
-      : sql`least(
-          (select min(fetched_at) + (${rangeDays} * interval '1 day') from page_audits where ${scope} and fetched_at ${inRange}),
-          (select min(fetched_at) from page_audits where ${scope} and fetched_at > ${s.end}),
-          (select min(observed_at) + (${rangeDays} * interval '1 day') from visibility_observations where ${scope} and observed_at ${inRange} and engine not in ('google_organic', 'bing_organic')),
-          (select min(observed_at) from visibility_observations where ${scope} and observed_at > ${s.end} and engine not in ('google_organic', 'bing_organic')),
-          (select min(occurred_at) + (${rangeDays} * interval '1 day') from revenue_events where ${scope} and event_type = 'conversion' and occurred_at ${inRange}),
-          (select min(occurred_at) from revenue_events where ${scope} and event_type = 'conversion' and occurred_at > ${s.end})
-        )`;
-
-    const metaRes = await tx.execute(sql`
       select
         count(*)::int as "all",
         count(*) filter (where losing > 0)::int as declining,
@@ -303,11 +295,9 @@ async function ensurePageSnapshot(db: SignalDb, s: Selection): Promise<{
         count(*) filter (where ${segments.attention})::int as attention,
         count(*) filter (where conversions > 0)::int as converting,
         count(*) filter (where audit_id is null)::int as unreviewed,
-        (select max(day)::text from search_performance where ${project} and source = 'gsc_csv' and ${s.source}::text <> 'demo_seed') as anchor,
+        (select day::text from anchor) as anchor,
         ${expiryExpr} as next_expiry
-      from page_inventory_rows
-      where tenant_id = ${s.tenant} and project_id = ${s.project}
-        and source = ${s.source} and range_key = ${s.range}
+      from inserted
     `);
 
     const meta = metaRes.rows[0] as Record<string, unknown>;

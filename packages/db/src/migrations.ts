@@ -3,7 +3,7 @@ import { crawlMigration } from './crawl-migration.js';
 import { accessMigration } from './access-migration.js';
 import { credentialsMigration } from './credentials-migration.js';
 import { researchMigration } from './research-migration.js';
-import { v21CapabilitiesMigration, v21ScaleAndGovernanceMigration } from './v21-migration.js';
+import { v21CapabilitiesMigration, v21FinalWorkflowsMigration, v21ScaleAndGovernanceMigration } from './v21-migration.js';
 
 /**
  * Versioned, forward-only, non-destructive migrations.
@@ -616,6 +616,7 @@ export const MIGRATIONS: readonly Migration[] = [
   ` },
   v21ScaleAndGovernanceMigration,
   v21CapabilitiesMigration,
+  v21FinalWorkflowsMigration,
 ];
 
 export const MIGRATION_LOCK_KEY = 7_420_118_003;

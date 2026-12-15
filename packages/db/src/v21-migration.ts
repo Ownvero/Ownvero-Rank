@@ -362,3 +362,157 @@ export const v21CapabilitiesMigration = {
     ALTER TABLE generated_reports ADD COLUMN IF NOT EXISTS delivery_receipt JSONB;
   `,
 };
+
+/**
+ * Migration 0017: Final V2.1 core platform workflows — Executive KPI builder,
+ * persisted Strategy Knowledge Graph, Agency Profitability ledger, Ecommerce
+ * catalogue sync, OAuth PKCE/state lifecycle, and sibling-product receipts.
+ */
+export const v21FinalWorkflowsMigration: Migration = {
+  id: '0017_v21_final_workflows',
+  sql: `
+    -- 1. Executive KPI Builder & annotations
+    CREATE TABLE IF NOT EXISTS kpi_dashboards (
+      id TEXT PRIMARY KEY,
+      tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+      project_id TEXT REFERENCES projects(id) ON DELETE CASCADE,
+      name TEXT NOT NULL,
+      description TEXT,
+      widgets JSONB NOT NULL DEFAULT '[]'::jsonb,
+      annotations JSONB NOT NULL DEFAULT '[]'::jsonb,
+      created_by TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS kpi_dashboards_tenant_idx
+      ON kpi_dashboards(tenant_id, project_id, updated_at DESC);
+
+    -- 2. Strategy Knowledge Graph (indexed entities & weighted edges)
+    CREATE TABLE IF NOT EXISTS knowledge_graph_nodes (
+      id TEXT PRIMARY KEY,
+      tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+      project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+      node_type TEXT NOT NULL CHECK (node_type IN ('page','keyword','topic','referring_domain','ai_engine','opportunity')),
+      node_key TEXT NOT NULL,
+      label TEXT NOT NULL,
+      authority_score DOUBLE PRECISION NOT NULL DEFAULT 0,
+      metrics JSONB NOT NULL DEFAULT '{}'::jsonb,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE(tenant_id, project_id, node_type, node_key)
+    );
+    CREATE INDEX IF NOT EXISTS kg_nodes_project_type_idx
+      ON knowledge_graph_nodes(tenant_id, project_id, node_type, authority_score DESC);
+
+    CREATE TABLE IF NOT EXISTS knowledge_graph_edges (
+      id TEXT PRIMARY KEY,
+      tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+      project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+      source_node_id TEXT NOT NULL REFERENCES knowledge_graph_nodes(id) ON DELETE CASCADE,
+      target_node_id TEXT NOT NULL REFERENCES knowledge_graph_nodes(id) ON DELETE CASCADE,
+      edge_type TEXT NOT NULL CHECK (edge_type IN ('targets','links_to','cites','belongs_to_topic','recommends_action')),
+      weight DOUBLE PRECISION NOT NULL DEFAULT 1,
+      evidence JSONB NOT NULL DEFAULT '{}'::jsonb,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE(tenant_id, project_id, source_node_id, target_node_id, edge_type)
+    );
+    CREATE INDEX IF NOT EXISTS kg_edges_project_source_idx
+      ON knowledge_graph_edges(tenant_id, project_id, source_node_id);
+    CREATE INDEX IF NOT EXISTS kg_edges_project_target_idx
+      ON knowledge_graph_edges(tenant_id, project_id, target_node_id);
+
+    -- 3. Agency Profitability (retainers, hourly rates & work logs)
+    CREATE TABLE IF NOT EXISTS agency_billing_profiles (
+      id TEXT PRIMARY KEY,
+      tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+      project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+      monthly_retainer_cents INTEGER NOT NULL DEFAULT 0 CHECK (monthly_retainer_cents >= 0),
+      hourly_cost_cents INTEGER NOT NULL DEFAULT 0 CHECK (hourly_cost_cents >= 0),
+      currency TEXT NOT NULL DEFAULT 'GBP',
+      target_margin_pct DOUBLE PRECISION NOT NULL DEFAULT 50,
+      notes TEXT,
+      updated_by TEXT,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE(tenant_id, project_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS agency_work_logs (
+      id TEXT PRIMARY KEY,
+      tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+      project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      minutes INTEGER NOT NULL CHECK (minutes > 0 AND minutes <= 1440),
+      category TEXT NOT NULL DEFAULT 'seo_execution',
+      note TEXT,
+      direct_cost_cents INTEGER NOT NULL DEFAULT 0 CHECK (direct_cost_cents >= 0),
+      logged_day DATE NOT NULL DEFAULT CURRENT_DATE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS agency_work_logs_project_day_idx
+      ON agency_work_logs(tenant_id, project_id, logged_day DESC);
+
+    -- 4. Ecommerce Synced Product Catalogue (Shopify & WooCommerce)
+    CREATE TABLE IF NOT EXISTS ecommerce_products (
+      id TEXT PRIMARY KEY,
+      tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+      project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+      platform TEXT NOT NULL CHECK (platform IN ('shopify','woocommerce','feed')),
+      external_product_id TEXT NOT NULL,
+      sku TEXT NOT NULL,
+      variant TEXT NOT NULL DEFAULT 'default',
+      title TEXT NOT NULL,
+      product_url TEXT NOT NULL,
+      price_amount DOUBLE PRECISION NOT NULL,
+      currency TEXT NOT NULL,
+      availability TEXT NOT NULL CHECK (availability IN ('in_stock','out_of_stock','preorder','backorder')),
+      inventory_quantity INTEGER,
+      data_origin TEXT NOT NULL DEFAULT 'live_observed',
+      synced_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE(tenant_id, project_id, platform, sku, variant)
+    );
+    CREATE INDEX IF NOT EXISTS ecommerce_products_project_idx
+      ON ecommerce_products(tenant_id, project_id, platform, synced_at DESC);
+
+    -- 5. OAuth 2.0 PKCE / CSRF State Store
+    CREATE TABLE IF NOT EXISTS oauth_states (
+      state TEXT PRIMARY KEY,
+      tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+      project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      provider TEXT NOT NULL,
+      code_verifier TEXT NOT NULL,
+      redirect_uri TEXT NOT NULL,
+      scopes JSONB NOT NULL DEFAULT '[]'::jsonb,
+      expires_at TIMESTAMPTZ NOT NULL,
+      consumed_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS oauth_states_expires_idx ON oauth_states(expires_at);
+
+    -- 6. Sibling Product Integration Receipts (OVELIO, PROSPECTRA, Workforce OS)
+    CREATE TABLE IF NOT EXISTS external_integration_receipts (
+      id TEXT PRIMARY KEY,
+      tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+      project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+      provider TEXT NOT NULL CHECK (provider IN ('ovelio','prospectra','workforce_os')),
+      direction TEXT NOT NULL CHECK (direction IN ('outbound','inbound')),
+      delivery_key TEXT NOT NULL,
+      endpoint TEXT NOT NULL,
+      status TEXT NOT NULL,
+      http_status INTEGER,
+      payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+      response JSONB,
+      created_by TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE(tenant_id, project_id, provider, direction, delivery_key)
+    );
+    CREATE INDEX IF NOT EXISTS ext_receipts_project_idx
+      ON external_integration_receipts(tenant_id, project_id, provider, created_at DESC);
+
+    -- 7. Derived page-inventory cache optimization (crash-safe: UNLOGGED cache auto-rebuilds from durable epoch)
+    DROP INDEX IF EXISTS page_inv_clicks_idx;
+    DROP INDEX IF EXISTS page_inv_issues_idx;
+    ALTER TABLE page_inventory_rows SET UNLOGGED;
+    ALTER TABLE page_inventory_snapshots SET UNLOGGED;
+  `,
+};
+

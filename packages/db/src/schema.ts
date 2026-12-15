@@ -673,3 +673,123 @@ export const reportTemplates = pgTable('report_templates', {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+/** Executive KPI Builder dashboards & timeline annotations. */
+export const kpiDashboards = pgTable('kpi_dashboards', {
+  id: text('id').primaryKey(),
+  tenantId: text('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }),
+  projectId: text('project_id').references(() => projects.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  description: text('description'),
+  widgets: jsonb('widgets').$type<Array<Record<string, unknown>>>().default([]).notNull(),
+  annotations: jsonb('annotations').$type<Array<Record<string, unknown>>>().default([]).notNull(),
+  createdBy: text('created_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+/** Persisted Strategy Knowledge Graph nodes. */
+export const knowledgeGraphNodes = pgTable('knowledge_graph_nodes', {
+  id: text('id').primaryKey(),
+  tenantId: text('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }),
+  projectId: text('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
+  nodeType: text('node_type').notNull(),
+  nodeKey: text('node_key').notNull(),
+  label: text('label').notNull(),
+  authorityScore: doublePrecision('authority_score').notNull().default(0),
+  metrics: jsonb('metrics').$type<Record<string, unknown>>().default({}).notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+/** Persisted Strategy Knowledge Graph directed edges. */
+export const knowledgeGraphEdges = pgTable('knowledge_graph_edges', {
+  id: text('id').primaryKey(),
+  tenantId: text('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }),
+  projectId: text('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
+  sourceNodeId: text('source_node_id').notNull().references(() => knowledgeGraphNodes.id, { onDelete: 'cascade' }),
+  targetNodeId: text('target_node_id').notNull().references(() => knowledgeGraphNodes.id, { onDelete: 'cascade' }),
+  edgeType: text('edge_type').notNull(),
+  weight: doublePrecision('weight').notNull().default(1),
+  evidence: jsonb('evidence').$type<Record<string, unknown>>().default({}).notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+/** Agency client retainer & hourly cost profile per project. */
+export const agencyBillingProfiles = pgTable('agency_billing_profiles', {
+  id: text('id').primaryKey(),
+  tenantId: text('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }),
+  projectId: text('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
+  monthlyRetainerCents: integer('monthly_retainer_cents').notNull().default(0),
+  hourlyCostCents: integer('hourly_cost_cents').notNull().default(0),
+  currency: text('currency').notNull().default('GBP'),
+  targetMarginPct: doublePrecision('target_margin_pct').notNull().default(50),
+  notes: text('notes'),
+  updatedBy: text('updated_by'),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+/** Agency billable/delivery time and direct cost ledger. */
+export const agencyWorkLogs = pgTable('agency_work_logs', {
+  id: text('id').primaryKey(),
+  tenantId: text('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }),
+  projectId: text('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  minutes: integer('minutes').notNull(),
+  category: text('category').notNull().default('seo_execution'),
+  note: text('note'),
+  directCostCents: integer('direct_cost_cents').notNull().default(0),
+  loggedDay: date('logged_day').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+/** Synced Shopify & WooCommerce product catalogue records. */
+export const ecommerceProducts = pgTable('ecommerce_products', {
+  id: text('id').primaryKey(),
+  tenantId: text('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }),
+  projectId: text('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
+  platform: text('platform').notNull(),
+  externalProductId: text('external_product_id').notNull(),
+  sku: text('sku').notNull(),
+  variant: text('variant').notNull().default('default'),
+  title: text('title').notNull(),
+  productUrl: text('product_url').notNull(),
+  priceAmount: doublePrecision('price_amount').notNull(),
+  currency: text('currency').notNull(),
+  availability: text('availability').notNull(),
+  inventoryQuantity: integer('inventory_quantity'),
+  dataOrigin: text('data_origin').notNull().default('live_observed'),
+  syncedAt: timestamp('synced_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+/** OAuth 2.0 PKCE / CSRF state records. */
+export const oauthStates = pgTable('oauth_states', {
+  state: text('state').primaryKey(),
+  tenantId: text('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }),
+  projectId: text('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  provider: text('provider').notNull(),
+  codeVerifier: text('code_verifier').notNull(),
+  redirectUri: text('redirect_uri').notNull(),
+  scopes: jsonb('scopes').$type<string[]>().default([]).notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  consumedAt: timestamp('consumed_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+/** Signed bidirectional integration delivery receipts (OVELIO, PROSPECTRA, Workforce OS). */
+export const externalIntegrationReceipts = pgTable('external_integration_receipts', {
+  id: text('id').primaryKey(),
+  tenantId: text('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }),
+  projectId: text('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
+  provider: text('provider').notNull(),
+  direction: text('direction').notNull(),
+  deliveryKey: text('delivery_key').notNull(),
+  endpoint: text('endpoint').notNull(),
+  status: text('status').notNull(),
+  httpStatus: integer('http_status'),
+  payload: jsonb('payload').$type<Record<string, unknown>>().default({}).notNull(),
+  response: jsonb('response').$type<Record<string, unknown>>(),
+  createdBy: text('created_by'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+

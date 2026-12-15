@@ -44,6 +44,8 @@ const PUBLIC_ROUTES = new Set([
   'POST /api/auth/bootstrap',
   'POST /api/auth/login',
   'POST /api/webhooks/ovelio/:projectId',
+  'POST /api/webhooks/prospectra/:projectId',
+  'POST /api/webhooks/workforce-os/:projectId',
   'GET /api/cron/tick', // authenticated by CRON_SECRET inside the handler
 ]);
 
