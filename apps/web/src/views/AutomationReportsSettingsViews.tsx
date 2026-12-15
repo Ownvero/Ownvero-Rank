@@ -27,6 +27,7 @@ import {
   type ScheduleRecord,
 } from '../api.js';
 import { ClientAccess } from '../components/ClientAccess.js';
+import { EmergencySuspensionCard, ProjectScopedAccessCard } from '../components/GovernanceControls.js';
 import { OriginToken, StatMetric } from '../components/SignalPrimitives.js';
 
 // ============================================================================
@@ -610,6 +611,7 @@ export function AutomationSection({
 
       {tab === 'schedules' && (
         <Stack direction="vertical" gap={4}>
+          {data.canReviewBilling && <EmergencySuspensionCard isOwner={true} onChanged={onRefresh} />}
           {data.canReviewBilling && <BillingReviews key={data.project.id} projectId={data.project.id} refresh={onRefresh} />}
           <Card padding={4}><Stack gap={3}>
             <Text as="h2" weight="semibold">Recent jobs</Text>
@@ -1589,12 +1591,14 @@ export function SettingsSection({
       {tab === 'members' && !canManage && <Text color="secondary">Ask a workspace admin to manage members or client access.</Text>}
       {tab === 'members' && canManage && (
         <Stack gap={4}>
+        <EmergencySuspensionCard isOwner={membershipRole === 'owner'} />
+        <ProjectScopedAccessCard projects={projects} members={members} />
         {activeProject && <ClientAccess key={activeProject.id} project={activeProject} />}
         <Grid columns={{ minWidth: 280, max: 2 }} gap={4}>
           <Card padding={4}>
             <Stack direction="vertical" gap={3}>
               <Text type="large" size="base" weight="medium">Add a workspace member</Text>
-              <Text color="secondary">All workspace roles can see every project. Use a client code to share one report.</Text>
+              <Text color="secondary">Assign a workspace role, or choose Client and assign specific projects above for project-scoped access.</Text>
               <TextInput label="Email address" value={memberEmail} onChange={setMemberEmail} placeholder="analyst@agency.co.uk" />
               <TextInput label="Full name" value={memberName} onChange={setMemberName} placeholder="Alex Morgan" />
               <Selector
@@ -1606,6 +1610,7 @@ export function SettingsSection({
                   { value: 'editor', label: 'Editor (write content and request approval)' },
                   { value: 'analyst', label: 'Analyst (run research, crawls & reports)' },
                   { value: 'viewer', label: 'Viewer (read-only dashboards & reports)' },
+                  { value: 'client', label: 'Client (project-scoped read-only account)' },
                 ]}
               />
               <TextInput

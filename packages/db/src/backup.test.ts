@@ -61,6 +61,7 @@ describe('Customer-owned backup', () => {
       id: 'rank', tenantId: cross.tenantId,
       projectId: cross.data.projects.find(p => p.id !== cross.data.keywords[0]!.projectId)!.id,
       keywordId: cross.data.keywords[0]!.id, term: 'survey', market: 'UK', engine: 'google_organic',
+      device: 'desktop', language: 'en', location: null, observedUrl: null,
       aiOverviewPresent: false, rank: null, rankedUrl: null, observedAt: new Date(), serpFeatures: [],
       topResults: [], dataOrigin: 'demo_seed',
     }];

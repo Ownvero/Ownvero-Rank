@@ -68,6 +68,7 @@ import { registerTechnicalDepthRoutes } from './technical-depth-routes.js';
 import { registerSearchIntelligenceV21 } from './search-intelligence-v21.js';
 import { registerAiVisibilityV21 } from './ai-visibility-v21.js';
 import { registerPlatformDepthV21 } from './platform-depth-v21.js';
+import { registerAgencyV21 } from './agency-v21.js';
 import { synthesizeAndPersistOpportunities } from './workforce-runtime.js';
 import {
   analyzeServerLogs,
@@ -1858,6 +1859,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
   registerSearchIntelligenceV21(app, { db, masterKey, fetchImpl: options.fetchImpl });
   registerAiVisibilityV21(app, { db, fetchImpl: options.fetchImpl });
   registerPlatformDepthV21(app, db);
+  registerAgencyV21(app, db);
   registerPageIntelligence(app, db);
   registerEditorialRoutes(app, db);
   registerCompletionRoutes(app, { db, queue, masterKey, fetchImpl: options.fetchImpl, recordAudit });

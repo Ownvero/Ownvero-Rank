@@ -14,6 +14,7 @@ import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { apiFetch, type ProjectRecord } from '../api.js';
 import { useNavigation } from '../navigation.js';
+import { LocalRankGridMap } from './LocalRankGridMap.js';
 
 const kinds = {
   links: { label:'Backlink history', note:'Use one row per referring and target URL pair. Include the target HTTP status when known. Mark complete only for a full inventory within this scope.' },
@@ -172,6 +173,22 @@ function Inventory({kind,project,filters,change,refresh}:Props & {kind:Kind}) {
           <Selector label="Finding" value={state||'all'} onChange={v=>{setPage(0);setState(v==='all'?'':v||'');}} presentation="adaptive"
             options={[{value:'all',label:'All findings'},...[...new Set(current.rows.map(r=>r.state))].map(value=>({value,label:value}))]}/>
         </Grid>
+        {kind === 'local' && visible.length > 0 && (
+          <LocalRankGridMap
+            points={visible.map((r) => ({
+              index: r.index,
+              business: r.record.business || 'Business',
+              query: r.record.query || '',
+              location: r.record.location || '',
+              lat: Number.parseFloat(r.record.latitude || ''),
+              lng: Number.parseFloat(r.record.longitude || ''),
+              rank: r.current?.rank ? Number.parseInt(r.current.rank, 10) : null,
+              priorRank: r.previous?.rank ? Number.parseInt(r.previous.rank, 10) : null,
+              state: r.state,
+            }))}
+            onSelect={(idx) => { setError(''); setFocus(idx); }}
+          />
+        )}
         <Stack isScrollable><Table idKey="index" density="compact" data={visible.slice(page*size,page*size+size)} columns={columns}/></Stack>
         <Stack direction="horizontal" align="center" gap={2} wrap="wrap">
           <Text size="sm">{visible.length} matching · Page {page+1} of {Math.max(1,Math.ceil(visible.length/size))}</Text>

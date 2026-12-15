@@ -124,28 +124,42 @@ async function main() {
     const { name, arguments: args = {} } = request.params;
     const a = args as Record<string, unknown>;
 
+    const allowedProjects = ctx.allowedProjectIds;
+    const assertMcpProject = (pid: string) => {
+      if (allowedProjects !== null && allowedProjects !== undefined && !allowedProjects.includes(pid)) {
+        throw new Error('FORBIDDEN: API token is not authorised for this project');
+      }
+    };
+
     if (name === 'signal_list_projects') {
       if (!hasPermission(ctx.role, 'workspace:read')) throw new Error('FORBIDDEN');
       const rows = await dbHandle.db.select().from(projects).where(eq(projects.tenantId, ctx.tenantId));
-      return { content: [{ type: 'text', text: JSON.stringify(rows, null, 2) }] };
+      const filtered = allowedProjects === null || allowedProjects === undefined
+        ? rows
+        : rows.filter((p) => allowedProjects.includes(p.id));
+      return { content: [{ type: 'text', text: JSON.stringify(filtered, null, 2) }] };
     }
 
     if (name === 'signal_list_opportunities') {
       if (!hasPermission(ctx.role, 'workspace:read')) throw new Error('FORBIDDEN');
+      const pid = String(a.projectId);
+      assertMcpProject(pid);
       const rows = await dbHandle.db
         .select()
         .from(opportunities)
-        .where(and(eq(opportunities.tenantId, ctx.tenantId), eq(opportunities.projectId, String(a.projectId))))
+        .where(and(eq(opportunities.tenantId, ctx.tenantId), eq(opportunities.projectId, pid)))
         .orderBy(desc(opportunities.priorityScore));
       return { content: [{ type: 'text', text: JSON.stringify(rows, null, 2) }] };
     }
 
     if (name === 'signal_get_crawl_summary') {
       if (!hasPermission(ctx.role, 'workspace:read')) throw new Error('FORBIDDEN');
+      const pid = String(a.projectId);
+      assertMcpProject(pid);
       const rows = await dbHandle.db
         .select()
         .from(crawlRuns)
-        .where(and(eq(crawlRuns.tenantId, ctx.tenantId), eq(crawlRuns.projectId, String(a.projectId))))
+        .where(and(eq(crawlRuns.tenantId, ctx.tenantId), eq(crawlRuns.projectId, pid)))
         .orderBy(desc(crawlRuns.startedAt))
         .limit(5);
       return { content: [{ type: 'text', text: JSON.stringify(rows, null, 2) }] };

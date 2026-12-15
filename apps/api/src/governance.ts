@@ -149,7 +149,7 @@ export function registerGovernanceRoutes(app: FastifyInstance, db: SignalDb) {
         .update(schedules)
         .set({ enabled: false })
         .where(and(eq(schedules.tenantId, tenantId), eq(schedules.enabled, true)))
-        .returning({ id: schedules.id });
+        .returning();
 
       let cancelledJobs = 0;
       if (body.cancelQueuedJobs !== false) {
@@ -162,7 +162,7 @@ export function registerGovernanceRoutes(app: FastifyInstance, db: SignalDb) {
             updatedAt: now,
           })
           .where(and(eq(jobs.tenantId, tenantId), eq(jobs.status, 'queued')))
-          .returning({ id: jobs.id });
+          .returning();
         cancelledJobs = cancelled.length;
       }
 

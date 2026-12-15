@@ -294,7 +294,41 @@ export function OpportunitiesSection({
             {!!urls.length && <Stack gap={1}><Text weight="medium" size="sm">Affected pages · {urls.length}</Text>
               {urls.slice(0, allUrls === selected.id ? undefined : 5).map(url => <Text key={url} size="sm" wordBreak="break-word">{url}</Text>)}
               {urls.length > 5 && allUrls !== selected.id && <Button size="sm" label="Show all pages" onClick={() => setAllUrls(selected.id)} />}</Stack>}
-            {evidence.map((ref, i) => <Text key={i} size="sm" wordBreak="break-word">{String(ref.ref)} · {String(ref.detail)}</Text>)}
+            {!!evidence.length && (
+              <Stack gap={2}>
+                <Text weight="medium" size="sm">Supporting evidence · {evidence.length}</Text>
+                <Table
+                  idKey="idx"
+                  density="compact"
+                  data={evidence.map((ref, idx) => {
+                    const rawDetail = String(ref.detail ?? '');
+                    let summary = rawDetail;
+                    if (rawDetail.startsWith('{')) {
+                      try {
+                        const parsed = JSON.parse(rawDetail) as Record<string, unknown>;
+                        summary = Object.entries(parsed)
+                          .filter(([, v]) => v !== null && v !== undefined && typeof v !== 'object')
+                          .slice(0, 4)
+                          .map(([k, v]) => `${k.replace(/([A-Z])/g, ' $1').replaceAll('_', ' ').toLowerCase()}: ${String(v)}`)
+                          .join(' · ') || rawDetail;
+                      } catch {
+                        summary = rawDetail;
+                      }
+                    }
+                    return {
+                      idx,
+                      kind: String(ref.type ?? 'evidence').replaceAll('_', ' '),
+                      sourceRef: String(ref.ref ?? '—'),
+                      summary,
+                    };
+                  })}
+                  columns={[
+                    { key: 'kind', header: 'Signal', renderCell: (r) => <Text size="xsm" weight="medium">{r.kind}</Text> },
+                    { key: 'summary', header: 'Evidence', renderCell: (r) => <Text size="xsm" wordBreak="break-word">{r.summary}</Text> },
+                  ]}
+                />
+              </Stack>
+            )}
           </>}
           <Divider />
           <Stack gap={2}>

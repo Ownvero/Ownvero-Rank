@@ -227,14 +227,16 @@ export function registerAiVisibilityV21(
           eq(visibilityObservations.projectId, projectId),
         ),
       )
-      .returning({
-        id: visibilityObservations.id,
-        queryFanouts: visibilityObservations.queryFanouts,
-        shoppingResults: visibilityObservations.shoppingResults,
-      });
+      .returning();
 
     if (!updated) throw httpError(404, 'Visibility observation not found.');
-    return { observation: updated };
+    return {
+      observation: {
+        id: updated.id,
+        queryFanouts: updated.queryFanouts,
+        shoppingResults: updated.shoppingResults,
+      },
+    };
   });
 
   // 4. Local / OpenAI-Compatible Self-Hosted Model Probe (zero SaaS spend)

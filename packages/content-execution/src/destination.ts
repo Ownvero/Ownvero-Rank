@@ -46,7 +46,7 @@ export function connectorDestination(kind: ConnectorKind, config: Omit<PublishCo
   }
   if (kind === 'wordpress') {
     if ((config.postType !== undefined && !['posts', 'pages'].includes(config.postType)) ||
-      (config.postId !== undefined && (!Number.isSafeInteger(config.postId) || config.postId < 1))) {
+      (config.postId !== undefined && (typeof config.postId !== 'number' || !Number.isSafeInteger(config.postId) || config.postId < 1))) {
       throw new Error('Invalid WordPress post');
     }
     return publicationDestination('wordpress', config.siteUrl);
