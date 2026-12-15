@@ -1,0 +1,34 @@
+# scripts/license-transition.ts rehearsal, 2026-12-15T04:27:20Z, throwaway key pair; key values omitted
+## register (customer_code,tier; v1 keys omitted)
+customer_code,tier
+ACME01,agency
+BETA02,agency
+GAMMA3,starter
+DELTA4,enterprise
+ACME01,enterprise
+## keygen
+Wrote <dir>/keys/signal-license-private.pem (keep offline) and signal-license-public.pem
+-rw------- <dir>/keys/signal-license-private.pem
+-rw-r--r-- <dir>/keys/signal-license-public.pem
+## keygen again (must refuse)
+license-transition: <dir>/keys/signal-license-private.pem already exists; refusing to overwrite it
+exit=1
+## issue
+Issued 2 V2 keys (1 replace a matching v1 key), refused 3. Keys are in <dir>/out.csv (mode 0600).
+exit=2 (2 = some rows refused)
+-rw------- out.csv
+customer_code,tier,v1_status
+ACME01,agency,matches register
+BETA02,agency,refused: v1 key does not match the register (enterprise/BETA02)
+GAMMA3,starter,refused: not a valid v1 key
+DELTA4,enterprise,none
+ACME01,enterprise,refused: duplicate customer code ACME01
+## check issued V2 key
+{"valid":true,"tier":"agency","verificationMode":"ed25519_offline","reason":"Verified offline Ed25519 perpetual agency license"}
+exit=0
+## check the replaced v1 key (must still be accepted)
+{"valid":true,"tier":"agency","verificationMode":"checksum_offline","reason":"Verified offline perpetual agency license"}
+exit=0
+## check a V2 key with its last signature character changed
+{"valid":false,"tier":"starter","verificationMode":"unlicensed_starter","reason":"Ed25519 license signature verification failed; downgraded to Starter entitlements."}
+exit=1

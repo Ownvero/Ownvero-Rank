@@ -55,6 +55,16 @@ HEALTHCHECK --interval=15s --timeout=5s --start-period=10s --retries=3 \
 CMD ["node", "apps/api/dist/server.mjs"]
 
 FROM nginx:1.30-alpine AS web
+# Take Alpine security updates published after the base image was built
+# (V2.1: busybox 1.37.0-r32 for CVE-2026-140044, zlib 1.4-r0 for CVE-2026-4738).
+# The optional build_ca secret is only for builds behind a TLS-inspecting proxy
+# and is not left in the image.
+RUN --mount=type=secret,id=build_ca,required=false \
+    if [ -s /run/secrets/build_ca ]; then \
+      cat /etc/ssl/certs/ca-certificates.crt /run/secrets/build_ca > /tmp/build-ca.pem && \
+      export SSL_CERT_FILE=/tmp/build-ca.pem; \
+    fi && \
+    apk upgrade --no-cache && rm -f /tmp/build-ca.pem
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/apps/web/dist /usr/share/nginx/html
 # Run the static server without root: drop the master's user switch, move the

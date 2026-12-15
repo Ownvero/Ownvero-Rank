@@ -30,7 +30,7 @@ The runtime image holds an esbuild bundle, so its SBOM lists only Node.js and th
 
 No production npm dependency carries a copyleft or source-available licence. The Astryx design system (`@astryxdesign/core` 0.7.17) is MIT.
 
-**Gap.** The bundles do not yet ship a collected third-party notices file. Generate one from `pnpm licenses list -r --prod --long` and include it in the web assets and the source archive before external distribution.
+**Notices.** [docs/legal/THIRD-PARTY-NOTICES.txt](../legal/THIRD-PARTY-NOTICES.txt) collects the licence texts of every production npm package, the Node.js licence, and the OS package list. It is a draft for legal review and is in the source archive. It is not yet shipped inside the images or the web app; that waits on the legal decision ([pack README](../legal/README.md)).
 
 ## Container images
 
@@ -52,6 +52,6 @@ These run only on a developer or CI machine and are not part of any release arti
 | Item | Owner | Status |
 | --- | --- | --- |
 | Choose and add a SIGNAL licence or terms of use | Legal | **MISSING** |
-| Ship a third-party notices file with the bundles | Engineering, after legal review | **MISSING** |
-| GPL/LGPL source offer for redistributed Alpine packages | Legal and operations | **EXTERNALLY BLOCKED** |
+| Ship a third-party notices file with the bundles | Legal review, then engineering | **PARTIAL**: [draft notices and inventory](../legal/README.md) prepared; not yet in the images |
+| GPL/LGPL source offer for redistributed Alpine packages | Legal and operations | **EXTERNALLY BLOCKED**: [manifest of the 34 copyleft builds and draft offer](../legal/SOURCE-OFFER-DRAFT.md) prepared; legal must choose an option, and the source bundle must be assembled on a host that can reach Alpine's git and the upstream hosts |
 | Clear Astryx, provider terms and white-label use for commercial distribution | Legal | **EXTERNALLY BLOCKED** |

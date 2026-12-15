@@ -164,7 +164,7 @@ The arm64 images were built and tested under QEMU user-mode emulation on an x86-
 Licences are verified locally with no network call. An owner enters the key under **Settings → Projects, license & backup** (`POST /api/admin/license`).
 
 * `SIG-PERP-V2-…` keys carry an Ed25519 signature. Set `SIGNAL_LICENSE_PUBLIC_KEY` (PEM) in `.env` to verify them. Without it, SIGNAL runs Starter entitlements and states why.
-* Legacy v1 keys are still accepted but are not cryptographically protected. See the [security record](SECURITY-COMPLETION.md#findings-still-open).
+* Legacy v1 keys are still accepted but are not cryptographically protected. See the [security record](SECURITY-COMPLETION.md#findings-still-open). The move to signed keys is described in [LICENSE-TRANSITION.md](LICENSE-TRANSITION.md). Put the public key in `.env` as a quoted multi-line value.
 
 ## Building images yourself
 
