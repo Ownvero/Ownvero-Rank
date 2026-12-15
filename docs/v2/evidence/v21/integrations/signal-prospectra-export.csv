@@ -1,0 +1,2 @@
+company,website,source_url,relationship_type,relationship_status,permission_status,lead_id,date_observed
+journal.example,https://journal.example,https://journal.example/post,SIGNAL unlinked mention,Handed off,Human-approved in SIGNAL,prsp_e4a077a7e68d,2026-12-15

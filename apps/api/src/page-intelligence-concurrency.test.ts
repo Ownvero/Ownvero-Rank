@@ -168,7 +168,6 @@ describe('Page intelligence snapshot invalidation, multi-tenant isolation & mixe
       sourceChannel: 'organic_search',
       landingUrl: urlA,
       valueCents: 25000,
-      currency: 'GBP',
       dataOrigin: 'live_observed',
     });
     const afterRev = await app.inject({ method: 'GET', url: `/api/projects/${projectA}/pages?source=live_observed&range=30d`, headers: headersFor(tenantA) });
@@ -201,7 +200,7 @@ describe('Page intelligence snapshot invalidation, multi-tenant isolation & mixe
       status: 'open',
       targetUrl: urlA,
       priorityScore: 85,
-      evidenceRefs: [{ type: 'page_review', ref: 'live_observed' }],
+      evidenceRefs: [{ type: 'page_review', ref: 'live_observed', detail: 'Missing H1 observed in crawl' }],
     });
     const afterOpp = await app.inject({ method: 'GET', url: `/api/projects/${projectA}/pages?source=live_observed&range=30d`, headers: headersFor(tenantA) });
     expect(afterOpp.json().rows[0].task).toBe('opp_inv_1');

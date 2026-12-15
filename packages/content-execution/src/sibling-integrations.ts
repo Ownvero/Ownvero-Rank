@@ -52,7 +52,8 @@ export function allocateMinorUnits(total: number, weights: number[]): number[] {
     .map((value, index) => ({ index, remainder: value - Math.floor(value) }))
     .sort((a, b) => b.remainder - a.remainder || a.index - b.index);
   for (let cursor = 0; rest > 0; cursor = (cursor + 1) % order.length, rest--) {
-    parts[order[cursor]!.index] += 1;
+    const slot = order[cursor]!.index;
+    parts[slot] = (parts[slot] ?? 0) + 1;
   }
   return parts;
 }
@@ -156,6 +157,49 @@ export function verifySignedWebhookEnvelope(params: {
   return { ok: true };
 }
 
+/** Minimum lengths enforced by AI Workforce OS for WEBHOOK_SECRET and service bearer tokens. */
+export const WORKFORCE_OS_MIN_SECRET_LENGTH = 32;
+export const WORKFORCE_OS_MIN_TOKEN_LENGTH = 32;
+
+export function buildWorkforceOsSignatureHeaders(
+  rawBody: string,
+  secret: string,
+  serviceToken: string | undefined,
+  timestamp: string = String(Math.floor(Date.now() / 1000)),
+): Record<string, string> {
+  if (secret.length < WORKFORCE_OS_MIN_SECRET_LENGTH) {
+    throw new Error(`AI Workforce OS signing secret must be at least ${WORKFORCE_OS_MIN_SECRET_LENGTH} characters.`);
+  }
+  if (!serviceToken || serviceToken.length < WORKFORCE_OS_MIN_TOKEN_LENGTH || /\s/.test(serviceToken)) {
+    throw new Error('AI Workforce OS requires a service bearer key of at least 32 non-space characters.');
+  }
+  return {
+    authorization: `Bearer ${serviceToken}`,
+    'x-ov-timestamp': timestamp,
+    'x-ov-signature': crypto.createHmac('sha256', secret).update(`${timestamp}.`).update(rawBody, 'utf8').digest('hex'),
+  };
+}
+
+/** Maps the AI Workforce OS A2A task view (`GET /api/tasks/:id`) to SIGNAL automation task states. */
+export function mapWorkforceOsTaskState(state: unknown): 'running' | 'awaiting_approval' | 'completed' | 'failed' | 'cancelled' | 'queued' {
+  switch (String(state ?? '')) {
+    case 'TASK_STATE_SUBMITTED':
+      return 'queued';
+    case 'TASK_STATE_WORKING':
+      return 'running';
+    case 'TASK_STATE_AUTH_REQUIRED':
+      return 'awaiting_approval';
+    case 'TASK_STATE_COMPLETED':
+      return 'completed';
+    case 'TASK_STATE_CANCELED':
+      return 'cancelled';
+    case 'TASK_STATE_FAILED':
+      return 'failed';
+    default:
+      return 'running';
+  }
+}
+
 export interface SignedDispatchResult {
   httpStatus: number;
   ok: boolean;
@@ -170,9 +214,11 @@ export async function dispatchSignedSiblingWebhook(params: {
   secret: string;
   deliveryKey: string;
   payload: Record<string, unknown>;
+  /** AI Workforce OS service bearer (required for `workforce_os`). */
+  serviceToken?: string;
   allowLoopbackForTests?: boolean;
 }): Promise<SignedDispatchResult> {
-  const { provider, endpointUrl, secret, deliveryKey, payload, allowLoopbackForTests } = params;
+  const { provider, endpointUrl, secret, deliveryKey, payload, serviceToken, allowLoopbackForTests } = params;
   const parsed = new URL(endpointUrl);
   const isLoopback = ['127.0.0.1', 'localhost', '::1'].includes(parsed.hostname);
   if (!(allowLoopbackForTests && isLoopback)) {
@@ -190,6 +236,12 @@ export async function dispatchSignedSiblingWebhook(params: {
   if (provider === 'ovelio') {
     // Matches Ownvero/OVELIO `verifyHookRequest()` in `src/server/journeys/hooks.ts`
     headers['x-ovelio-signature'] = `sha256=${signHmacSha256Hex(rawBody, secret)}`;
+  } else if (provider === 'workforce_os') {
+    // Matches Ownvero/AI-WORKFORCE-OPERATING-SYSTEM `verifyWebhook()` in `app/api/[...path]/route.ts`:
+    // service bearer, 10-digit Unix seconds in `x-ov-timestamp`, and lowercase hex
+    // HMAC-SHA256(WEBHOOK_SECRET, `${timestamp}.${exact body bytes}`) in `x-ov-signature`.
+    const sig = buildWorkforceOsSignatureHeaders(rawBody, secret, serviceToken, ts);
+    Object.assign(headers, sig);
   } else {
     headers['x-signal-timestamp'] = ts;
     headers['x-signal-signature'] = `sha256=${signHmacSha256Hex(`${ts}.${rawBody}`, secret)}`;
@@ -216,4 +268,39 @@ export async function dispatchSignedSiblingWebhook(params: {
     endpoint: endpointUrl,
     responseBody,
   };
+}
+
+/**
+ * Reads one delegated task from AI Workforce OS (`GET /api/tasks/:id` with the service bearer).
+ * The installation origin is derived from the configured webhook URL, so the bearer never leaves that origin.
+ */
+export async function fetchWorkforceOsTask(params: {
+  webhookUrl: string;
+  externalTaskId: string;
+  serviceToken: string;
+  allowLoopbackForTests?: boolean;
+}): Promise<{ ok: boolean; httpStatus: number; state: string | null; body: unknown }> {
+  const { webhookUrl, externalTaskId, serviceToken, allowLoopbackForTests } = params;
+  if (!/^[0-9a-f-]{36}$/i.test(externalTaskId)) throw new Error('Invalid AI Workforce OS task id.');
+  const target = new URL(`/api/tasks/${externalTaskId}`, webhookUrl).toString();
+  const isLoopback = ['127.0.0.1', 'localhost', '::1'].includes(new URL(target).hostname);
+  if (!(allowLoopbackForTests && isLoopback)) assertSafeOutboundUrl(target);
+  const res = await fetch(target, {
+    method: 'GET',
+    headers: { authorization: `Bearer ${serviceToken}`, accept: 'application/json', 'user-agent': 'SIGNAL-Integration/2.1' },
+    redirect: 'error',
+    signal: AbortSignal.timeout(10_000),
+  });
+  const text = await res.text();
+  let body: unknown = text;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    // keep raw text
+  }
+  const state =
+    res.ok && body && typeof body === 'object' && (body as { status?: { state?: unknown } }).status
+      ? String((body as { status: { state?: unknown } }).status.state ?? '')
+      : null;
+  return { ok: res.ok, httpStatus: res.status, state, body };
 }

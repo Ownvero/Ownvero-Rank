@@ -368,7 +368,7 @@ export const v21CapabilitiesMigration = {
  * persisted Strategy Knowledge Graph, Agency Profitability ledger, Ecommerce
  * catalogue sync, OAuth PKCE/state lifecycle, and sibling-product receipts.
  */
-export const v21FinalWorkflowsMigration: Migration = {
+export const v21FinalWorkflowsMigration = {
   id: '0017_v21_final_workflows',
   sql: `
     -- 1. Executive KPI Builder & annotations

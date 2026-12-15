@@ -122,10 +122,13 @@ describe(`@signal/jobs durable queue (${usingRealPg ? 'PostgreSQL' : 'PGlite'})`
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(10);
     expect((await project()).monthlyReservedCents).toBe(100);
 
+    // Which 10 of the 30 racing enqueues win the budget is nondeterministic: replay a key that actually won.
+    const winningKey = `cc${results.findIndex((r) => r.status === 'fulfilled')}`;
     const same = await Promise.all(
-      Array.from({ length: 10 }, () => queue.enqueue({ tenantId, projectId, type: 'probe', idempotencyKey: 'cc0', payload: {} })),
+      Array.from({ length: 10 }, () => queue.enqueue({ tenantId, projectId, type: 'probe', idempotencyKey: winningKey, payload: {} })),
     );
     expect(new Set(same.map((s) => s.job.id)).size).toBe(1);
+    expect((await project()).monthlyReservedCents).toBe(100);
 
     const claims = await Promise.all(Array.from({ length: 25 }, (_, i) => queue.claimNext(`w${i}`)));
     const ids = claims.filter(Boolean).map((j) => j!.id);

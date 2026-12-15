@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { assertSafeOutboundUrl, isBlockedIpAddress } from '@signal/contracts';
-import { auditHtmlDocument, type TechnicalAuditResult } from './technical-auditor.js';
+import type { PageAuditResult } from '@signal/contracts';
+import { auditHtmlDocument } from './technical-auditor.js';
 import {
   computeContentSimhash,
   diffSourceVsRenderedHtml,
@@ -65,7 +66,7 @@ export interface RenderedCrawlResult {
   sourceHtml: string;
   renderedHtml: string;
   renderedDiff: SourceVsRenderedDiff;
-  audit: TechnicalAuditResult;
+  audit: PageAuditResult;
   contentSimhash: string;
   hreflangLinks: HreflangLink[];
   customExtractions: CustomExtractionResult[];
@@ -562,7 +563,7 @@ export async function crawlRenderedPage(
       responseTimeMs: elapsedMs,
       html: renderedHtml,
     });
-    const contentSimhash = computeContentSimhash(renderedHtml);
+    const contentSimhash = computeContentSimhash(renderedHtml).simhash;
     const hreflangLinks = extractHreflangLinks(renderedHtml, finalUrl, responseHeaders.link);
     const customExtractions = options.extractionRules?.length
       ? runCustomExtractions(renderedHtml, options.extractionRules)

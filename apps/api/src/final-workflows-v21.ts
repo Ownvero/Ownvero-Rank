@@ -35,6 +35,9 @@ import {
 import {
   computeOvelioMultiTouchAttribution,
   dispatchSignedSiblingWebhook,
+  fetchWorkforceOsTask,
+  mapWorkforceOsTaskState,
+  WORKFORCE_OS_MIN_SECRET_LENGTH,
   verifySignedWebhookEnvelope,
   type OvelioAttributionModel,
 } from '@signal/content-execution';
@@ -369,7 +372,7 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
     for (const k of kws) {
       const kwNode = ensureNode('keyword', k.term.toLowerCase(), k.term, k.currentRank && k.currentRank <= 10 ? 5 : 2, {
         currentRank: k.currentRank,
-        searchVolume: k.searchVolume,
+        monthlyVolume: k.monthlyVolume,
         intent: k.intent,
       });
       if (k.cluster) {
@@ -385,20 +388,23 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
     }
 
     for (const bl of links) {
-      const domNode = ensureNode('referring_domain', bl.sourceDomain.toLowerCase(), bl.sourceDomain, 1 + (bl.domainAuthority ?? 20) / 25, {
-        domainAuthority: bl.domainAuthority,
+      // Provider-reported domain rank only; no invented authority. Unknown rank keeps the neutral base weight.
+      const domNode = ensureNode('referring_domain', bl.sourceDomain.toLowerCase(), bl.sourceDomain, 1 + (bl.domainRank ?? 0) / 25, {
+        domainRank: bl.domainRank,
+        dataOrigin: bl.dataOrigin,
       });
-      const pageNode = ensureNode('page', bl.targetUrl, bl.targetUrl, 2 + (bl.domainAuthority ?? 20) / 30);
-      ensureEdge(domNode.id, pageNode.id, 'links_to', bl.rel === 'nofollow' ? 0.4 : 1.0, {
+      const pageNode = ensureNode('page', bl.targetUrl, bl.targetUrl, 2 + (bl.domainRank ?? 0) / 30);
+      ensureEdge(domNode.id, pageNode.id, 'links_to', bl.isDofollow ? 1.0 : 0.4, {
         anchor: bl.anchorText,
-        rel: bl.rel,
+        dofollow: bl.isDofollow,
+        lost: bl.isLost,
       });
     }
 
     for (const o of obs) {
       const engNode = ensureNode('ai_engine', o.engine, o.engine, o.cited ? 2 : 0.5);
       for (const c of o.citations ?? []) {
-        if (c.belongsToBrand && c.url) {
+        if (c.belongsToBrand && typeof c.url === 'string' && c.url) {
           const pageNode = ensureNode('page', c.url, c.url, 4);
           ensureEdge(engNode.id, pageNode.id, 'cites', 2, { query: o.query });
         }
@@ -788,7 +794,7 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
       } else {
         activeCount++;
         d.activeLinks++;
-        const isDofollow = !l.rel || !/nofollow|ugc|sponsored/i.test(l.rel);
+        const isDofollow = l.isDofollow;
         if (isDofollow) {
           dofollowCount++;
           d.dofollowLinks++;
@@ -802,8 +808,8 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
         const anchor = (l.anchorText || '(empty)').trim().slice(0, 80);
         anchorCounts.set(anchor, (anchorCounts.get(anchor) ?? 0) + 1);
       }
-      if (typeof l.domainAuthority === 'number' && (d.maxDa === null || l.domainAuthority > d.maxDa)) {
-        d.maxDa = l.domainAuthority;
+      if (typeof l.domainRank === 'number' && (d.maxDa === null || l.domainRank > d.maxDa)) {
+        d.maxDa = l.domainRank;
       }
       domainStats.set(dom, d);
     }
@@ -834,7 +840,7 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
           activeLinks: d.activeLinks,
           lostLinks: d.lostLinks,
           dofollowLinks: d.dofollowLinks,
-          maxAuthority: d.maxDa,
+          maxDomainRank: d.maxDa,
           uniqueTargets: d.targets.size,
         })),
       topTargetPages: [...targetStats.values()]
@@ -1193,16 +1199,75 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
     return reply.code(result.ok ? 201 : 502).send({ receiptId, ...result });
   });
 
+  // 7c-ii. PROSPECTRA file interchange: CSV accepted by PROSPECTRA `import-preview` / `import`
+  // (Ownvero/PROSPECTRA `contact_data.csv_rows`, verified against a483a7d). PROSPECTRA is a local-first
+  // desktop workspace with no network receiver, so this is the interoperable path for real installations.
+  app.get('/api/projects/:projectId/integrations/prospectra/export.csv', async (req, reply) => {
+    requirePermission(req, 'content:approve');
+    const { projectId } = req.params as { projectId: string };
+    await assertProjectInScope(db, req, projectId);
+    const rows = await db
+      .select()
+      .from(linkProspects)
+      .where(
+        and(
+          eq(linkProspects.tenantId, req.tenantCtx.tenantId),
+          eq(linkProspects.projectId, projectId),
+          inArray(linkProspects.status, ['approved', 'sent_manual', 'in_review']),
+          sql`${linkProspects.approvedAt} IS NOT NULL`,
+        ),
+      )
+      .orderBy(desc(linkProspects.approvedAt))
+      .limit(10_000);
+    const cell = (v: unknown) => {
+      let t = String(v ?? '').replace(/[\r\n]+/g, ' ').trim();
+      if (/^[=+\-@]/.test(t)) t = `'${t}`; // spreadsheet-formula guard; PROSPECTRA strips this prefix on import
+      return /[",]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+    };
+    const header = ['company', 'website', 'source_url', 'relationship_type', 'relationship_status', 'permission_status', 'lead_id', 'date_observed'];
+    const lines = [header.join(',')];
+    for (const p of rows) {
+      const domain = p.referringDomain.toLowerCase();
+      lines.push(
+        [
+          domain,
+          `https://${domain}`,
+          p.referringUrl ?? '',
+          `SIGNAL ${p.kind.replace(/_/g, ' ')}`,
+          p.status === 'sent_manual' ? 'Handed off' : 'Approved for outreach',
+          'Human-approved in SIGNAL',
+          p.id,
+          (p.approvedAt ?? p.updatedAt).toISOString().slice(0, 10),
+        ]
+          .map(cell)
+          .join(','),
+      );
+    }
+    await db.insert(auditLogs).values({
+      id: `aud_${crypto.randomUUID()}`,
+      tenantId: req.tenantCtx.tenantId,
+      actorId: req.tenantCtx.userId,
+      action: 'prospectra.csv_exported',
+      resourceType: 'project',
+      resourceId: projectId,
+      metadata: { rows: rows.length },
+    });
+    return reply
+      .header('content-type', 'text/csv; charset=utf-8')
+      .header('content-disposition', `attachment; filename="signal-prospectra-${projectId}.csv"`)
+      .header('cache-control', 'private, no-store')
+      .send(lines.join('\r\n') + '\r\n');
+  });
+
   app.post('/api/webhooks/prospectra/:projectId', { config: { rateLimit: { max: 120, timeWindow: '1 minute' } } }, async (req, reply) => {
     const { projectId } = req.params as { projectId: string };
     const [project] = await db.select().from(projects).where(eq(projects.id, projectId));
     if (!project) throw httpError(404, 'Project not found.');
-    const secret =
-      (await getScopedSecret(db, masterKey, project.tenantId, projectId, 'prospectra', 'webhook_secret')) ??
-      (await getScopedSecret(db, masterKey, project.tenantId, projectId, 'prospectra', 'api_key'));
+    const secret = await getScopedSecret(db, masterKey, project.tenantId, projectId, 'prospectra', 'webhook_secret');
     if (!secret) throw httpError(401, 'PROSPECTRA webhook secret not configured.');
 
-    const rawBody = typeof req.body === 'string' ? req.body : JSON.stringify(req.body ?? {});
+    const rawBody = req.rawBody ?? (typeof req.body === 'string' ? req.body : JSON.stringify(req.body ?? {}));
+    if (!req.headers['x-signal-timestamp']) throw httpError(401, 'Missing x-signal-timestamp header.');
     const check = verifySignedWebhookEnvelope({
       rawBody,
       signatureHeader: req.headers['x-signal-signature'] as string | undefined,
@@ -1218,6 +1283,27 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
       note?: string;
     };
     if (!body.prospectId || !body.outcome) throw httpError(400, 'prospectId and outcome are required.');
+    // Replay rejection: each delivery (explicit key, or the exact signature) is accepted once.
+    const inboundKey = typeof body.deliveryKey === 'string' && body.deliveryKey.trim()
+      ? body.deliveryKey.trim().slice(0, 160)
+      : `sig_${crypto.createHash('sha256').update(String(req.headers['x-signal-signature'])).digest('hex')}`;
+    const accepted = await db
+      .insert(externalIntegrationReceipts)
+      .values({
+        id: `rcp_${crypto.randomUUID()}`,
+        tenantId: project.tenantId,
+        projectId,
+        provider: 'prospectra',
+        direction: 'inbound',
+        deliveryKey: inboundKey,
+        endpoint: `/api/webhooks/prospectra/${projectId}`,
+        status: 'accepted',
+        httpStatus: 200,
+        payload: body as unknown as Record<string, unknown>,
+      })
+      .onConflictDoNothing()
+      .returning();
+    if (!accepted.length) throw httpError(409, 'REPLAY_REJECTED: This delivery was already processed.');
     const mappedStatus =
       body.outcome === 'won'
         ? 'reclaimed'
@@ -1233,26 +1319,10 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
       })
       .where(and(eq(linkProspects.id, body.prospectId), eq(linkProspects.tenantId, project.tenantId), eq(linkProspects.projectId, projectId)));
 
-    await db
-      .insert(externalIntegrationReceipts)
-      .values({
-        id: `rcp_${crypto.randomUUID()}`,
-        tenantId: project.tenantId,
-        projectId,
-        provider: 'prospectra',
-        direction: 'inbound',
-        deliveryKey: body.deliveryKey ?? `in_${crypto.randomUUID()}`,
-        endpoint: `/api/webhooks/prospectra/${projectId}`,
-        status: 'accepted',
-        httpStatus: 200,
-        payload: body as unknown as Record<string, unknown>,
-      })
-      .onConflictDoNothing();
-
     return reply.send({ accepted: true, status: mappedStatus });
   });
 
-  // 7d. AI Workforce OS Scoped External Task Delegation & Signed Callback
+  // 7d. AI Workforce OS Scoped External Task Delegation (Ownvero/AI-WORKFORCE-OPERATING-SYSTEM `POST /api/webhook` run command)
   app.post('/api/projects/:projectId/integrations/workforce-os/delegate', async (req, reply) => {
     requirePermission(req, 'content:approve');
     const { projectId } = req.params as { projectId: string };
@@ -1260,59 +1330,129 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
     const body = (req.body ?? {}) as {
       endpointUrl?: string;
       agentId?: string;
+      channel?: string;
       objective?: string;
       allowedCapabilities?: string[];
       budgetCeilingCents?: number;
+      dryRun?: boolean;
+      idempotencyKey?: string;
     };
     if (!body.endpointUrl || !URL.canParse(body.endpointUrl) || !body.objective?.trim()) {
-      throw httpError(400, 'Valid Workforce OS endpointUrl and objective are required.');
+      throw httpError(400, 'Valid AI Workforce OS webhook URL and objective are required.');
     }
-    const secret =
-      (await getScopedSecret(db, masterKey, req.tenantCtx.tenantId, projectId, 'workforce_os', 'webhook_secret')) ??
-      (await getScopedSecret(db, masterKey, req.tenantCtx.tenantId, projectId, 'workforce_os', 'api_key'));
-    if (!secret) throw httpError(400, 'Configure an AI Workforce OS signing secret in Settings first.');
+    const endpoint = new URL(body.endpointUrl);
+    if (endpoint.pathname !== '/api/webhook' || endpoint.search || endpoint.username || endpoint.password) {
+      throw httpError(400, 'Use the AI Workforce OS installation webhook URL ending in /api/webhook, without query strings or credentials.');
+    }
+    if (!body.agentId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.agentId)) {
+      throw httpError(400, 'agentId must be the UUID of an AI Workforce OS assignment owned by the service account.');
+    }
+    const channel = (body.channel ?? 'signal').trim();
+    if (!channel || channel.length > 180) throw httpError(400, 'channel must be 1–180 characters.');
+    const objective = body.objective.trim().slice(0, 500);
+
+    const secret = await getScopedSecret(db, masterKey, req.tenantCtx.tenantId, projectId, 'workforce_os', 'webhook_secret');
+    const serviceToken = await getScopedSecret(db, masterKey, req.tenantCtx.tenantId, projectId, 'workforce_os', 'api_key');
+    if (!secret || secret.length < WORKFORCE_OS_MIN_SECRET_LENGTH) {
+      throw httpError(409, 'INTEGRATION_NOT_CONFIGURED: Generate an AI Workforce OS signing secret in Settings and set it as WEBHOOK_SECRET on the Workforce OS installation.');
+    }
+    if (!serviceToken) {
+      throw httpError(409, 'INTEGRATION_NOT_CONFIGURED: Store the AI Workforce OS service key (provider workforce_os, key api_key) in Settings first.');
+    }
+
+    // Idempotency: a repeated request key returns the original delegation instead of dispatching twice.
+    const requestKey = typeof body.idempotencyKey === 'string' && body.idempotencyKey.trim() ? body.idempotencyKey.trim().slice(0, 120) : null;
+    const deliveryKey = requestKey
+      ? `wfos_k_${crypto.createHash('sha256').update(`${projectId}\0${requestKey}`).digest('hex').slice(0, 40)}`
+      : `wfos_${crypto.randomUUID()}`;
+    if (requestKey) {
+      const [prior] = await db
+        .select()
+        .from(externalIntegrationReceipts)
+        .where(
+          and(
+            eq(externalIntegrationReceipts.tenantId, req.tenantCtx.tenantId),
+            eq(externalIntegrationReceipts.projectId, projectId),
+            eq(externalIntegrationReceipts.provider, 'workforce_os'),
+            eq(externalIntegrationReceipts.direction, 'outbound'),
+            eq(externalIntegrationReceipts.deliveryKey, deliveryKey),
+          ),
+        );
+      if (prior) {
+        return reply.code(200).send({
+          duplicate: true,
+          taskId: (prior.payload as { input?: { signalTaskId?: string } }).input?.signalTaskId ?? null,
+          receiptId: prior.id,
+          externalTaskId: (prior.response as { result?: { id?: string } } | null)?.result?.id ?? null,
+          ok: prior.status === 'delegated',
+          httpStatus: prior.httpStatus,
+        });
+      }
+    }
 
     const taskId = `wft_${crypto.randomUUID()}`;
-    const deliveryKey = `wfos_${taskId}`;
-    const budgetCeilingCents = Math.max(0, Math.min(50_000, Math.round(Number(body.budgetCeilingCents ?? 0))));
+    const budgetCeilingCents = Math.max(0, Math.min(50_000, Math.round(Number(body.budgetCeilingCents ?? 0)) || 0));
     const allowedCapabilities = Array.isArray(body.allowedCapabilities)
-      ? body.allowedCapabilities.filter((c) => typeof c === 'string').slice(0, 10)
+      ? body.allowedCapabilities.filter((c) => typeof c === 'string' && /^[a-z0-9_:-]{1,64}$/.test(c)).slice(0, 10)
       : ['read_project_evidence', 'draft_brief'];
 
     await db.insert(automationTasks).values({
       id: taskId,
       tenantId: req.tenantCtx.tenantId,
       projectId,
-      agentId: (body.agentId ?? 'workforce_os_external').slice(0, 64),
-      title: `Workforce OS: ${body.objective.trim().slice(0, 80)}`,
-      prompt: body.objective.trim().slice(0, 500),
+      agentId: `workforce_os:${body.agentId.toLowerCase()}`,
+      title: `Workforce OS: ${objective.slice(0, 80)}`,
+      prompt: objective,
       status: 'running',
       allowedTools: allowedCapabilities,
       requestedBy: req.tenantCtx.userId,
     });
 
+    // Exact AI Workforce OS `run` action (strict schema in lib/contracts.ts): no extra top-level keys.
     const payload = {
-      taskId,
-      tenantId: req.tenantCtx.tenantId,
-      projectId,
-      agentId: body.agentId ?? 'workforce_os_external',
-      objective: body.objective.trim(),
-      allowedCapabilities,
-      budgetCeilingCents,
-      callbackPath: `/api/webhooks/workforce-os/${projectId}`,
+      type: 'run',
+      id: body.agentId.toLowerCase(),
+      channel,
+      key: deliveryKey,
+      input: {
+        source: 'signal',
+        signalTaskId: taskId,
+        projectId,
+        objective,
+        allowedCapabilities,
+        budgetCeilingCents,
+      },
+      dryRun: body.dryRun === true,
     };
 
-    const result = await dispatchSignedSiblingWebhook({
-      provider: 'workforce_os',
-      endpointUrl: body.endpointUrl,
-      secret,
-      deliveryKey,
-      payload,
-      allowLoopbackForTests: process.env.SIGNAL_ALLOW_LOOPBACK_INTEGRATIONS_FOR_TESTS === '1',
-    });
+    let result: Awaited<ReturnType<typeof dispatchSignedSiblingWebhook>>;
+    try {
+      result = await dispatchSignedSiblingWebhook({
+        provider: 'workforce_os',
+        endpointUrl: endpoint.toString(),
+        secret,
+        serviceToken,
+        deliveryKey,
+        payload,
+        allowLoopbackForTests: process.env.SIGNAL_ALLOW_LOOPBACK_INTEGRATIONS_FOR_TESTS === '1',
+      });
+    } catch (err) {
+      result = { ok: false, httpStatus: 0, deliveryKey, endpoint: endpoint.toString(), responseBody: { error: (err as Error).message } };
+    }
+    const remote = (result.responseBody ?? {}) as { ok?: boolean; result?: { id?: string; duplicate?: boolean } };
+    const externalTaskId = result.ok && typeof remote.result?.id === 'string' ? remote.result.id : null;
+    const delegated = result.ok && Boolean(externalTaskId);
 
-    if (!result.ok) {
-      await db.update(automationTasks).set({ status: 'failed', finishedAt: new Date() }).where(eq(automationTasks.id, taskId));
+    if (!delegated) {
+      await db
+        .update(automationTasks)
+        .set({ status: 'failed', summary: `AI Workforce OS rejected or did not acknowledge the run (HTTP ${result.httpStatus}).`, finishedAt: new Date() })
+        .where(eq(automationTasks.id, taskId));
+    } else {
+      await db
+        .update(automationTasks)
+        .set({ evidence: [{ provider: 'workforce_os', externalTaskId, endpoint: endpoint.origin }] })
+        .where(eq(automationTasks.id, taskId));
     }
 
     const receiptId = `rcp_${crypto.randomUUID()}`;
@@ -1323,27 +1463,88 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
       provider: 'workforce_os',
       direction: 'outbound',
       deliveryKey,
-      endpoint: body.endpointUrl,
-      status: result.ok ? 'delegated' : 'failed',
+      endpoint: endpoint.toString(),
+      status: delegated ? 'delegated' : 'failed',
       httpStatus: result.httpStatus,
       payload,
       response: typeof result.responseBody === 'object' && result.responseBody ? (result.responseBody as Record<string, unknown>) : { body: result.responseBody },
       createdBy: req.tenantCtx.userId,
     });
 
-    return reply.code(result.ok ? 201 : 502).send({ taskId, receiptId, ...result });
+    return reply.code(delegated ? 201 : 502).send({ taskId, receiptId, externalTaskId, ...result });
+  });
+
+  // 7e. Poll a delegated AI Workforce OS task (`GET /api/tasks/:id`, A2A task view) and close the SIGNAL task.
+  app.post('/api/projects/:projectId/integrations/workforce-os/tasks/:taskId/sync', async (req, reply) => {
+    requirePermission(req, 'workspace:read');
+    const { projectId, taskId } = req.params as { projectId: string; taskId: string };
+    await assertProjectInScope(db, req, projectId);
+    const [task] = await db
+      .select()
+      .from(automationTasks)
+      .where(and(eq(automationTasks.id, taskId), eq(automationTasks.tenantId, req.tenantCtx.tenantId), eq(automationTasks.projectId, projectId)));
+    if (!task || !task.agentId.startsWith('workforce_os:')) throw httpError(404, 'Delegated Workforce OS task not found.');
+    const link = (task.evidence ?? []).find((e) => (e as { provider?: string }).provider === 'workforce_os') as
+      | { externalTaskId?: string }
+      | undefined;
+    const [receipt] = await db
+      .select()
+      .from(externalIntegrationReceipts)
+      .where(
+        and(
+          eq(externalIntegrationReceipts.tenantId, req.tenantCtx.tenantId),
+          eq(externalIntegrationReceipts.projectId, projectId),
+          eq(externalIntegrationReceipts.provider, 'workforce_os'),
+          eq(externalIntegrationReceipts.direction, 'outbound'),
+          eq(externalIntegrationReceipts.status, 'delegated'),
+          sql`${externalIntegrationReceipts.payload} -> 'input' ->> 'signalTaskId' = ${taskId}`,
+        ),
+      );
+    if (!link?.externalTaskId || !receipt) throw httpError(409, 'This task was never acknowledged by AI Workforce OS.');
+    if (['completed', 'failed', 'cancelled'].includes(task.status)) {
+      return reply.send({ taskId, status: task.status, externalTaskId: link.externalTaskId, final: true });
+    }
+    const serviceToken = await getScopedSecret(db, masterKey, req.tenantCtx.tenantId, projectId, 'workforce_os', 'api_key');
+    if (!serviceToken) throw httpError(409, 'INTEGRATION_NOT_CONFIGURED: The AI Workforce OS service key was removed.');
+    let remote: Awaited<ReturnType<typeof fetchWorkforceOsTask>>;
+    try {
+      remote = await fetchWorkforceOsTask({
+        webhookUrl: receipt.endpoint,
+        externalTaskId: link.externalTaskId,
+        serviceToken,
+        allowLoopbackForTests: process.env.SIGNAL_ALLOW_LOOPBACK_INTEGRATIONS_FOR_TESTS === '1',
+      });
+    } catch (err) {
+      throw httpError(502, `AI Workforce OS unavailable: ${(err as Error).message}`);
+    }
+    if (!remote.ok || !remote.state) {
+      throw httpError(502, `AI Workforce OS returned HTTP ${remote.httpStatus} for the task view.`);
+    }
+    const status = mapWorkforceOsTaskState(remote.state);
+    const final = ['completed', 'failed', 'cancelled'].includes(status);
+    const artifacts = (remote.body as { artifacts?: unknown[] }).artifacts;
+    await db
+      .update(automationTasks)
+      .set({
+        status,
+        ...(final ? { finishedAt: new Date() } : {}),
+        ...(status === 'completed'
+          ? { summary: 'Completed in AI Workforce OS.', evidence: [...(task.evidence ?? []), { provider: 'workforce_os', artifacts: Array.isArray(artifacts) ? artifacts.slice(0, 10) : [] }] }
+          : {}),
+      })
+      .where(and(eq(automationTasks.id, taskId), eq(automationTasks.tenantId, req.tenantCtx.tenantId)));
+    return reply.send({ taskId, status, remoteState: remote.state, externalTaskId: link.externalTaskId, final });
   });
 
   app.post('/api/webhooks/workforce-os/:projectId', { config: { rateLimit: { max: 120, timeWindow: '1 minute' } } }, async (req, reply) => {
     const { projectId } = req.params as { projectId: string };
     const [project] = await db.select().from(projects).where(eq(projects.id, projectId));
     if (!project) throw httpError(404, 'Project not found.');
-    const secret =
-      (await getScopedSecret(db, masterKey, project.tenantId, projectId, 'workforce_os', 'webhook_secret')) ??
-      (await getScopedSecret(db, masterKey, project.tenantId, projectId, 'workforce_os', 'api_key'));
+    const secret = await getScopedSecret(db, masterKey, project.tenantId, projectId, 'workforce_os', 'webhook_secret');
     if (!secret) throw httpError(401, 'Workforce OS webhook secret not configured.');
 
-    const rawBody = typeof req.body === 'string' ? req.body : JSON.stringify(req.body ?? {});
+    const rawBody = req.rawBody ?? (typeof req.body === 'string' ? req.body : JSON.stringify(req.body ?? {}));
+    if (!req.headers['x-signal-timestamp']) throw httpError(401, 'Missing x-signal-timestamp header.');
     const check = verifySignedWebhookEnvelope({
       rawBody,
       signatureHeader: req.headers['x-signal-signature'] as string | undefined,
@@ -1361,19 +1562,12 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
       artifacts?: Record<string, unknown>;
     };
     if (!body.taskId || !body.status) throw httpError(400, 'taskId and status are required.');
-
-    await db
-      .update(automationTasks)
-      .set({
-        status: body.status,
-        costCents: typeof body.costCents === 'number' ? body.costCents : 0,
-        summary: body.summary ?? '',
-        evidence: body.artifacts ? [body.artifacts] : [],
-        finishedAt: new Date(),
-      })
-      .where(and(eq(automationTasks.id, body.taskId), eq(automationTasks.tenantId, project.tenantId), eq(automationTasks.projectId, projectId)));
-
-    await db
+    if (body.status !== 'completed' && body.status !== 'failed') throw httpError(400, 'status must be completed or failed.');
+    // Replay rejection: each delivery (explicit key, or the exact signature) is accepted once.
+    const inboundKey = typeof body.deliveryKey === 'string' && body.deliveryKey.trim()
+      ? body.deliveryKey.trim().slice(0, 160)
+      : `sig_${crypto.createHash('sha256').update(String(req.headers['x-signal-signature'])).digest('hex')}`;
+    const accepted = await db
       .insert(externalIntegrationReceipts)
       .values({
         id: `rcp_${crypto.randomUUID()}`,
@@ -1381,13 +1575,37 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
         projectId,
         provider: 'workforce_os',
         direction: 'inbound',
-        deliveryKey: body.deliveryKey ?? `in_${crypto.randomUUID()}`,
+        deliveryKey: inboundKey,
         endpoint: `/api/webhooks/workforce-os/${projectId}`,
         status: 'accepted',
         httpStatus: 200,
         payload: body as unknown as Record<string, unknown>,
       })
-      .onConflictDoNothing();
+      .onConflictDoNothing()
+      .returning();
+    if (!accepted.length) throw httpError(409, 'REPLAY_REJECTED: This delivery was already processed.');
+
+    const costCents = typeof body.costCents === 'number' && Number.isFinite(body.costCents) ? Math.max(0, Math.min(5_000_000, body.costCents)) : 0;
+    const updated = await db
+      .update(automationTasks)
+      .set({
+        status: body.status,
+        costCents,
+        summary: (body.summary ?? '').slice(0, 2000),
+        evidence: sql`${automationTasks.evidence} || ${JSON.stringify(body.artifacts ? [{ provider: 'workforce_os', artifacts: body.artifacts }] : [])}::jsonb`,
+        finishedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(automationTasks.id, body.taskId),
+          eq(automationTasks.tenantId, project.tenantId),
+          eq(automationTasks.projectId, projectId),
+          sql`${automationTasks.agentId} LIKE 'workforce_os:%'`,
+          sql`${automationTasks.status} NOT IN ('completed','failed','cancelled')`,
+        ),
+      )
+      .returning();
+    if (!updated.length) throw httpError(404, 'No open delegated Workforce OS task matches this callback in this project.');
 
     return reply.send({ accepted: true, taskId: body.taskId, status: body.status });
   });
@@ -1407,9 +1625,11 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
 
   app.post('/api/projects/:projectId/integrations/:provider/signing-secret', async (req, reply) => {
     requirePermission(req, 'integrations:manage');
-    const { projectId, provider } = req.params as { projectId: string; provider: string };
+    const { projectId, provider: providerSlug } = req.params as { projectId: string; provider: string };
+    // URL slugs follow the sibling route convention (`workforce-os`), while stored provider ids use `workforce_os`.
+    const provider = providerSlug === 'workforce-os' ? 'workforce_os' : providerSlug;
     if (provider !== 'prospectra' && provider !== 'workforce_os') {
-      throw httpError(400, 'provider must be prospectra or workforce_os.');
+      throw httpError(400, 'provider must be prospectra or workforce-os.');
     }
     await assertProjectInScope(db, req, projectId);
     const secret = `sig_${provider}_${crypto.randomBytes(24).toString('base64url')}`;

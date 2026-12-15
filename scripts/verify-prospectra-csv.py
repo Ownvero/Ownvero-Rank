@@ -1,0 +1,28 @@
+#!/usr/bin/env python3
+"""Verify a SIGNAL PROSPECTRA export with PROSPECTRA's own CSV importer.
+
+Usage: python3 -I scripts/verify-prospectra-csv.py <signal-export.csv> <path-to-PROSPECTRA-checkout>
+
+Loads `contact_data.csv_rows` from a read-only PROSPECTRA checkout (Ownvero/PROSPECTRA) and
+prints the parsed rows as JSON. Exits non-zero if PROSPECTRA rejects the file.
+"""
+import importlib.util
+import json
+import sys
+
+
+def main() -> int:
+    csv_path, repo = sys.argv[1], sys.argv[2]
+    spec = importlib.util.spec_from_file_location("prospectra_contact_data", f"{repo}/contact_data.py")
+    module = importlib.util.module_from_spec(spec)
+    sys.path.insert(0, repo)  # contact_data imports sibling PROSPECTRA modules
+    spec.loader.exec_module(module)
+    with open(csv_path, encoding="utf-8") as handle:
+        rows = module.csv_rows(handle.read())
+    keep = ("company", "website", "source_url", "relationship", "relationship_status", "permitted_use", "observed", "source_ids")
+    print(json.dumps({"accepted_rows": len(rows), "rows": [{k: r.get(k) for k in keep} for r in rows]}, indent=2, default=str))
+    return 0 if rows else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

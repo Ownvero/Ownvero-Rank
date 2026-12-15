@@ -1,0 +1,6 @@
+{
+  "schema": "lib/contracts.ts#action",
+  "accepted": true,
+  "type": "run",
+  "issues": []
+}

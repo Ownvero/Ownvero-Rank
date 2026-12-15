@@ -318,7 +318,7 @@ export function registerTechnicalDepthRoutes(app: FastifyInstance, db: SignalDb)
       structuredDataTypes: rendered.audit.structuredDataTypes,
       defects: rendered.audit.defects as unknown as Array<Record<string, unknown>>,
       contentSimhash: rendered.contentSimhash,
-      hreflangLinks: rendered.hreflangLinks as unknown as Array<Record<string, unknown>>,
+      hreflangLinks: rendered.hreflangLinks.map((h) => ({ hreflang: h.hreflang, href: h.href })),
       customExtractions: rendered.customExtractions.map((e) => ({
         name: e.name,
         kind: e.kind,

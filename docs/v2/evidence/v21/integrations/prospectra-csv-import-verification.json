@@ -1,0 +1,17 @@
+{
+  "accepted_rows": 1,
+  "rows": [
+    {
+      "company": "journal.example",
+      "website": "https://journal.example",
+      "source_url": "https://journal.example/post",
+      "relationship": "SIGNAL unlinked mention",
+      "relationship_status": "Handed off",
+      "permitted_use": "Human-approved in SIGNAL",
+      "observed": "2026-12-15",
+      "source_ids": {
+        "source_id": "prsp_e4a077a7e68d"
+      }
+    }
+  ]
+}

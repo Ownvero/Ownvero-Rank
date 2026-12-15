@@ -33,7 +33,7 @@ type DomainGraphRow = {
   domain: string;
   activeLinks: number;
   dofollowLinks: number;
-  maxAuthority: number | null;
+  maxDomainRank: number | null;
   uniqueTargets: number;
 };
 
@@ -255,7 +255,7 @@ export function V21ResearchPanels({
     { key: 'domain', header: 'Referring domain', renderCell: (r) => <Text size="sm" weight="medium">{r.domain}</Text> },
     { key: 'active', header: 'Links', align: 'end', renderCell: (r) => <Text size="sm">{r.activeLinks}</Text> },
     { key: 'dofollow', header: 'Dofollow', align: 'end', renderCell: (r) => <Text size="sm">{r.dofollowLinks}</Text> },
-    { key: 'da', header: 'Authority', align: 'end', renderCell: (r) => <Text size="sm">{r.maxAuthority ?? '—'}</Text> },
+    { key: 'da', header: 'Domain rank (provider)', align: 'end', renderCell: (r) => <Text size="sm">{r.maxDomainRank ?? '—'}</Text> },
   ];
 
   const prospectCols: TableColumn<ProspectRow>[] = [

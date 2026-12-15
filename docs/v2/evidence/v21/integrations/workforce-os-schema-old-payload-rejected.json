@@ -1,0 +1,8 @@
+{
+  "schema": "lib/contracts.ts#action",
+  "accepted": false,
+  "issues": [
+    {
+      "code": "invalid_union",
+      "errors": [],
+      "note": "No matching discriminator",

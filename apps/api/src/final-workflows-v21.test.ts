@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -31,6 +32,45 @@ describe('SIGNAL V2.1 final workflows, Ownvero sibling contracts, OAuth lifecycl
   const masterKey = crypto.randomBytes(32).toString('hex');
   const receivedDeliveries: Array<{ path: string; headers: http.IncomingHttpHeaders; body: unknown }> = [];
   let oauthTokenCounter = 0;
+  // AI Workforce OS installation state for the contract emulator (Ownvero/AI-WORKFORCE-OPERATING-SYSTEM @ 6f8caf1)
+  let wfosWebhookSecret = '';
+  const wfosServiceToken = `svc_${crypto.randomBytes(24).toString('hex')}`;
+  const wfosRunsByKey = new Map<string, string>();
+  const wfosTaskStates = new Map<string, string>();
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const wfosAgentId = '7d1f6c8e-2b9a-4c43-9e3a-5a1f0b6c2d11';
+
+  /** Port of AI Workforce OS `route()` + `verifyWebhook()` + strict `run` action schema for POST /api/webhook. */
+  function emulateWorkforceOsWebhook(req: http.IncomingMessage, bytes: Buffer): { status: number; body: unknown } {
+    const token = (req.headers.authorization ?? '').match(/^Bearer (\S{32,8192})$/)?.[1];
+    if (!token) return { status: 403, body: { error: 'Authenticated webhook required' } };
+    if (token !== wfosServiceToken) return { status: 401, body: { error: 'Authentication required' } };
+    const stamp = String(req.headers['x-ov-timestamp'] ?? '');
+    const sig = String(req.headers['x-ov-signature'] ?? '');
+    if (!(wfosWebhookSecret.length >= 32 && /^\d{10}$/.test(stamp) && Math.abs(Date.now() / 1000 - Number(stamp)) <= 300)) {
+      return { status: 403, body: { error: 'Webhook disabled or stale' } };
+    }
+    const expected = crypto.createHmac('sha256', wfosWebhookSecret).update(stamp + '.').update(bytes).digest();
+    if (!(/^[0-9a-f]{64}$/.test(sig) && crypto.timingSafeEqual(expected, Buffer.from(sig, 'hex')))) {
+      return { status: 403, body: { error: 'Signature rejected' } };
+    }
+    const input = JSON.parse(bytes.toString()) as Record<string, unknown>;
+    const allowed = new Set(['type', 'id', 'channel', 'key', 'input', 'priority', 'dryRun']);
+    const okShape =
+      Object.keys(input).every((k) => allowed.has(k)) &&
+      input.type === 'run' &&
+      typeof input.id === 'string' && UUID_RE.test(input.id) &&
+      typeof input.channel === 'string' && input.channel.trim().length >= 1 && input.channel.length <= 180 &&
+      typeof input.key === 'string' && input.key.trim().length >= 1 && input.key.length <= 180 &&
+      (input.dryRun === undefined || typeof input.dryRun === 'boolean');
+    if (!okShape) return { status: 400, body: { error: 'Check the submitted fields' } };
+    const prior = wfosRunsByKey.get(input.key as string);
+    if (prior) return { status: 200, body: { ok: true, result: { id: prior, duplicate: true } } };
+    const id = crypto.randomUUID();
+    wfosRunsByKey.set(input.key as string, id);
+    wfosTaskStates.set(id, 'running');
+    return { status: 200, body: { ok: true, result: { id } } };
+  }
 
   const hdr = (cookie: string) => ({
     cookie,
@@ -109,6 +149,38 @@ describe('SIGNAL V2.1 final workflows, Ownvero sibling contracts, OAuth lifecycl
         if (url.pathname === '/oauth/revoke') {
           res.writeHead(200, { 'content-type': 'application/json' });
           res.end(JSON.stringify({ revoked: true }));
+          return;
+        }
+        if (url.pathname === '/api/webhook' && req.method === 'POST') {
+          const out = emulateWorkforceOsWebhook(req, Buffer.concat(chunks));
+          res.writeHead(out.status, { 'content-type': 'application/json' });
+          res.end(JSON.stringify(out.body));
+          return;
+        }
+        if (url.pathname.startsWith('/api/tasks/') && req.method === 'GET') {
+          const token = (req.headers.authorization ?? '').match(/^Bearer (\S{32,8192})$/)?.[1];
+          const id = url.pathname.slice('/api/tasks/'.length);
+          const state = wfosTaskStates.get(id);
+          if (token !== wfosServiceToken) {
+            res.writeHead(401, { 'content-type': 'application/json' });
+            res.end(JSON.stringify({ error: 'Authentication required' }));
+            return;
+          }
+          if (!state) {
+            res.writeHead(404, { 'content-type': 'application/json' });
+            res.end(JSON.stringify({ error: 'Task unavailable' }));
+            return;
+          }
+          const a2a: Record<string, string> = { queued: 'SUBMITTED', running: 'WORKING', review: 'AUTH_REQUIRED', completed: 'COMPLETED', dead: 'FAILED', cancelled: 'CANCELED' };
+          res.writeHead(200, { 'content-type': 'application/json' });
+          res.end(
+            JSON.stringify({
+              id,
+              contextId: id,
+              status: { state: 'TASK_STATE_' + (a2a[state] ?? 'UNSPECIFIED') },
+              artifacts: state === 'completed' ? [{ artifactId: id, name: 'Automated private fixture', parts: [{ data: { schemaPatch: 'ok' } }] }] : [],
+            }),
+          );
           return;
         }
         if (url.pathname === '/render-spa') {
@@ -228,8 +300,8 @@ describe('SIGNAL V2.1 final workflows, Ownvero sibling contracts, OAuth lifecycl
       sourceUrl: 'https://trade-press.example/drainage',
       targetUrl,
       anchorText: 'drain jetting specialists',
-      rel: 'dofollow',
-      domainAuthority: 58,
+      isDofollow: true,
+      domainRank: 58,
       dataOrigin: 'live_observed',
     });
 
@@ -435,7 +507,6 @@ describe('SIGNAL V2.1 final workflows, Ownvero sibling contracts, OAuth lifecycl
         sourceChannel: 'ai_referral',
         landingUrl: 'https://alpha.example/guide',
         valueCents: 0,
-        currency: 'GBP',
         externalRef: 'deal_900_t1',
         occurredAt: new Date(now - 5 * 86_400_000),
       },
@@ -447,7 +518,6 @@ describe('SIGNAL V2.1 final workflows, Ownvero sibling contracts, OAuth lifecycl
         sourceChannel: 'organic_search',
         landingUrl: 'https://alpha.example/guide',
         valueCents: 0,
-        currency: 'GBP',
         externalRef: 'deal_900_t2',
         occurredAt: new Date(now - 2 * 86_400_000),
       },
@@ -459,7 +529,6 @@ describe('SIGNAL V2.1 final workflows, Ownvero sibling contracts, OAuth lifecycl
         sourceChannel: 'direct',
         landingUrl: 'https://alpha.example/guide',
         valueCents: 100001, // odd amount tests exact largest-remainder allocation!
-        currency: 'GBP',
         externalRef: 'deal_900_conv',
         occurredAt: new Date(now - 3600_000),
       },
@@ -530,6 +599,9 @@ describe('SIGNAL V2.1 final workflows, Ownvero sibling contracts, OAuth lifecycl
       payload: { prospectId, endpointUrl: `${contractBaseUrl}/prospectra/handoff` },
     });
     expect(unapproved.statusCode).toBe(409);
+    const csvBefore = await app.inject({ method: 'GET', url: `/api/projects/${projectAId}/integrations/prospectra/export.csv`, headers: hdr(ownerCookie) });
+    expect(csvBefore.statusCode).toBe(200);
+    expect(csvBefore.body).not.toContain(prospectId); // unapproved prospects never leave SIGNAL
 
     // Approve prospect then handoff
     await app.inject({
@@ -545,6 +617,17 @@ describe('SIGNAL V2.1 final workflows, Ownvero sibling contracts, OAuth lifecycl
       payload: { prospectId, endpointUrl: `${contractBaseUrl}/prospectra/handoff` },
     });
     expect(handedOff.statusCode).toBe(201);
+
+    // PROSPECTRA CSV interchange (columns accepted by PROSPECTRA contact_data.csv_rows)
+    const csv = await app.inject({ method: 'GET', url: `/api/projects/${projectAId}/integrations/prospectra/export.csv`, headers: hdr(ownerCookie) });
+    expect(csv.statusCode).toBe(200);
+    expect(csv.headers['content-type']).toContain('text/csv');
+    const csvLines = csv.body.trim().split('\r\n');
+    expect(csvLines[0]).toBe('company,website,source_url,relationship_type,relationship_status,permission_status,lead_id,date_observed');
+    expect(csvLines.some((l) => l.includes(prospectId) && l.includes('Handed off'))).toBe(true);
+    if (process.env.SIGNAL_PROSPECTRA_CSV_OUT) fs.writeFileSync(process.env.SIGNAL_PROSPECTRA_CSV_OUT, csv.body);
+    const csvCrossProject = await app.inject({ method: 'GET', url: `/api/projects/${projectBId}/integrations/prospectra/export.csv`, headers: hdr(ownerCookie) });
+    expect(csvCrossProject.body).not.toContain(prospectId);
 
     // Signed inbound suppression webhook from PROSPECTRA
     const ts = String(Math.floor(Date.now() / 1000));
@@ -570,42 +653,141 @@ describe('SIGNAL V2.1 final workflows, Ownvero sibling contracts, OAuth lifecycl
     expect(goodCb.statusCode).toBe(200);
     expect(goodCb.json().status).toBe('dismissed');
 
-    // AI Workforce OS: scoped delegation + signed completion callback
-    const wfSecret = (
-      await app.inject({
+    // AI Workforce OS: scoped delegation matching the real `POST /api/webhook` run contract, task-view sync and signed relay callback
+    const delegate = (payload: Record<string, unknown>) =>
+      app.inject({
         method: 'POST',
-        url: `/api/projects/${projectAId}/integrations/workforce-os/signing-secret`,
+        url: `/api/projects/${projectAId}/integrations/workforce-os/delegate`,
         headers: hdr(ownerCookie),
-      })
-    ).json().secret as string;
+        payload,
+      });
+    const delegatePayload = {
+      endpointUrl: `${contractBaseUrl}/api/webhook`,
+      agentId: wfosAgentId,
+      channel: 'seo-briefs',
+      objective: 'Draft schema patch for Jetting service',
+      allowedCapabilities: ['read_project_evidence'],
+      budgetCeilingCents: 250,
+      idempotencyKey: 'jetting-schema-2026-12',
+    };
 
-    const delRes = await app.inject({
+    // Disconnected state: no signing secret or service key -> fail closed, nothing dispatched
+    const deliveriesBefore = receivedDeliveries.filter((d) => d.path === '/api/webhook').length;
+    const unconfigured = await delegate(delegatePayload);
+    expect(unconfigured.statusCode).toBe(409);
+    expect(unconfigured.json().error).toContain('INTEGRATION_NOT_CONFIGURED');
+    expect(receivedDeliveries.filter((d) => d.path === '/api/webhook').length).toBe(deliveriesBefore);
+
+    const wfSecretRes = await app.inject({
       method: 'POST',
-      url: `/api/projects/${projectAId}/integrations/workforce-os/delegate`,
+      url: `/api/projects/${projectAId}/integrations/workforce-os/signing-secret`,
       headers: hdr(ownerCookie),
-      payload: {
-        endpointUrl: `${contractBaseUrl}/workforce-os/tasks`,
-        objective: 'Draft schema patch for Jetting service',
-        allowedCapabilities: ['read_project_evidence'],
-        budgetCeilingCents: 250,
-      },
     });
+    expect(wfSecretRes.statusCode).toBe(201);
+    expect(wfSecretRes.json().webhookEndpoint).toBe(`/api/webhooks/workforce-os/${projectAId}`);
+    const wfSecret = wfSecretRes.json().secret as string;
+    expect(wfSecret.length).toBeGreaterThanOrEqual(32);
+    wfosWebhookSecret = wfSecret; // operator sets this as WEBHOOK_SECRET on the Workforce OS installation
+
+    // Signing secret alone is not enough: the service bearer is also required
+    expect((await delegate(delegatePayload)).statusCode).toBe(409);
+    const storeKey = await app.inject({
+      method: 'POST',
+      url: '/api/secrets',
+      headers: hdr(ownerCookie),
+      payload: { provider: 'workforce_os', keyName: 'api_key', value: wfosServiceToken, projectId: projectAId },
+    });
+    expect(storeKey.statusCode).toBe(201);
+
+    // Validation: wrong webhook path and non-UUID assignment are rejected before any dispatch
+    expect((await delegate({ ...delegatePayload, endpointUrl: `${contractBaseUrl}/workforce-os/tasks` })).statusCode).toBe(400);
+    expect((await delegate({ ...delegatePayload, agentId: 'not-a-uuid' })).statusCode).toBe(400);
+    expect(receivedDeliveries.filter((d) => d.path === '/api/webhook').length).toBe(deliveriesBefore);
+
+    const delRes = await delegate(delegatePayload);
     expect(delRes.statusCode).toBe(201);
     const taskId = delRes.json().taskId as string;
+    const externalTaskId = delRes.json().externalTaskId as string;
+    expect(taskId).toMatch(/^wft_/);
+    expect(externalTaskId).toMatch(UUID_RE);
 
-    const wfBody = JSON.stringify({ taskId, status: 'completed', costCents: 12, summary: 'Schema draft ready' });
-    const wfCb = await app.inject({
+    // The delivered request is exactly what AI Workforce OS verifies (headers + strict run body)
+    const wfDelivery = receivedDeliveries.filter((d) => d.path === '/api/webhook').at(-1)!;
+    expect(wfDelivery.headers.authorization).toBe(`Bearer ${wfosServiceToken}`);
+    expect(String(wfDelivery.headers['x-ov-timestamp'])).toMatch(/^\d{10}$/);
+    expect(String(wfDelivery.headers['x-ov-signature'])).toMatch(/^[0-9a-f]{64}$/);
+    expect(wfDelivery.headers['x-signal-signature']).toBeUndefined();
+    expect(wfDelivery.body).toMatchObject({ type: 'run', id: wfosAgentId, channel: 'seo-briefs', dryRun: false });
+    expect(Object.keys(wfDelivery.body as object).sort()).toEqual(['channel', 'dryRun', 'id', 'input', 'key', 'type']);
+    if (process.env.SIGNAL_WFOS_DELIVERY_OUT) fs.writeFileSync(process.env.SIGNAL_WFOS_DELIVERY_OUT, JSON.stringify(wfDelivery.body));
+
+    // Idempotency: same request key returns the original delegation without a second dispatch
+    const deliveriesAfterFirst = receivedDeliveries.filter((d) => d.path === '/api/webhook').length;
+    const dup = await delegate(delegatePayload);
+    expect(dup.statusCode).toBe(200);
+    expect(dup.json()).toMatchObject({ duplicate: true, taskId, externalTaskId });
+    expect(receivedDeliveries.filter((d) => d.path === '/api/webhook').length).toBe(deliveriesAfterFirst);
+
+    // Failure handling: Workforce OS rejects a wrong secret -> SIGNAL task fails closed with a failed receipt
+    wfosWebhookSecret = 'x'.repeat(40);
+    const rejected = await delegate({ ...delegatePayload, idempotencyKey: 'rotated-secret-attempt' });
+    expect(rejected.statusCode).toBe(502);
+    expect(rejected.json().httpStatus).toBe(403);
+    wfosWebhookSecret = wfSecret;
+
+    // Task-view sync (GET /api/tasks/:id) maps A2A states and closes the SIGNAL task
+    const sync = () =>
+      app.inject({
+        method: 'POST',
+        url: `/api/projects/${projectAId}/integrations/workforce-os/tasks/${taskId}/sync`,
+        headers: hdr(ownerCookie),
+      });
+    const working = await sync();
+    expect(working.statusCode).toBe(200);
+    expect(working.json()).toMatchObject({ status: 'running', remoteState: 'TASK_STATE_WORKING', final: false });
+    wfosTaskStates.set(externalTaskId, 'review');
+    expect((await sync()).json().status).toBe('awaiting_approval');
+    wfosTaskStates.set(externalTaskId, 'completed');
+    const done = await sync();
+    expect(done.json()).toMatchObject({ status: 'completed', remoteState: 'TASK_STATE_COMPLETED', final: true });
+    // Cross-project sync of the same task id is denied
+    const crossSync = await app.inject({
+      method: 'POST',
+      url: `/api/projects/${projectBId}/integrations/workforce-os/tasks/${taskId}/sync`,
+      headers: hdr(ownerCookie),
+    });
+    expect(crossSync.statusCode).toBe(404);
+
+    // Signed relay callback (SIGNAL-native): bad signature, replay and closed-task protections
+    const second = await delegate({ ...delegatePayload, idempotencyKey: 'second-task' });
+    expect(second.statusCode).toBe(201);
+    const secondTaskId = second.json().taskId as string;
+    const wfBody = JSON.stringify({ taskId: secondTaskId, status: 'completed', costCents: 12, summary: 'Schema draft ready' });
+    const wfHeaders = (body: string, secret: string) => ({
+      'content-type': 'application/json',
+      'x-signal-timestamp': ts,
+      'x-signal-signature': `sha256=${signHmacSha256Hex(`${ts}.${body}`, secret)}`,
+    });
+    const badSig = await app.inject({ method: 'POST', url: `/api/webhooks/workforce-os/${projectAId}`, headers: wfHeaders(wfBody, 'wrong-secret'), payload: wfBody });
+    expect(badSig.statusCode).toBe(401);
+    const noTs = await app.inject({
       method: 'POST',
       url: `/api/webhooks/workforce-os/${projectAId}`,
-      headers: {
-        'content-type': 'application/json',
-        'x-signal-timestamp': ts,
-        'x-signal-signature': `sha256=${signHmacSha256Hex(`${ts}.${wfBody}`, wfSecret)}`,
-      },
+      headers: { 'content-type': 'application/json', 'x-signal-signature': `sha256=${signHmacSha256Hex(wfBody, wfSecret)}` },
       payload: wfBody,
     });
+    expect(noTs.statusCode).toBe(401);
+    const crossProject = await app.inject({ method: 'POST', url: `/api/webhooks/workforce-os/${projectBId}`, headers: wfHeaders(wfBody, wfSecret), payload: wfBody });
+    expect(crossProject.statusCode).toBe(401); // project B has no Workforce OS secret
+    const wfCb = await app.inject({ method: 'POST', url: `/api/webhooks/workforce-os/${projectAId}`, headers: wfHeaders(wfBody, wfSecret), payload: wfBody });
     expect(wfCb.statusCode).toBe(200);
     expect(wfCb.json().status).toBe('completed');
+    const replay = await app.inject({ method: 'POST', url: `/api/webhooks/workforce-os/${projectAId}`, headers: wfHeaders(wfBody, wfSecret), payload: wfBody });
+    expect(replay.statusCode).toBe(409);
+    expect(replay.json().error).toContain('REPLAY_REJECTED');
+    const lateBody = JSON.stringify({ taskId: secondTaskId, status: 'failed', deliveryKey: 'late-1' });
+    const late = await app.inject({ method: 'POST', url: `/api/webhooks/workforce-os/${projectAId}`, headers: wfHeaders(lateBody, wfSecret), payload: lateBody });
+    expect(late.statusCode).toBe(404); // closed tasks cannot be reopened by a later callback
 
     const receipts = await app.inject({
       method: 'GET',
@@ -734,7 +916,7 @@ describe('SIGNAL V2.1 final workflows, Ownvero sibling contracts, OAuth lifecycl
       [`/api/projects/${projectAId}/integrations/google_gsc/oauth/initiate`, { redirectUri: 'http://127.0.0.1:5173/cb' }],
       [`/api/projects/${projectAId}/integrations/ovelio/sync-outbound`, { hookUrl: `${contractBaseUrl}/h`, contact: { email: 'a@b.c' } }],
       [`/api/projects/${projectAId}/integrations/prospectra/handoff`, { prospectId: 'p1', endpointUrl: `${contractBaseUrl}/p` }],
-      [`/api/projects/${projectAId}/integrations/workforce-os/delegate`, { endpointUrl: `${contractBaseUrl}/w`, objective: 'test' }],
+      [`/api/projects/${projectAId}/integrations/workforce-os/delegate`, { endpointUrl: `${contractBaseUrl}/api/webhook`, agentId: wfosAgentId, objective: 'test' }],
     ] as const) {
       const blocked = await app.inject({ method: 'POST', url, headers: hdr(ownerCookie), payload });
       expect(blocked.statusCode).toBe(423);
