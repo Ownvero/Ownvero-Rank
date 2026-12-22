@@ -7,8 +7,8 @@
 - **Exclusive UI Library**: Meta **Astryx** (`@astryxdesign/core@0.7.17`, `@astryxdesign/theme-stone@0.7.17`, verified via `@astryxdesign/cli doctor`).
 - **Icons**: Single line icon set (`lucide-react`, 16px, 1.5 stroke) aligned in fixed-width columns. Zero emojis anywhere in interface chrome.
 
-## Unslop 5-Line Direction (derived from SIGNAL, applied before implementation)
-- **Product**: SIGNAL is a commercial search, AI visibility, and adaptive optimisation workbench for in-house growth teams and agencies.
+## Unslop 5-Line Direction (derived from Ownvero Rank, applied before implementation)
+- **Product**: Ownvero Rank is a commercial search, AI visibility, and adaptive optimisation workbench for in-house growth teams and agencies.
 - **Character**: Exact, editorial, instrument-grade.
 - **World**: Pressroom telemetry and precision cartography — warm stone neutrals (`@astryxdesign/theme-stone`), hairline ink rules, and calibrated data figures.
 - **Moments**: (1) The primary multi-engine visibility & organic ranking trajectory chart on the Command Centre and AI Visibility views, where each engine carries a restrained, purposeful series hue; (2) The 10-stage Optimisation Loop & Evidence Inspector showing real diffed content, citation provenance, and measured confidence intervals.

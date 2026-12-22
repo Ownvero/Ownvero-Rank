@@ -1,4 +1,4 @@
-# SIGNAL V2.1 resume ledger
+# Ownvero Rank V2.1 resume ledger
 
 **Branch:** `completion/signal-v2.1`, mirrored to `claude/brave-maxwell-e5uan4`. Do not modify `main`.
 **Updated:** 15 December 2026
@@ -8,7 +8,7 @@
 
 | # | Milestone | Status | Commits |
 | --- | --- | --- | --- |
-| 1 | Workforce OS delegation fixed against the real `Ownvero/ai-workforce-operating-system` contract. OVELIO and PROSPECTRA contracts verified. PROSPECTRA CSV export. Replay-safe callbacks. | DONE | `d5261fc` |
+| 1 | Ownvero Automate delegation fixed against the real `Ownvero/ai-workforce-operating-system` contract. Ownvero CRM and Ownvero Leads contracts verified. Ownvero Leads CSV export. Replay-safe callbacks. | DONE | `d5261fc` |
 | 2 | UI for every V2.1 API, with loading, empty, error, permission and suspended states, deep links, dark mode, responsive layouts and keyboard support | DONE | `d927379`, `3c6ae5a` |
 | 3 | Non-blocking page snapshots (202 building, stale within bounds, exact parity) and validation at 100k URLs / 1M observations | DONE | `cd39648` |
 | 4 | Security: sibling SSRF, project scope on resource-ID routes, MCP scope test | DONE | `a34e848`, `5f85f49`, `75d4594` |
@@ -57,5 +57,5 @@ Browser journeys run in sequence against one API, because e2e bootstraps the QA 
 1. Founder: download the RC2 kit from private storage ([STORAGE.md](docs/v2/release/STORAGE.md)), check it against [SHA256SUMS](docs/v2/release/SHA256SUMS), install it, and work through [FOUNDER-TESTING-GUIDE.md](docs/v2/FOUNDER-TESTING-GUIDE.md) and [FOUNDER-ACCEPTANCE.md](docs/v2/FOUNDER-ACCEPTANCE.md).
 2. Operations: run `scripts/release-rehearsal.sh` on native ARM64 hardware.
 3. Founders: take the four licence decisions in [LICENSE-TRANSITION.md](docs/v2/LICENSE-TRANSITION.md).
-4. Legal: SIGNAL licence; review the [notices and source-offer pack](docs/legal/README.md); assemble the source bundle.
+4. Legal: Ownvero Rank licence; review the [notices and source-offer pack](docs/legal/README.md); assemble the source bundle.
 5. Engineering: rescan the images before any wider distribution.

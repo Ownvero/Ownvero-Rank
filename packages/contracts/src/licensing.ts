@@ -8,7 +8,7 @@ import crypto from 'node:crypto';
  * without phone-home checks.
  *
  * Commercial cost separation:
- * The perpetual license grants software ownership/usage rights for SIGNAL itself.
+ * The perpetual license grants software ownership/usage rights for Ownvero Rank itself.
  * Ongoing infrastructure hosting (PostgreSQL/Docker/Vercel), third-party search data
  * providers (e.g. DataForSEO), and AI model inference (BYOK) are customer-borne and
  * billed directly by each customer's chosen providers.
@@ -17,7 +17,7 @@ import crypto from 'node:crypto';
 export type LicenseTier = 'starter' | 'agency' | 'enterprise';
 
 export const PERPETUAL_COST_SEPARATION_NOTICE =
-  'Perpetual software license covers SIGNAL application usage rights offline with no vendor phone-home. Ongoing hosting, search-data APIs, and AI inference costs are separate and paid directly to your chosen BYOK providers.';
+  'Perpetual software license covers Ownvero Rank application usage rights offline with no vendor phone-home. Ongoing hosting, search-data APIs, and AI inference costs are separate and paid directly to your chosen BYOK providers.';
 
 export interface LicenseEntitlements {
   tier: LicenseTier;

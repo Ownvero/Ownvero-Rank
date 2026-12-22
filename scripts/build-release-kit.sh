@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build a SIGNAL release kit from a commit: source archive, amd64 and arm64
+# Build an Ownvero Rank release kit from a commit: source archive, amd64 and arm64
 # image archives, the installer and SHA256SUMS.
 #
 #   bash scripts/build-release-kit.sh <output-dir> [commit]   (default: HEAD)

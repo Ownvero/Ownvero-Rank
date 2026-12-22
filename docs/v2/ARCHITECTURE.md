@@ -1,4 +1,4 @@
-# SIGNAL V2 architecture and operator guide
+# Ownvero Rank V2 architecture and operator guide
 
 For the 14 December build through migration 0014, start with [installation and recovery](INTERNAL-TESTING.md). Use PostgreSQL 16. The instructions below describe the earlier 0009 checkout.
 
@@ -12,7 +12,7 @@ Use this guide for a fresh installation or an upgrade from PostgreSQL schema 000
 
 | Component | Responsibility | Operational boundary |
 | --- | --- | --- |
-| [React 19 workspace](../../apps/web/src/App.tsx) | SIGNAL light and dark themes built on Astryx, [navigation](../../apps/web/src/navigation.ts), filtered reads and user actions | The URL carries route, workspace, project, range and selected filters. Keep sensitive data out of shareable query strings. Preferences are browser-local. Saved views belong to a workspace user. |
+| [React 19 workspace](../../apps/web/src/App.tsx) | Ownvero Rank light and dark themes built on Astryx, [navigation](../../apps/web/src/navigation.ts), filtered reads and user actions | The URL carries route, workspace, project, range and selected filters. Keep sensitive data out of shareable query strings. Preferences are browser-local. Saved views belong to a workspace user. |
 | [Fastify API](../../apps/api/src/app.ts) | Session and API token authentication, permissions, project reads, changes, schedules and approvals | [Membership checks](../../apps/api/src/auth.ts) resolve `x-signal-tenant`. A bearer token is bound to one tenant. Cookie-authenticated writes require `x-requested-with: signal`. The tenant or project in a URL grants no access. |
 | [Drizzle and PostgreSQL](../../packages/db/src/client.ts) | Source of record for tenant data, encrypted provider credentials, observations, jobs, reservations, content and approvals | Production requires PostgreSQL. The [vault](../../packages/db/src/crypto.ts) uses AES-256-GCM. Keep the original master secret available separately for recovery. Treat documents, prompts, logs and exports as sensitive data. |
 | [Durable queue](../../packages/jobs/src/queue.ts) and [job handlers](../../apps/api/src/job-runtime.ts) | Enqueue, reserve spend, claim work, checkpoint, retry and settle | PostgreSQL coordinates claims with `FOR UPDATE SKIP LOCKED`. Expired claims may be retried. A database transaction cannot undo an external HTTP request. Reconcile provider receipts before replaying uncertain work. |

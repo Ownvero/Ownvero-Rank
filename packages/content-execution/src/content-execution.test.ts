@@ -59,7 +59,7 @@ describe('@signal/content-execution', () => {
     expect(moved.filter(row => row.type === 'added')).toHaveLength(1);
   });
 
-  it('audits Agent Commerce readiness, computes diffs, generates briefs, and normalizes OVELIO webhooks', () => {
+  it('audits Agent Commerce readiness, computes diffs, generates briefs, and normalizes Ownvero CRM webhooks', () => {
     const html = `<html><head><link rel="ucp" href="/.well-known/ucp.json"><script type="application/ld+json">{"@context":"https://schema.org","@type":"Service","areaServed":"Bristol","offers":{"@type":"Offer","price":"180"}}</script></head><body><p>From £180</p><a href="/quote">Request Quote</a><a href="tel:+441170000000">Call</a></body></html>`;
     const commerce = auditAgentCommerceReadiness('https://swdr.co.uk/services', html);
     expect(commerce.score).toBe(100);

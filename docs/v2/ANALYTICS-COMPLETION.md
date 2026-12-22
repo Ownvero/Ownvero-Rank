@@ -13,7 +13,7 @@
 
 - Search analysts investigate changes in imported traffic and decide which pages need review.
 - The interface stays quiet, precise and compact.
-- The existing SIGNAL report supplies the spacing, type and palette.
+- The existing Ownvero Rank report supplies the spacing, type and palette.
 - One chart compares measured history with estimates. Tables expose the underlying weeks.
 - Each decision retains its source, date and link back to the evidence.
 

@@ -1,5 +1,5 @@
 /**
- * Proprietary SIGNAL Search Simulation Engine.
+ * Proprietary Ownvero Rank Search Simulation Engine.
  * Tests candidate content interventions against a controlled local Okapi BM25 +
  * passage extractability + verifiable-evidence retrieval sandbox BEFORE spending
  * money on live engine probes or publishing.

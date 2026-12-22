@@ -1,6 +1,6 @@
-# SIGNAL Compact Evidence-Led Skill Library
+# Ownvero Rank Compact Evidence-Led Skill Library
 
-Ten high-signal operational skills distilled from the surveyed SEO/GEO skill repositories, stripped of speculative tactics and bound to SIGNAL's deterministic verification gates.
+Ten high-signal operational skills distilled from the surveyed SEO/GEO skill repositories, stripped of speculative tactics and bound to Ownvero Rank's deterministic verification gates.
 
 | Skill | Purpose | Provenance |
 | :--- | :--- | :--- |

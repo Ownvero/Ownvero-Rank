@@ -257,7 +257,7 @@ function LinkIntersect({ projectId, primaryDomain, onProspect }: { projectId: st
     ...(canRun ? [{ key: 'a', header: 'Action', align: 'end' as const, renderCell: (r: IntersectRow) => <Button size="sm" variant="ghost" label="Add prospect" isDisabled={busy} onClick={() => void addProspect(r)} /> }] : []),
   ];
   return (
-    <PanelCard title="Link intersect" description="Paste referring domains from your own competitor backlink exports. SIGNAL compares them with your stored active backlinks; nothing is fetched or estimated.">
+    <PanelCard title="Link intersect" description="Paste referring domains from your own competitor backlink exports. Ownvero Rank compares them with your stored active backlinks; nothing is fetched or estimated.">
       <NoticeBanner notice={notice} onDismiss={() => setNotice(null)} />
       <Grid columns={{ minWidth: 220, max: 3 }} gap={2} align="end">
         <TextArea label="Competitor referring domains" description="One competitor per line: competitor.com: domain-a.com, domain-b.com" value={text} onChange={setText} rows={4} />
@@ -354,7 +354,7 @@ function Prospects({ projectId }: { projectId: string }) {
       await apiFetch(`${pid(projectId)}/integrations/prospectra/handoff`, post({ prospectId: id, endpointUrl: endpoint.trim() }));
       await state.reload();
     }, 'Approved prospect delivered with a signed receipt.');
-  const exportCsv = () => run(() => downloadProtected(`${pid(projectId)}/integrations/prospectra/export.csv`, 'signal-prospectra.csv'), 'PROSPECTRA import file downloaded. Import it in PROSPECTRA → Import.');
+  const exportCsv = () => run(() => downloadProtected(`${pid(projectId)}/integrations/prospectra/export.csv`, 'signal-prospectra.csv'), 'Ownvero Leads import file downloaded. Import it in Ownvero Leads → Import.');
   const columns: TableColumn<ProspectRow>[] = [
     {
       key: 'd',
@@ -397,8 +397,8 @@ function Prospects({ projectId }: { projectId: string }) {
   return (
     <PanelCard
       title="Digital PR prospects"
-      description="Every prospect needs human approval before outreach. Approved prospects export to PROSPECTRA as an import file, or go to a signed relay endpoint you control."
-      actions={canApprove ? <Button label="Export for PROSPECTRA" variant="secondary" isLoading={busy} onClick={() => void exportCsv()} /> : undefined}
+      description="Every prospect needs human approval before outreach. Approved prospects export to Ownvero Leads as an import file, or go to a signed relay endpoint you control."
+      actions={canApprove ? <Button label="Export for Ownvero Leads" variant="secondary" isLoading={busy} onClick={() => void exportCsv()} /> : undefined}
     >
       <NoticeBanner notice={notice} onDismiss={() => setNotice(null)} />
       <LoadState state={state} isEmpty={!state.data?.prospects.length && !canResearch} emptyTitle="No prospects yet">
@@ -425,7 +425,7 @@ function Prospects({ projectId }: { projectId: string }) {
           </Stack>
         )}
         {canApprove && (
-          <TextInput label="Signed relay endpoint (optional)" description="HTTPS endpoint you operate that verifies x-signal-signature. Leave blank to use the PROSPECTRA import file." value={endpoint} onChange={setEndpoint} placeholder="https://relay.example/prospectra" />
+          <TextInput label="Signed relay endpoint (optional)" description="HTTPS endpoint you operate that verifies x-signal-signature. Leave blank to use the Ownvero Leads import file." value={endpoint} onChange={setEndpoint} placeholder="https://relay.example/prospectra" />
         )}
         <Table idKey="id" density="compact" data={state.data?.prospects ?? []} columns={columns} emptyState={false} />
       </LoadState>

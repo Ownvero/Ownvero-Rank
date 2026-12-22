@@ -505,7 +505,7 @@ CREATE TABLE IF NOT EXISTS publish_connectors (
 );
 CREATE INDEX IF NOT EXISTS publish_connectors_tenant_project_idx ON publish_connectors(tenant_id, project_id);
 
--- Executable AI Workforce tasks & run history (Central Assistant + 6 Specialists)
+-- Executable Ownvero Automate tasks & run history (Central Assistant + 6 Specialists)
 CREATE TABLE IF NOT EXISTS automation_tasks (
   id TEXT PRIMARY KEY,
   tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,

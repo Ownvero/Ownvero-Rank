@@ -776,7 +776,7 @@ export const oauthStates = pgTable('oauth_states', {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
-/** Signed bidirectional integration delivery receipts (OVELIO, PROSPECTRA, Workforce OS). */
+/** Signed bidirectional integration delivery receipts (Ownvero CRM, Ownvero Leads, Ownvero Automate). */
 export const externalIntegrationReceipts = pgTable('external_integration_receipts', {
   id: text('id').primaryKey(),
   tenantId: text('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }),

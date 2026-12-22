@@ -1,8 +1,8 @@
-# SIGNAL V2.1 operations guide
+# Ownvero Rank V2.1 operations guide
 
 15 December 2026 · [Founder testing guide](FOUNDER-TESTING-GUIDE.md) · [Release decision](../../RELEASE_DECISION.md) · [Security record](SECURITY-COMPLETION.md)
 
-This guide installs, upgrades, backs up, restores and rolls back a self-hosted SIGNAL V2.1 on Linux. Every procedure here was rehearsed on disposable Compose projects; the transcripts are linked from each section. Use fictional or approved test data while SIGNAL is in internal testing.
+This guide installs, upgrades, backs up, restores and rolls back a self-hosted Ownvero Rank V2.1 on Linux. Every procedure here was rehearsed on disposable Compose projects; the transcripts are linked from each section. Use fictional or approved test data while Ownvero Rank is in internal testing.
 
 ## Requirements
 
@@ -45,7 +45,7 @@ The installer:
 Options: `--dir <path>` and `--project <compose project name>`. Then:
 
 1. **Copy `.env` to protected recovery storage.** Without `SIGNAL_MASTER_KEY` the encrypted credentials in the database cannot be recovered. A new key cannot decrypt an old vault.
-2. Open <http://127.0.0.1:5173>, choose **Set up SIGNAL** and enter `SIGNAL_BOOTSTRAP_TOKEN` from `.env`. Only one owner can be claimed this way.
+2. Open <http://127.0.0.1:5173>, choose **Set up Ownvero Rank** and enter `SIGNAL_BOOTSTRAP_TOKEN` from `.env`. Only one owner can be claimed this way.
 
 Verified: [fresh install transcript and smoke results](evidence/v21/install/) (13/13 on amd64, 13/13 on arm64 under emulation).
 
@@ -163,7 +163,7 @@ The arm64 images were built and tested under QEMU user-mode emulation on an x86-
 
 Licences are verified locally with no network call. An owner enters the key under **Settings → Projects, license & backup** (`POST /api/admin/license`).
 
-* `SIG-PERP-V2-…` keys carry an Ed25519 signature. Set `SIGNAL_LICENSE_PUBLIC_KEY` (PEM) in `.env` to verify them. Without it, SIGNAL runs Starter entitlements and states why.
+* `SIG-PERP-V2-…` keys carry an Ed25519 signature. Set `SIGNAL_LICENSE_PUBLIC_KEY` (PEM) in `.env` to verify them. Without it, Ownvero Rank runs Starter entitlements and states why.
 * Legacy v1 keys are still accepted but are not cryptographically protected. See the [security record](SECURITY-COMPLETION.md#findings-still-open). The move to signed keys is described in [LICENSE-TRANSITION.md](LICENSE-TRANSITION.md). Put the public key in `.env` as a quoted multi-line value.
 
 ## Building images yourself

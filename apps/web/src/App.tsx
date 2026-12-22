@@ -199,7 +199,7 @@ export function App({ session, signOut }: SessionContextValue) {
     window.addEventListener('keydown', key);
     return () => { window.removeEventListener('popstate', update); window.removeEventListener('keydown', key); };
   }, [session]);
-  useEffect(() => { document.title = [sections[activeSection], project?.name, 'SIGNAL'].filter(Boolean).join(' · '); }, [activeSection, project]);
+  useEffect(() => { document.title = [sections[activeSection], project?.name, 'Ownvero Rank'].filter(Boolean).join(' · '); }, [activeSection, project]);
 
   async function saveView() {
     if (!saveName?.trim() || saving) return;
@@ -252,8 +252,8 @@ export function App({ session, signOut }: SessionContextValue) {
     } }}
       header={collapsed ? undefined : <Stack direction="horizontal" justify="between" align="center" paddingInline={2} paddingBlock={2}>
         <Stack direction="horizontal" gap={2} align="center">
-          <Icon icon={AudioLines} color="accent" size="lg" />
-          <Text type="large" size="xl" weight="bold">SIGNAL</Text>
+          <img src="/icon.svg" width={28} height={28} alt="" />
+          <Text type="large" size="xl" weight="bold">Ownvero Rank</Text>
         </Stack>
         <IconButton icon={<Icon icon={Plus} size="sm" />} variant="ghost" size="sm" label="Add a website" onClick={() => go('onboarding')} />
       </Stack>}
@@ -318,7 +318,7 @@ export function App({ session, signOut }: SessionContextValue) {
         if (active.current === route) move({ ...route, filters: cleanFilters({ ...route.filters, ...patch }) }, push);
       } }}>
       <V21Role.Provider value={currentMembership?.role}>
-      <CommandPalette label="Search SIGNAL" isOpen={palette} onOpenChange={setPalette} searchSource={commands}
+      <CommandPalette label="Search Ownvero Rank" isOpen={palette} onOpenChange={setPalette} searchSource={commands}
         onValueChange={id => commands.items.find(i => i.id === id)?.run()}
         renderItem={item => <Stack direction="horizontal" align="center" justify="between" gap={3}>
           <Text size="sm" maxLines={1}>{item.label}</Text><Text size="sm" color="secondary">{item.kind}</Text>
@@ -392,7 +392,7 @@ export function App({ session, signOut }: SessionContextValue) {
             error ? null : (
               <EmptyState
                 title="No projects yet"
-                description="Enter a website address. SIGNAL reads the site, shows what it found, and starts auditing once you confirm."
+                description="Enter a website address. Ownvero Rank reads the site, shows what it found, and starts auditing once you confirm."
                 actions={<Button label="Add a website" variant="primary" onClick={() => setActiveSection('onboarding')} />}
               />
             )

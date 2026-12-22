@@ -1,4 +1,4 @@
-"""Audit two imported HTML fixtures on a disposable, loopback-only SIGNAL demo."""
+"""Audit two imported HTML fixtures on a disposable, loopback-only Ownvero Rank demo."""
 import json
 import os
 from pathlib import Path
@@ -11,7 +11,7 @@ base = os.getenv("SIGNAL_WEB_URL", "http://127.0.0.1:4197").rstrip("/")
 origin = urlparse(base)
 if (origin.scheme not in ("http", "https") or origin.hostname not in ("localhost", "127.0.0.1", "::1")
         or origin.username or origin.password or origin.path or origin.query or origin.fragment):
-    raise SystemExit("Use a disposable local SIGNAL server with a loopback origin.")
+    raise SystemExit("Use a disposable local Ownvero Rank server with a loopback origin.")
 project = "proj_demo_drainage"
 tenant = "tenant_demo"
 start = base + "/?tenant=" + tenant + "&project=" + project + "&section=website"

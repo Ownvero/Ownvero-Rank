@@ -1,4 +1,4 @@
-# SIGNAL V2 local performance evidence
+# Ownvero Rank V2 local performance evidence
 
 See the [14 December scale and concurrency results](PERFORMANCE-COMPLETION.md) for the updated branch and shared-host limitations.
 

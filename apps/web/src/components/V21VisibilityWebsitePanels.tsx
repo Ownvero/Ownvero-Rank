@@ -381,7 +381,7 @@ function ReviewInbox({ projectId }: { projectId: string }) {
     },
   ];
   return (
-    <PanelCard title="Review inbox" description="Replies are drafted, approved by a person, posted by you on the platform, then recorded. SIGNAL never posts replies itself.">
+    <PanelCard title="Review inbox" description="Replies are drafted, approved by a person, posted by you on the platform, then recorded. Ownvero Rank never posts replies itself.">
       <NoticeBanner notice={notice} onDismiss={() => setNotice(null)} />
       <LoadState state={state} isEmpty={!state.data?.reviews.length && !canRun} emptyTitle="No reviews imported">
         {editing && (

@@ -1,5 +1,5 @@
 """
-SIGNAL Isolated Python 3.12 Research Worker.
+Ownvero Rank Isolated Python 3.12 Research Worker.
 Provides specialist research functions without bloating the core TypeScript runtime:
 1. Main-content HTML extraction (Trafilatura-inspired boilerplate stripping, stdlib-first).
 2. Okapi BM25 + passage-level citation prominence simulation (C-SEO-Bench inspired).

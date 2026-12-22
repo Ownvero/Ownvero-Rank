@@ -1,4 +1,4 @@
-# SIGNAL V2.1 requirements register
+# Ownvero Rank V2.1 requirements register
 
 15 December 2026 · Branch `completion/signal-v2.1` · [Release decision](RELEASE_DECISION.md) · [Resume ledger](RESUME.md)
 
@@ -15,9 +15,9 @@ Each requirement of the V2.1 final completion brief carries one status:
 
 | Requirement | Status | Evidence |
 | --- | --- | --- |
-| Fix the AI Workforce OS delegation defect | **VERIFIED** | `d5261fc`. The payload now matches the repository's real contract (signed `POST /api/webhook`, `type:'run'` body). [Schema acceptance](docs/v2/evidence/v21/integrations/workforce-os-schema-verification.json); [old payload rejected](docs/v2/evidence/v21/integrations/workforce-os-schema-old-payload-rejected.json) |
-| OVELIO integration (optional) | **VERIFIED** locally / **EXTERNALLY BLOCKED** live | Signature scheme and attribution models matched to `Ownvero/ovelio@0e6318a6` ([final-workflows-v21.test.ts](apps/api/src/final-workflows-v21.test.ts)). No deployed OVELIO was available. |
-| PROSPECTRA integration (optional) | **VERIFIED** locally / **EXTERNALLY BLOCKED** live | The CSV export is accepted by PROSPECTRA's import rules ([verification](docs/v2/evidence/v21/integrations/prospectra-csv-import-verification.json)). |
+| Fix the Ownvero Automate delegation defect | **VERIFIED** | `d5261fc`. The payload now matches the repository's real contract (signed `POST /api/webhook`, `type:'run'` body). [Schema acceptance](docs/v2/evidence/v21/integrations/workforce-os-schema-verification.json); [old payload rejected](docs/v2/evidence/v21/integrations/workforce-os-schema-old-payload-rejected.json) |
+| Ownvero CRM integration (optional) | **VERIFIED** locally / **EXTERNALLY BLOCKED** live | Signature scheme and attribution models matched to `Ownvero/ovelio@0e6318a6` ([final-workflows-v21.test.ts](apps/api/src/final-workflows-v21.test.ts)). No deployed Ownvero CRM was available. |
+| Ownvero Leads integration (optional) | **VERIFIED** locally / **EXTERNALLY BLOCKED** live | The CSV export is accepted by Ownvero Leads's import rules ([verification](docs/v2/evidence/v21/integrations/prospectra-csv-import-verification.json)). |
 | Integrations stay optional, fail closed and are SSRF-safe | **VERIFIED** | Not-connected states in the UI. `a34e848` guarded HTTPS with rebinding tests ([sibling-ssrf.test.ts](packages/content-execution/src/sibling-ssrf.test.ts)). |
 | Reference repositories read-only, with no mandatory runtime dependency | **VERIFIED** | [REFERENCE-REPOSITORIES.md](docs/v2/REFERENCE-REPOSITORIES.md): eight clones, pinned, with clean working trees |
 
@@ -29,7 +29,7 @@ Each requirement of the V2.1 final completion brief carries one status:
 | Loading, empty, error, disabled and permission-denied states | **VERIFIED** | `LoadState` and `useAction` in [V21Shared.tsx](apps/web/src/components/V21Shared.tsx) map 403, 409 not-configured and 423 suspended. These were exercised in [v21-ui-check](docs/v2/evidence/v21/ui/v21-ui-check.json). |
 | Saved filters | **PARTIAL** | Saved views and URL filters from V2 apply to the V2.1 sections. The individual V2.1 panels add no saved-filter presets of their own. |
 | Light and dark, responsive, keyboard and focus | **VERIFIED** | Screenshots at 1440, 768 and 390 px plus dark mode in [evidence/v21/ui](docs/v2/evidence/v21/ui/). Keyboard checks in the V2.1 and Pages journeys. No horizontal overflow. |
-| SIGNAL identity and Astryx standards | **VERIFIED** | Astryx Doctor 0 warnings and 0 failures on the built bundle (26 pass) and the source (24 pass) ([built](docs/v2/evidence/v21/checks/astryx-doctor-built-final.txt), [source](docs/v2/evidence/v21/checks/astryx-doctor-source-final.txt)) |
+| Ownvero Rank identity and Astryx standards | **VERIFIED** | Astryx Doctor 0 warnings and 0 failures on the built bundle (26 pass) and the source (24 pass) ([built](docs/v2/evidence/v21/checks/astryx-doctor-built-final.txt), [source](docs/v2/evidence/v21/checks/astryx-doctor-source-final.txt)) |
 
 ## 3. Performance
 
@@ -57,7 +57,7 @@ Each requirement of the V2.1 final completion brief carries one status:
 | Syft SBOMs | **VERIFIED** | SPDX and CycloneDX for the source and for all four images |
 | Dependency review | **VERIFIED** | `pnpm audit`: 0 production and 0 development advisories after the Vitest update |
 | Secrets review | **VERIFIED** | gitleaks over 110 commits and the working tree: 4 matches, all triaged false positives |
-| Licence review | **PARTIAL** | [LICENSE-REGISTER.md](docs/v2/LICENSE-REGISTER.md). All production npm licences are permissive. Draft notices, the dependency inventory and the copyleft source manifest with a draft offer are in [docs/legal](docs/legal/README.md), awaiting legal review. The SIGNAL licence is **MISSING**. The source bundle is **EXTERNALLY BLOCKED**. |
+| Licence review | **PARTIAL** | [LICENSE-REGISTER.md](docs/v2/LICENSE-REGISTER.md). All production npm licences are permissive. Draft notices, the dependency inventory and the copyleft source manifest with a draft offer are in [docs/legal](docs/legal/README.md), awaiting legal review. The Ownvero Rank licence is **MISSING**. The source bundle is **EXTERNALLY BLOCKED**. |
 | Licence keys cannot be forged | **PARTIAL** | Ed25519 V2 keys are sound. Legacy v1 checksum keys can be forged from the source ([security record](docs/v2/SECURITY-COMPLETION.md#findings-still-open)). A backward-compatible [transition](docs/v2/LICENSE-TRANSITION.md) is prepared and rehearsed. Retiring v1 awaits founder approval. |
 | Independent penetration test | **EXTERNALLY BLOCKED** | — |
 

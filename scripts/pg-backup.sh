@@ -3,7 +3,7 @@ set -euo pipefail
 umask 077
 set -o noclobber
 
-# Self-hosted SIGNAL PostgreSQL backup script with SHA-256 verification.
+# Self-hosted Ownvero Rank PostgreSQL backup script with SHA-256 verification.
 # Usage: ./scripts/pg-backup.sh [output-dir]
 OUT_DIR="${1:-./backups}"
 mkdir -p "$OUT_DIR"

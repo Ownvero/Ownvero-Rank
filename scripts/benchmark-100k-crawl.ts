@@ -2,7 +2,7 @@
  * Genuine 100,000-request controlled HTTP crawl acceptance & stress verification.
  *
  * Exercises real TCP/HTTP GET acquisition over loopback against a controlled 100,000-URL
- * HTML server, persisted through SIGNAL's PostgreSQL 16 `jobs`, `crawl_frontier`,
+ * HTML server, persisted through Ownvero Rank's PostgreSQL 16 `jobs`, `crawl_frontier`,
  * `crawl_runs`, and `page_audits` schema with lease fencing:
  *   1. Interruption, stale-lease fencing & restart recovery (0 lost, 0 duplicate audits)
  *   2. Mid-flight cancellation (strict post-cancel stop)

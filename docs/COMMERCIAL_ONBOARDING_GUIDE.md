@@ -1,13 +1,13 @@
-# SIGNAL V1.0 — Commercial Demonstration & Customer Onboarding Guide
+# Ownvero Rank V1.0 — Commercial Demonstration & Customer Onboarding Guide
 
 ## 1. 10-Minute Commercial Demonstration Flow
 
 1. **Start Clean or Demo Mode**:
    - For a live customer proof-of-value, sign into a production workspace and click **Add a website** (no demo fixtures).
-   - For an offline sandbox walkthrough, boot locally with `SIGNAL_SEED_DEMO=true pnpm dev` and select **SIGNAL Demo Workspace (fictional data)** (`Harbourline Drainage (Demo)` — every seeded metric carries an explicit `Demo data` badge).
+   - For an offline sandbox walkthrough, boot locally with `SIGNAL_SEED_DEMO=true pnpm dev` and select **Ownvero Rank Demo Workspace (fictional data)** (`Harbourline Drainage (Demo)` — every seeded metric carries an explicit `Demo data` badge).
 2. **URL-First Evidence-Backed Onboarding** (`Website → Review → Plan`):
-   - Enter any public HTTPS website URL. SIGNAL fetches the homepage, `robots.txt`, and `sitemap.xml` (SSRF-protected), presenting discovered business identity, offerings, audiences, competitor candidates, starter keywords, and buyer prompts with exact source evidence.
-   - Confirm or edit findings, pick a monthly BYOK budget cap, and create the workspace. SIGNAL automatically runs an initial technical audit, registers a weekly crawl schedule, and synthesises initial opportunities.
+   - Enter any public HTTPS website URL. Ownvero Rank fetches the homepage, `robots.txt`, and `sitemap.xml` (SSRF-protected), presenting discovered business identity, offerings, audiences, competitor candidates, starter keywords, and buyer prompts with exact source evidence.
+   - Confirm or edit findings, pick a monthly BYOK budget cap, and create the workspace. Ownvero Rank automatically runs an initial technical audit, registers a weekly crawl schedule, and synthesises initial opportunities.
 3. **Overview & Provenance Honesty**:
    - Review the 4 headline KPIs (AI citation rate with Wilson 95% CI, organic/technical readiness, open opportunities, attributed revenue vs compute spend), engine comparison chart, and Search Knowledge Graph.
 4. **Search Intelligence (`Research`)**:
@@ -20,8 +20,8 @@
    - In **Opportunities**, click **Generate from evidence**, update lifecycle status (`open` → `in progress` → `verified`), and hand off to **Content**.
    - In **Content**, click **Generate grounded draft** to assemble an evidence-backed brief/draft verified by the **Factual Fidelity Gate**, inspect the visual preview & line diff, and submit a version-bound approval (`409 STALE_APPROVAL` prevents silent edits after review).
    - In **Automation**, run the **Central Assistant** or any of the 6 specialists to create real persisted DB deliverables (opportunities, content drafts, approvals, or downloadable reports), inspect the **10-Stage Optimisation Lab** (0.2–0.8 ms local BM25 simulation at £0 pre-spend), and review versioned **Strategy Memory** with one-click **Rollback**.
-8. **White-Label Binary PDF Reporting & OVELIO Attribution (`Reports`)**:
-   - Export a genuine binary `%PDF-1.4` executive report or print-ready HTML/CSV dataset branded with the agency's white-label header/footer, run an instant prospect audit, and review OVELIO revenue attribution (explicitly distinguished from incremental profit).
+8. **White-Label Binary PDF Reporting & Ownvero CRM Attribution (`Reports`)**:
+   - Export a genuine binary `%PDF-1.4` executive report or print-ready HTML/CSV dataset branded with the agency's white-label header/footer, run an instant prospect audit, and review Ownvero CRM revenue attribution (explicitly distinguished from incremental profit).
 9. **Security, BYOK Vault & Offline Perpetual License (`Settings`)**:
    - Show the AES-256-GCM BYOK vault across all 14 supported integrations with live **Test / Configure / Revoke**, Publish Connectors (WordPress REST, GitHub PR, HMAC Webhook), RBAC member management, tenant-scoped MCP API tokens, offline perpetual license verification (zero phone-home), and SHA-256 tenant backup export.
 

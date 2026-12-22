@@ -1,5 +1,5 @@
 /**
- * SIGNAL V2.1 additive migrations:
+ * Ownvero Rank V2.1 additive migrations:
  * - 0015_v21_scale_and_governance:
  *   - Statement-triggered page evidence epochs and tenant-scoped page inventory snapshots
  *     for sub-second 100,000-URL listing, filtering and exact single-page lookups.
@@ -488,7 +488,7 @@ export const v21FinalWorkflowsMigration = {
     );
     CREATE INDEX IF NOT EXISTS oauth_states_expires_idx ON oauth_states(expires_at);
 
-    -- 6. Sibling Product Integration Receipts (OVELIO, PROSPECTRA, Workforce OS)
+    -- 6. Sibling Product Integration Receipts (Ownvero CRM, Ownvero Leads, Ownvero Automate)
     CREATE TABLE IF NOT EXISTS external_integration_receipts (
       id TEXT PRIMARY KEY,
       tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,

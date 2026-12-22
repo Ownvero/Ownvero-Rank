@@ -309,7 +309,7 @@ export interface WorkforceStepLog {
 }
 
 /**
- * Genuine executable AI Workforce Orchestrator.
+ * Genuine executable Ownvero Automate Orchestrator.
  * - Sanitizes prompt text independently AND enforces RBAC tool permissions per tool call.
  * - Executes real deterministic tools over Postgres telemetry & creates real persisted artifacts.
  * - Never claims an artifact (opportunity, content brief, report, approval) was produced unless persisted.

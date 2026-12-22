@@ -1,4 +1,4 @@
-name: SIGNAL Release Gates
+name: Ownvero Rank Release Gates
 
 on:
   push:
@@ -105,4 +105,4 @@ jobs:
           docker compose up --no-build --wait --wait-timeout 120
           curl --fail --silent --show-error http://127.0.0.1:5173/api/health
           curl --fail --silent --show-error http://127.0.0.1:5173/healthz
-          docker compose logs worker | grep -F '[SIGNAL worker]' | grep -F 'started'
+          docker compose logs worker | grep -F '[Ownvero Rank worker]' | grep -F 'started'

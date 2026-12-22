@@ -1,4 +1,4 @@
-# SIGNAL V2.1 legal review pack
+# Ownvero Rank V2.1 legal review pack
 
 **Draft for legal review. Nothing here has been reviewed by a lawyer, and nothing here is a licensing decision.**
 
@@ -17,8 +17,8 @@ The npm licence register with counts per licence is [docs/v2/LICENSE-REGISTER.md
 
 ## Points for legal
 
-1. **SIGNAL's own licence is missing.** There is no LICENSE file for SIGNAL, and the repository is public. Decide the licence, or keep the repository private, before any distribution.
-2. **Copyleft components are OS packages only.** They are BusyBox, the musl utilities, the GCC runtime libraries, apk-tools, GeoIP, libidn2, xz and others, all unmodified Alpine builds. SIGNAL's own code does not link against GPL code. The production npm dependencies are permissive: MIT, ISC, Apache-2.0, BSD and BlueOak.
+1. **Ownvero Rank's own licence is missing.** There is no LICENSE file for Ownvero Rank, and the repository is public. Decide the licence, or keep the repository private, before any distribution.
+2. **Copyleft components are OS packages only.** They are BusyBox, the musl utilities, the GCC runtime libraries, apk-tools, GeoIP, libidn2, xz and others, all unmodified Alpine builds. Ownvero Rank's own code does not link against GPL code. The production npm dependencies are permissive: MIT, ISC, Apache-2.0, BSD and BlueOak.
 3. **Eight npm packages ship no licence file.** Their licence is declared only in `package.json`: `@astryxdesign/core`, `@stylexjs/stylex`, `abstract-logging`, `boolbase`, `drizzle-orm`, `pg-types`, `pgpass`, `victory-vendor`. The notices file says so for each. Decide whether to add the standard text of the declared licence.
 4. **Apache-2.0 NOTICE files** are included where the packages ship them (Part 1).
 5. **The web bundle** delivers React and the other front-end packages to browsers. Decide whether the web app needs an "Open-source notices" link to this file.

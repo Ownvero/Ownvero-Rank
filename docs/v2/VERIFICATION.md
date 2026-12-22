@@ -37,7 +37,7 @@ The original workbench was tested separately at dfc788c7. The combined applicati
 
 ---
 
-## SIGNAL V2.1 Verification Addendum (15 December 2026)
+## Ownvero Rank V2.1 Verification Addendum (15 December 2026)
 
 Verified on branch `completion/signal-v2.1` through code commit `80bb925` (Linux x86-64, Node v22.23.5, pnpm 12.21.0, PostgreSQL 16.16, Google Chrome 158). Full details in [V2.1-COMPLETION.md](V2.1-COMPLETION.md).
 

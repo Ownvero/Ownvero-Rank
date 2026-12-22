@@ -58,7 +58,7 @@ export async function createDatabase(options: CreateDatabaseOptions = {}): Promi
       idleTimeoutMillis: 10_000,
       connectionTimeoutMillis: 10_000,
     });
-    pool.on('error', (err) => console.error('[SIGNAL DB] idle client error', err.message));
+    pool.on('error', (err) => console.error('[Ownvero Rank DB] idle client error', err.message));
     const db = drizzlePg(pool, { schema });
     return {
       db,

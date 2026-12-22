@@ -1,4 +1,4 @@
-# SIGNAL V2 security decision
+# Ownvero Rank V2 security decision
 
 14 December 2026 · [Original findings](security_best_practices_report.md) · [Acceptance criteria D1–D3, D6 and D8](COMPLETION.md)
 
@@ -38,7 +38,7 @@
 
 ---
 
-## SIGNAL V2.1 Security & Governance Addendum (15 December 2026)
+## Ownvero Rank V2.1 Security & Governance Addendum (15 December 2026)
 
 Commits `0dc0745`, `72c7e4a`, `8e475c9`, and `1fb7c0f` close the remaining local software security gaps recorded in V2.0 (`apps/api/src/governance.test.ts`, `apps/api/src/access.test.ts`, `apps/api/src/search-intelligence-v21.test.ts`, `apps/api/src/agency-v21.test.ts` — verified on both PostgreSQL 16.16 and PGlite):
 
@@ -59,7 +59,7 @@ This addendum supersedes the 15 December note above that listed OS container sca
 
 | Defect | Impact before the fix | Fix and proof |
 | --- | --- | --- |
-| **Sibling integration SSRF** | OVELIO, PROSPECTRA and Workforce OS dispatch used plain `fetch` against operator-supplied endpoints. An admin-configured URL, or DNS that changed after configuration, could reach internal addresses such as cloud metadata, and could send signed bodies over plain HTTP. | `a34e848`. Every non-test sibling request uses the guarded HTTPS client, which pins the address checked at connect time. Internal, plain-HTTP and credential-bearing URLs return 400 before any delivery. Covered by [four SSRF and rebinding cases](../../packages/content-execution/src/sibling-ssrf.test.ts) and by API assertions in [final-workflows-v21.test.ts](../../apps/api/src/final-workflows-v21.test.ts). |
+| **Sibling integration SSRF** | Ownvero CRM, Ownvero Leads and Ownvero Automate dispatch used plain `fetch` against operator-supplied endpoints. An admin-configured URL, or DNS that changed after configuration, could reach internal addresses such as cloud metadata, and could send signed bodies over plain HTTP. | `a34e848`. Every non-test sibling request uses the guarded HTTPS client, which pins the address checked at connect time. Internal, plain-HTTP and credential-bearing URLs return 400 before any delivery. Covered by [four SSRF and rebinding cases](../../packages/content-execution/src/sibling-ssrf.test.ts) and by API assertions in [final-workflows-v21.test.ts](../../apps/api/src/final-workflows-v21.test.ts). |
 | **Project scope on routes keyed by resource ID** | Routes such as `/api/approvals/:approvalId/decide` carry no `:projectId`, so the project check skipped them. A project-scoped analyst or token could decide another project's approval, cancel its jobs or schedules, or read tenant-wide audit logs. | `5f85f49`. A global guard resolves each resource's project and applies the caller's per-project role. Workspace-wide controls are refused to scoped accounts. [Three cases](../../apps/api/src/project-scope-guard.test.ts) failed before the guard and pass after it. |
 | **MCP scope had no automated test** | Scope enforcement in `apps/mcp/src/index.ts` rested on code review alone. | `75d4594`. [The MCP test](../../apps/mcp/src/mcp-scope.test.ts) runs the real server over stdio. A scoped token sees only its own project, is refused for the other, and stops on revocation. The test fails when the check is removed. |
 | **Unrestorable backups** (availability) | Any dump of a 0015–0017 database failed to restore, because a function behind an index called `signal_page_key` unqualified under pg_dump's empty `search_path`. | `97c214f`. Migration `0018_restore_safe_citation_keys`, plus [a test](../../packages/db/src/migrations.pg.test.ts) that rebuilds every expression index under an empty `search_path`. The full [restore rehearsal](evidence/v21/install/rehearsal-amd64/rehearsal.log) passes. |
@@ -88,7 +88,7 @@ Tools: Trivy 0.77.0 (DB of 15 December 2026), Syft 1.57.2, gitleaks 8.30.1 and `
 | Repository (lockfile and Dockerfile) | 0 | 0 | 0 |
 | `pnpm audit --prod` (286 packages) | 0 | — | — |
 | `pnpm audit` including development (550 packages) | 0 after Vitest 3.2.7 → 4.1.12. Before the update: 2 critical and 3 moderate, all in the test runner (tinypool, @vitest/mocker). | — | — |
-| gitleaks, 110 commits and working tree | — | 4 matches, all false positives: a Workforce OS idempotency key (a SHA-256 digest), two fixed queue deduplication keys and an unsigned display label in historical seed data. No credential found. | — |
+| gitleaks, 110 commits and working tree | — | 4 matches, all false positives: an Ownvero Automate idempotency key (a SHA-256 digest), two fixed queue deduplication keys and an unsigned display label in historical seed data. No credential found. | — |
 
 The image rows describe the images in the delivered kit, scanned from the archives after installation ([reports](evidence/v21/supply-chain/), [image IDs](evidence/v21/install/kit-rc2/kit-images.txt)). Trivy's database was downloaded at 04:25 UTC on 15 December 2026. **No known vulnerability is outstanding in the release images.** New advisories appear daily, so rescan before any wider distribution. The build-time `apk upgrade` uses the optional `build_ca` secret only for proxied builds; the shipped trust store matches the base image's 118 certificates, and nothing is left in `/tmp`.
 
@@ -96,4 +96,4 @@ The image rows describe the images in the delivered kit, scanned from the archiv
 
 * **Offline licence v1 keys are forgeable (commercial blocker).** Ed25519 `SIG-PERP-V2-*` keys verify offline against `SIGNAL_LICENSE_PUBLIC_KEY`. Legacy `SIG-PERP-<tier>-<customer>-<6 hex>` keys are still accepted. Their checksum is an FNV-1a hash with a constant that ships in the source, so anyone with the source archive can produce a valid v1 key for any tier. This affects licence enforcement, not tenant data, but it must close before commercial distribution. The recommended fix is to stop accepting v1 keys after migrating any issued keys to V2. That is a product decision, so acceptance was not changed. The backward-compatible transition is prepared in [LICENSE-TRANSITION.md](LICENSE-TRANSITION.md): offline issuing of V2 replacement keys from the sales register (`scripts/license-transition.ts`, rehearsed), a customer switch-over during which v1 keeps working, and the proposed retirement change awaiting founder approval.
 * The Ed25519 public key must be configured explicitly. Without it, a V2 key degrades to Starter and the API states the reason.
-* Still **EXTERNALLY BLOCKED**: production egress and TLS policy, live CMS rollback against customer destinations, a deployed OVELIO, PROSPECTRA or Workforce OS endpoint, native ARM64 hardware, third-party penetration testing and legal clearance for distribution ([licence register](LICENSE-REGISTER.md)).
+* Still **EXTERNALLY BLOCKED**: production egress and TLS policy, live CMS rollback against customer destinations, a deployed Ownvero CRM, Ownvero Leads or Ownvero Automate endpoint, native ARM64 hardware, third-party penetration testing and legal clearance for distribution ([licence register](LICENSE-REGISTER.md)).

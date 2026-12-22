@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Validate a captured SIGNAL -> AI Workforce OS delivery body with the real `action` zod schema
+// Validate a captured Ownvero Rank -> Ownvero Automate delivery body with the real `action` zod schema
 // from a read-only Ownvero/AI-WORKFORCE-OPERATING-SYSTEM checkout (lib/contracts.ts).
 // Usage: node scripts/verify-workforce-os-payload.mjs <delivery.json> <path-to-ai-workforce-os-checkout>
 import fs from 'node:fs';

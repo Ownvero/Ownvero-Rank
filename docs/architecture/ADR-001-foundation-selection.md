@@ -2,10 +2,10 @@
 
 - **Status**: Accepted
 - **Date**: 2026-11-26
-- **Owner**: Lead Architect (SIGNAL)
+- **Owner**: Lead Architect (Ownvero Rank)
 
 ## Context
-SIGNAL requires a single, unified, commercially deployable SEO, GEO, AEO, and Search Intelligence platform built in modular TypeScript with React 19 + Astryx, PostgreSQL for concurrent workloads, MCP support, and an isolated Python worker for specialist research.
+Ownvero Rank requires a single, unified, commercially deployable SEO, GEO, AEO, and Search Intelligence platform built in modular TypeScript with React 19 + Astryx, PostgreSQL for concurrent workloads, MCP support, and an isolated Python worker for specialist research.
 
 Five open-source candidates were benchmarked directly from source:
 1. `Canonry/canonry` (`0b21ab58661c`, MIT)
@@ -25,11 +25,11 @@ Five open-source candidates were benchmarked directly from source:
 | MCP & Integrations | Fastify + MCP gateway + 20 integrations | MCP + OpenAPI | MCP + Composio | MCP + skills | Go MCP SDK |
 
 ## Decision
-**Synthesize a clean, purpose-built SIGNAL TypeScript monorepo** that:
+**Synthesize a clean, purpose-built Ownvero Rank TypeScript monorepo** that:
 1. **Adapts Canonry's proven domain architecture** (Fastify REST API, typed contracts package, pure functional intelligence modules for domain matching, cause attribution, competitor pressure, share-of-voice, and MCP server).
 2. **Adapts Elmo's proven commercial persistence & resilience patterns** (PostgreSQL via Drizzle ORM with PGlite parity for zero-config local/CI, durable job queue with exponential backoff and crash recovery, AES-256-GCM encrypted secret vault, and transparent per-operation cost metering).
 3. **Builds the entire frontend exclusively on Meta's Astryx (`@astryxdesign/core` + `@astryxdesign/theme-stone`)** refined with Damir Sokolovsky's **Unslop** discipline — avoiding carrying legacy Radix/Tailwind/Redux bloat from any upstream template.
-4. **Owns the proprietary SIGNAL Intelligence Core** (`@signal/intelligence`: Search Knowledge Graph, 5-stage Citation Failure Diagnosis, Opportunity Engine, Retrieval Simulation Engine, Adaptive Optimisation Loop, Strategy Memory, Benchmarking Network).
+4. **Owns the proprietary Ownvero Rank Intelligence Core** (`@signal/intelligence`: Search Knowledge Graph, 5-stage Citation Failure Diagnosis, Opportunity Engine, Retrieval Simulation Engine, Adaptive Optimisation Loop, Strategy Memory, Benchmarking Network).
 
 ## Consequences
 - Zero incompatible licenses (100% MIT / Apache-2.0 runtime dependencies; CC-BY-4.0 attribution for Unslop skill; unlicensed research strictly reference-only).

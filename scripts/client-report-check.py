@@ -9,7 +9,7 @@ base = os.getenv('SIGNAL_WEB_URL', 'http://127.0.0.1:4197').rstrip('/')
 origin = urlparse(base)
 if (origin.scheme not in ('http', 'https') or origin.hostname not in ('localhost', '127.0.0.1', '::1')
         or origin.username or origin.password or origin.path or origin.query or origin.fragment):
-    raise SystemExit('Use a disposable local SIGNAL server with a loopback origin.')
+    raise SystemExit('Use a disposable local Ownvero Rank server with a loopback origin.')
 out = Path(os.getenv('SIGNAL_SCREENSHOT_DIR', 'test-results/client'))
 out.mkdir(parents=True, exist_ok=True)
 axe = Path(os.environ['AXE_PATH'])

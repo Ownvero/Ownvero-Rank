@@ -1,6 +1,6 @@
 """
-SIGNAL End-to-End Customer Journey, Auth, URL Persistence, Binary PDF & Visual Verification Suite.
-Drives live SIGNAL Fastify API + Astryx 9-Section Web UI in headless Chrome via Playwright.
+Ownvero Rank End-to-End Customer Journey, Auth, URL Persistence, Binary PDF & Visual Verification Suite.
+Drives live Ownvero Rank Fastify API + Astryx 9-Section Web UI in headless Chrome via Playwright.
 """
 
 from __future__ import annotations
@@ -38,7 +38,7 @@ def run() -> None:
         # 0. Load app & complete real owner bootstrap / sign-in if prompted
         page.goto(BASE_URL + "/?tenant=tenant_demo&project=proj_demo_drainage", wait_until="networkidle")
         page.wait_for_timeout(1200)
-        if page.locator("text=Set up SIGNAL").count() > 0:
+        if page.locator("text=Set up Ownvero Rank").count() > 0:
             page.get_by_label("Your name").click()
             page.get_by_label("Your name").fill("QA Owner")
             page.get_by_label("Work email").click()
@@ -49,12 +49,12 @@ def run() -> None:
             page.get_by_label("Workspace name").fill("Harbourline Agency")
             page.wait_for_timeout(300)
             page.get_by_role("button", name="Create workspace").click()
-            page.locator("text=Set up SIGNAL").wait_for(state="hidden", timeout=15000)
+            page.locator("text=Set up Ownvero Rank").wait_for(state="hidden", timeout=15000)
             page.wait_for_timeout(1200)
             if page.locator("text=No projects yet").count() > 0:
                 page.get_by_text("Harbourline Agency").first.click()
                 page.wait_for_timeout(400)
-                page.get_by_text("SIGNAL Demo Workspace (fictional data)").first.click()
+                page.get_by_text("Ownvero Rank Demo Workspace (fictional data)").first.click()
             page.wait_for_selector("text=AI citation rate", timeout=15000)
         elif page.locator("text=Sign in").count() > 0:
             page.get_by_label("Email", exact=True).fill("qa@signal.test")
@@ -63,7 +63,7 @@ def run() -> None:
             page.wait_for_load_state("networkidle")
             if page.get_by_text("No projects yet").count():
                 page.get_by_text("Harbourline Agency").first.click()
-                page.get_by_text("SIGNAL Demo Workspace (fictional data)").first.click()
+                page.get_by_text("Ownvero Rank Demo Workspace (fictional data)").first.click()
             page.wait_for_selector("text=AI citation rate", timeout=15000)
 
         page.get_by_role("button", name="harbourline.example", exact=True).wait_for(timeout=10000)
@@ -137,7 +137,7 @@ def run() -> None:
         # 7. Automation (Real executable specialist producing persisted deliverables + synthetic benchmark label)
         page.once("dialog", lambda dialog: dialog.accept() if "discard unsaved" in dialog.message else dialog.dismiss())
         nav.get_by_text("Automation", exact=True).click()
-        page.wait_for_selector("text=SIGNAL Central Assistant & specialist delegation", timeout=10000)
+        page.wait_for_selector("text=Ownvero Rank Central Assistant & specialist delegation", timeout=10000)
         page.get_by_placeholder("e.g. Audit technical schema defects and queue fixes").fill(
             "Audit technical schema defects and draft an evidence-grounded update"
         )
@@ -149,9 +149,9 @@ def run() -> None:
         page.wait_for_selector("text=Synthetic algorithm benchmark", timeout=10000)
         checks.append({"check": "07_automation_real_deliverables_and_benchmark_label", "passed": True})
 
-        # 8. Reports (Genuine binary %PDF-1.4 report generation & download verification + OVELIO attribution notice)
+        # 8. Reports (Genuine binary %PDF-1.4 report generation & download verification + Ownvero CRM attribution notice)
         nav.get_by_text("Reports", exact=True).click()
-        page.wait_for_selector("text=OVELIO revenue attribution", timeout=10000)
+        page.wait_for_selector("text=Ownvero CRM revenue attribution", timeout=10000)
         page.wait_for_selector("text=All-time totals use conversion events", timeout=10000)
         qs = parse_qs(urlparse(page.url).query)
         project_id = qs.get("project", [""])[0]
@@ -195,7 +195,7 @@ def run() -> None:
         page.wait_for_selector("text=No vendor phone-home", timeout=10000)
         checks.append({"check": "09_settings_integration_test_and_license", "passed": True})
 
-        # 10. Dark mode SIGNAL theme verification
+        # 10. Dark mode Ownvero Rank theme verification
         nav.get_by_role("button", name="Dark").click()
         nav.get_by_text("Overview", exact=True).click()
         page.wait_for_selector("text=AI citation rate", timeout=10000)

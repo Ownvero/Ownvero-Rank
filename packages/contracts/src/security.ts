@@ -1,5 +1,5 @@
 /**
- * Security primitives for SIGNAL:
+ * Security primitives for Ownvero Rank:
  * 1. SSRF outbound URL guard blocking loopback, private RFC1918, link-local, metadata, and non-HTTP(S) schemes.
  * 2. Prompt-injection resistance scanner & untrusted-content delimiter wrapper.
  */

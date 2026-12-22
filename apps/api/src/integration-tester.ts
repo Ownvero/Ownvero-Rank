@@ -105,8 +105,8 @@ export async function testProviderConnection(params: {
         status: validFormat ? 'connected' : 'auth_failed',
         latencyMs: Date.now() - started,
         message: validFormat
-          ? 'OVELIO HMAC-SHA256 webhook contract secret verified locally (inbound events validated with ±5 min replay window).'
-          : 'OVELIO signing secret must be at least 16 characters.',
+          ? 'Ownvero CRM HMAC-SHA256 webhook contract secret verified locally (inbound events validated with ±5 min replay window).'
+          : 'Ownvero CRM signing secret must be at least 16 characters.',
       };
     } else if (provider === 'gsc') {
       url = 'https://www.googleapis.com/webmasters/v3/sites';

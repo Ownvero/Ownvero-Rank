@@ -75,7 +75,7 @@ export function VisibilityCapture({ initial, data, integrations, close, onSettin
         <Stack gap={1}>
           <Text weight="semibold">{manual ? 'Analyse a pasted response' : 'Collect a new response'}</Text>
           <Text size="sm" color="secondary">
-            {manual ? 'Extract brand mentions and linked URLs using SIGNAL. The text is saved as imported evidence. No key or provider spend is needed.'
+            {manual ? 'Extract brand mentions and linked URLs using Ownvero Rank. The text is saved as imported evidence. No key or provider spend is needed.'
               : 'Uses a connected provider. API answers and search snapshots can differ from what an individual user sees.'}
           </Text>
         </Stack>

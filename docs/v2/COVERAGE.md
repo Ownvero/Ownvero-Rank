@@ -1,4 +1,4 @@
-# SIGNAL V2 requirement coverage
+# Ownvero Rank V2 requirement coverage
 
 Read the [14 December register](COMPLETION.md) first for changed capabilities and remaining requirements. The rows below preserve the earlier baseline.
 
@@ -114,7 +114,7 @@ Paths use [api](../../apps/api/src/), [web](../../apps/web/src/), [views](../../
 | Product and offer markup, pricing, quotation and agent readiness | PARTIAL | `content/studio.ts`, `content/content-execution.test.ts`, journeys · website | C/E · Page heuristics need product-level schema validation, catalogue and category checks, facet handling and Merchant Center reconciliation. |
 | Traditional and AI product visibility, leads, bookings, purchases and revenue | PARTIAL | `api/portfolio.ts`, `api/portfolio.test.ts`, `content/studio.ts` | E · Join observed product IDs to consented events. Project-level conversion value cannot establish item-level attribution. |
 
-## 11. SIGNAL intelligence engine
+## 11. Ownvero Rank intelligence engine
 
 | Scope | Status | Implementation and checks | Remaining work |
 | --- | --- | --- | --- |
@@ -138,7 +138,7 @@ Paths use [api](../../apps/api/src/), [web](../../apps/web/src/), [views](../../
 | --- | --- | --- | --- |
 | Branded executive HTML and PDF, dataset CSV, prospect audit and scheduled generation | PARTIAL | `content/reporting.ts`, `content/pdf-generator.ts`, `api/completion-routes.ts`, `api/job-runtime.ts`, `api/hardening.test.ts`, journeys · reports | A/B · New reports separate conversion events, currency and evidence origin. Add period selection and reconcile legacy archives. Add reusable layouts and configurable technical, keyword, competitor, local, commerce, visibility and campaign reports. |
 | XLSX, scheduled delivery and client-facing views | MISSING | — | E · Test safe spreadsheet cells, private delivery, scoped access, expiry and revocation. |
-| Signed OVELIO events, GA4, Search Console and Bing | CONTRACT VERIFIED | `api/api.test.ts`, `content/studio.ts`, `search/first-party-adapters.ts`, `search/search-completion.test.ts` | A/E · Persist GA4 history, support independent CRM and conversion imports, distinguish observed, modelled and self-reported credit and reconcile deduplicated totals. |
+| Signed Ownvero CRM events, GA4, Search Console and Bing | CONTRACT VERIFIED | `api/api.test.ts`, `content/studio.ts`, `search/first-party-adapters.ts`, `search/search-completion.test.ts` | A/E · Persist GA4 history, support independent CRM and conversion imports, distinguish observed, modelled and self-reported credit and reconcile deduplicated totals. |
 | Agency portfolio, permissions, assignment and approvals | PARTIAL | `api/portfolio.ts`, `db/auth.ts`, `db/auth.test.ts`, `api/content-revisions.test.ts` | B/E · Add project-specific client roles, approval history and client-visible activity with cross-client denial tests. |
 
 ## 14. Data, providers and commercial integrity

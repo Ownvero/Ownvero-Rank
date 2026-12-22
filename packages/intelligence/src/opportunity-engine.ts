@@ -1,7 +1,7 @@
 import type { DiagnosisStage, Opportunity } from '@signal/contracts';
 
 /**
- * Proprietary SIGNAL Opportunity Engine.
+ * Proprietary Ownvero Rank Opportunity Engine.
  * Prioritises actions transparently by commercial value, evidence strength,
  * statistical confidence, compute/execution cost, effort, and factual/SEO risk.
  */

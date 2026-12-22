@@ -241,7 +241,7 @@ export function registerTechnicalDepthRoutes(app: FastifyInstance, db: SignalDb)
 
     reply.header('Cache-Control', 'private, no-store');
     if (format === 'xlsx') {
-      const buf = await workbook(`SIGNAL Crawl Issues · ${crawlId}`, headers, rows.slice(0, 10_000));
+      const buf = await workbook(`Ownvero Rank Crawl Issues · ${crawlId}`, headers, rows.slice(0, 10_000));
       return reply
         .type(workbookMime)
         .header('Content-Disposition', `attachment; filename="crawl-issues-${crawlId}.xlsx"`)

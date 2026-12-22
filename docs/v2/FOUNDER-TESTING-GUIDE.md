@@ -1,16 +1,16 @@
-# SIGNAL V2.1 founder testing guide
+# Ownvero Rank V2.1 founder testing guide
 
 15 December 2026 · [Operations guide](OPERATIONS-V2.1.md) · [Acceptance checklist](FOUNDER-ACCEPTANCE.md) · [Release decision](../../RELEASE_DECISION.md)
 
-This guide takes you through SIGNAL V2.1 in about two hours on a disposable installation. It tells you where each V2.1 capability is, what a correct result looks like and what SIGNAL deliberately will not do. Record each result in the [acceptance checklist](FOUNDER-ACCEPTANCE.md).
+This guide takes you through Ownvero Rank V2.1 in about two hours on a disposable installation. It tells you where each V2.1 capability is, what a correct result looks like and what Ownvero Rank deliberately will not do. Record each result in the [acceptance checklist](FOUNDER-ACCEPTANCE.md).
 
-**Ground rules for this test.** Use fictional or approved data. Do not enter live supplier keys, customer credentials or real contact details. Do not connect a real CMS destination. SIGNAL never invents volume, rankings, traffic, authority or revenue. Where no evidence exists, it shows *unavailable* or an empty state. Count any invented number as a defect.
+**Ground rules for this test.** Use fictional or approved data. Do not enter live supplier keys, customer credentials or real contact details. Do not connect a real CMS destination. Ownvero Rank never invents volume, rankings, traffic, authority or revenue. Where no evidence exists, it shows *unavailable* or an empty state. Count any invented number as a defect.
 
 ## 1. Install (10 minutes)
 
 1. Put the release kit in an empty directory and run `bash install.sh`. It ends with the address and next steps.
 2. Copy `signal-v2.1/.env` to protected storage.
-3. Open <http://127.0.0.1:5173>, choose **Set up SIGNAL**, enter the bootstrap token from `.env` and create your owner account.
+3. Open <http://127.0.0.1:5173>, choose **Set up Ownvero Rank**, enter the bootstrap token from `.env` and create your owner account.
 4. Expected: four healthy services (`docker compose … ps`), 18 migration records ending at `0018_restore_safe_citation_keys`, and an empty workspace with no sample data.
 
 ## 2. Core journeys from V2
@@ -31,8 +31,8 @@ Run the V2 checklist items first: onboarding from pasted HTML, a search-performa
 | Pages at scale | **Pages** | Open the inventory on a project with evidence, then import more evidence. | A cold start shows *Preparing the page inventory*. A refresh keeps the table visible with *Updating with new evidence*. Totals always match the evidence. |
 | Editorial review | **Content → Review & scheduling** | Comment on a version, resolve it and schedule an approved dispatch. | Comments stay bound to the version they were made on. A date alone cannot publish. |
 | Action closure | **Opportunities** → *Verify completed actions* | Move an action through in progress, awaiting approval and executed. | Verification needs new evidence. Marking an action executed does not verify it. |
-| Report templates and agency | **Reports** → *Report templates*, *Agency profitability* | Save a template, generate PDF and HTML, record billing and a work log. | The report is labelled *archived*: SIGNAL does not claim delivery. Profitability uses only entered amounts. |
-| Connected products | **Settings → Connected products & OAuth** | Look at OVELIO, AI Workforce OS, OAuth connections and delivery receipts without configuring them. | Each shows *Not connected yet*. Nothing is sent until an endpoint and secret are configured. Internal or plain-HTTP endpoints are refused. |
+| Report templates and agency | **Reports** → *Report templates*, *Agency profitability* | Save a template, generate PDF and HTML, record billing and a work log. | The report is labelled *archived*: Ownvero Rank does not claim delivery. Profitability uses only entered amounts. |
+| Connected products | **Settings → Connected products & OAuth** | Look at Ownvero CRM, Ownvero Automate, OAuth connections and delivery receipts without configuring them. | Each shows *Not connected yet*. Nothing is sent until an endpoint and secret are configured. Internal or plain-HTTP endpoints are refused. |
 | Project-scoped access | **Settings → Members & RBAC** | Invite an analyst limited to one project, sign in as them in a private window, and try a second project's link. | The second project is refused, including its approvals, jobs and reports. |
 | Emergency suspension | **Automation → Emergency suspend** | Suspend the workspace, try to queue a crawl, then resume. | While suspended, paid, crawl and publish actions return *Workspace is suspended*. |
 
@@ -49,7 +49,7 @@ Follow the [operations guide](OPERATIONS-V2.1.md):
 
 ## 5. What V2.1 does not claim
 
-* **No live provider data.** Without supplier accounts, SIGNAL shows no volume, rank or traffic estimates.
+* **No live provider data.** Without supplier accounts, Ownvero Rank shows no volume, rank or traffic estimates.
 * **No external delivery proof.** Webhooks and CMS writes record *submitted*, not *received*.
 * **Native ARM64 untested.** ARM64 was verified under emulation only.
 * **Not for commercial distribution.** Legal clearance and the licence findings in the [release decision](../../RELEASE_DECISION.md) remain open.

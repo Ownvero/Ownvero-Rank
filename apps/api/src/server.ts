@@ -25,7 +25,7 @@ function resolveMasterKey(): string {
   fs.mkdirSync(DATA_DIR, { recursive: true });
   const key = crypto.randomBytes(48).toString('base64');
   fs.writeFileSync(keyPath, key, { mode: 0o600 });
-  console.warn(`[SIGNAL API] Generated development master key at ${keyPath}. Set SIGNAL_MASTER_KEY in production.`);
+  console.warn(`[Ownvero Rank API] Generated development master key at ${keyPath}. Set SIGNAL_MASTER_KEY in production.`);
   return key;
 }
 
@@ -33,7 +33,7 @@ async function main() {
   const masterKey = resolveMasterKey();
   const bootstrapToken = process.env.SIGNAL_BOOTSTRAP_TOKEN;
   if (IS_PRODUCTION && !bootstrapToken) {
-    console.warn('[SIGNAL API] SIGNAL_BOOTSTRAP_TOKEN is not set: first-owner setup is locked until it is configured.');
+    console.warn('[Ownvero Rank API] SIGNAL_BOOTSTRAP_TOKEN is not set: first-owner setup is locked until it is configured.');
   }
 
   const dbHandle = await createDatabase({
@@ -44,7 +44,7 @@ async function main() {
   // Demo data is opt-in, development-only and fictional.
   const seedDemo = process.env.SIGNAL_SEED_DEMO === 'true' && !IS_PRODUCTION;
   if (process.env.SIGNAL_SEED_DEMO === 'true' && IS_PRODUCTION) {
-    console.warn('[SIGNAL API] SIGNAL_SEED_DEMO ignored in production.');
+    console.warn('[Ownvero Rank API] SIGNAL_SEED_DEMO ignored in production.');
   }
   if (seedDemo) await seedDemoWorkspace(dbHandle.db);
 
@@ -61,7 +61,7 @@ async function main() {
   });
 
   await app.listen({ port: PORT, host: HOST });
-  console.log(`[SIGNAL API] Listening on http://${HOST}:${PORT} (driver=${dbHandle.driver}, demo=${seedDemo})`);
+  console.log(`[Ownvero Rank API] Listening on http://${HOST}:${PORT} (driver=${dbHandle.driver}, demo=${seedDemo})`);
 
   const shutdown = async () => {
     await app.close();
@@ -73,6 +73,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error('[SIGNAL API] Fatal startup error:', err instanceof Error ? err.message : err);
+  console.error('[Ownvero Rank API] Fatal startup error:', err instanceof Error ? err.message : err);
   process.exit(1);
 });

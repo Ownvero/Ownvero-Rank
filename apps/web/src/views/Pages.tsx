@@ -213,7 +213,7 @@ export function Pages({data,onRefresh}:{data:OverviewResponse;onRefresh:()=>Prom
     </Grid>
     {problem?<Banner status="error" title="Unable to read pages" description={problem} endContent={<Button label="Retry" onClick={()=>setRetry(retry+1)}/>}/>:
       !inventory?<Skeleton height={180}/>:isBuilding(inventory)?<Stack gap={3}>
-        <Banner status="info" title="Preparing the page inventory" description="SIGNAL is combining audits, rankings, citations and sales for every URL. Large sites take a few seconds; this view updates by itself."/>
+        <Banner status="info" title="Preparing the page inventory" description="Ownvero Rank is combining audits, rankings, citations and sales for every URL. Large sites take a few seconds; this view updates by itself."/>
         <Skeleton height={180}/>
       </Stack>:<>
         {inventory.freshness?.state==='stale'&&<Banner status="info" title="Updating with new evidence"

@@ -1,7 +1,7 @@
 import { sanitizeUntrustedContent } from '@signal/contracts';
 
 /**
- * Executable AI Workforce:
+ * Executable Ownvero Automate:
  * One Central Assistant (`signal_assistant`) + Six Executable Specialists:
  * 1. Search Strategist (`search_strategist`)
  * 2. Technical Engineer (`technical_engineer`)
@@ -12,7 +12,7 @@ import { sanitizeUntrustedContent } from '@signal/contracts';
  *
  * Security invariant: Each specialist operates strictly inside its `allowedTools` scope.
  * External mutations NEVER execute directly; they emit a structured `proposedApproval`
- * that enters SIGNAL's version-bound Approval Gate.
+ * that enters Ownvero Rank's version-bound Approval Gate.
  */
 
 export type SpecialistAgentId =
@@ -39,7 +39,7 @@ export interface ExecutableAgentSpec {
 export const EXECUTABLE_WORKFORCE: readonly ExecutableAgentSpec[] = [
   {
     id: 'signal_assistant',
-    name: 'SIGNAL Central Assistant',
+    name: 'Ownvero Rank Central Assistant',
     role: 'Routes user goals to the right specialist, synthesizes cross-module evidence, and tracks open approvals',
     isCentralAssistant: true,
     allowedTools: ['read_overview', 'read_opportunities', 'read_knowledge_graph', 'route_specialist'],
@@ -106,7 +106,7 @@ export const EXECUTABLE_WORKFORCE: readonly ExecutableAgentSpec[] = [
   {
     id: 'performance_auditor',
     name: 'Performance Auditor',
-    role: 'Audits Core Web Vitals / Lighthouse performance, Agent Commerce readiness, experiment holdouts, and OVELIO revenue ROI',
+    role: 'Audits Core Web Vitals / Lighthouse performance, Agent Commerce readiness, experiment holdouts, and Ownvero CRM revenue ROI',
     isCentralAssistant: false,
     allowedTools: ['read_audits', 'read_experiments', 'read_revenue', 'audit_agent_commerce'],
     skills: ['agent-commerce-readiness', 'experimentation-protocol'],

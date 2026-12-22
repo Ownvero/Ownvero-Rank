@@ -244,10 +244,10 @@ export async function publishViaConnector(params: {
       redirect: 'error',
       headers,
       body: JSON.stringify({
-        title: `[SIGNAL] ${params.title} (v${params.documentVersion})`,
+        title: `[Ownvero Rank] ${params.title} (v${params.documentVersion})`,
         head: branchName,
         base: baseBranch,
-        body: `Approved SIGNAL content update (v${params.documentVersion}).\n\nFactual Fidelity Gate: ${factualGate.score}/100 (${factualGate.issues.length} issues).`,
+        body: `Approved Ownvero Rank content update (v${params.documentVersion}).\n\nFactual Fidelity Gate: ${factualGate.score}/100 (${factualGate.issues.length} issues).`,
       }),
     });
     if (!prResp.ok) throw new Error(`GitHub PR creation failed: HTTP ${prResp.status}`);

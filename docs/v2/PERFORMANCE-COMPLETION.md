@@ -54,7 +54,7 @@ SIGNAL_CRAWL_SCALE=1 pnpm exec vitest run apps/api/src/crawl-jobs.test.ts -t 'st
 
 ---
 
-## SIGNAL V2.1 Addendum — 100k-Page Snapshot & SQL Report Benchmarks (15 December 2026)
+## Ownvero Rank V2.1 Addendum — 100k-Page Snapshot & SQL Report Benchmarks (15 December 2026)
 
 Commit `6d74c27` (`0015_v21_scale_and_governance`, statement-triggered `page_inventory_snapshots`/`page_inventory_rows`, GIN `page_lookup_citation_gin`, and `apps/api/src/executive-summary.ts`) was measured on PostgreSQL 16.16 (`work_mem = 4MB`, `shared_buffers = 128MB`, 2-vCPU x86-64 Linux VM) using the exact `scripts/benchmark-pages.ts` (100,000 URLs, 371,000+ evidence rows) and `scripts/benchmark-reports.ts` workloads:
 
@@ -72,7 +72,7 @@ All 9 segment counts, 25 ranked rows, and 20 single-page detail evidence asserti
 
 ---
 
-## SIGNAL V2.1 Final — non-blocking page snapshots and scale re-validation (15 December 2026)
+## Ownvero Rank V2.1 Final — non-blocking page snapshots and scale re-validation (15 December 2026)
 
 **Host:** Linux 6.18 x86-64, 4 logical CPUs (Intel Xeon @ 2.10 GHz), 15.7 GiB RAM, Node 22.23.5. **Database:** PostgreSQL 16.15 on the same host, `shared_buffers = 1GB`, `work_mem = 4MB` (the snapshot build raises it to 256 MB for its own transaction only), `fsync` and `synchronous_commit` on, schema `0001`–`0017`. Each script creates and drops its own disposable database. All data is synthetic. Percentiles come from 20 sequential authenticated requests after one warm-up, through Fastify injection (no reverse proxy or network).
 

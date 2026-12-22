@@ -1,5 +1,5 @@
 /**
- * AI Workforce Specialist Agent & Compact SIGNAL Skill Registry.
+ * Ownvero Automate Specialist Agent & Compact Ownvero Rank Skill Registry.
  * Defines the specialist agents, reusable evidence-led skills, schedules,
  * and strict approval boundaries.
  */

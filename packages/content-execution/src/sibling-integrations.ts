@@ -25,19 +25,19 @@ async function siblingRequest(url: string, init: { method: 'GET' | 'POST'; heade
 /**
  * Ownvero sibling product integration contracts:
  *
- * 1. OVELIO (matched directly to Ownvero/OVELIO `src/server/journeys/hooks.ts` &
+ * 1. Ownvero CRM (matched directly to Ownvero/OVELIO `src/server/journeys/hooks.ts` &
  *    `src/server/insights/attribution.ts`):
  *    - Outbound signed POST to `/api/public/hooks/:hookId` with `X-OVELIO-Signature: sha256=<hex>`
  *      and `X-Delivery-Id` idempotency key.
  *    - Multi-touch attribution (`first_touch`, `last_touch`, `linear`, `u_shaped`) with exact
  *      largest-remainder minor-unit allocation summing identically to won revenue.
  *
- * 2. PROSPECTRA (optional scoped outreach contract):
+ * 2. Ownvero Leads (optional scoped outreach contract):
  *    - Human-approved outreach prospect handoff signed with `X-Signal-Signature: sha256=<hex>`,
  *      `X-Signal-Timestamp`, and `X-Delivery-Id`.
  *    - Inbound signed webhook verification for outreach status & mandatory suppression enforcement.
  *
- * 3. AI Workforce OS (optional scoped external agent delegation contract):
+ * 3. Ownvero Automate (optional scoped external agent delegation contract):
  *    - Scoped capability-bounded task delegation signed with `X-Signal-Signature: sha256=<hex>`,
  *      explicit `projectId`, `allowedCapabilities`, and `budgetCeilingCents`.
  *    - Inbound signed callback receipt verification.
@@ -178,7 +178,7 @@ export function verifySignedWebhookEnvelope(params: {
   return { ok: true };
 }
 
-/** Minimum lengths enforced by AI Workforce OS for WEBHOOK_SECRET and service bearer tokens. */
+/** Minimum lengths enforced by Ownvero Automate for WEBHOOK_SECRET and service bearer tokens. */
 export const WORKFORCE_OS_MIN_SECRET_LENGTH = 32;
 export const WORKFORCE_OS_MIN_TOKEN_LENGTH = 32;
 
@@ -189,10 +189,10 @@ export function buildWorkforceOsSignatureHeaders(
   timestamp: string = String(Math.floor(Date.now() / 1000)),
 ): Record<string, string> {
   if (secret.length < WORKFORCE_OS_MIN_SECRET_LENGTH) {
-    throw new Error(`AI Workforce OS signing secret must be at least ${WORKFORCE_OS_MIN_SECRET_LENGTH} characters.`);
+    throw new Error(`Ownvero Automate signing secret must be at least ${WORKFORCE_OS_MIN_SECRET_LENGTH} characters.`);
   }
   if (!serviceToken || serviceToken.length < WORKFORCE_OS_MIN_TOKEN_LENGTH || /\s/.test(serviceToken)) {
-    throw new Error('AI Workforce OS requires a service bearer key of at least 32 non-space characters.');
+    throw new Error('Ownvero Automate requires a service bearer key of at least 32 non-space characters.');
   }
   return {
     authorization: `Bearer ${serviceToken}`,
@@ -201,7 +201,7 @@ export function buildWorkforceOsSignatureHeaders(
   };
 }
 
-/** Maps the AI Workforce OS A2A task view (`GET /api/tasks/:id`) to SIGNAL automation task states. */
+/** Maps the Ownvero Automate A2A task view (`GET /api/tasks/:id`) to Ownvero Rank automation task states. */
 export function mapWorkforceOsTaskState(state: unknown): 'running' | 'awaiting_approval' | 'completed' | 'failed' | 'cancelled' | 'queued' {
   switch (String(state ?? '')) {
     case 'TASK_STATE_SUBMITTED':
@@ -235,7 +235,7 @@ export async function dispatchSignedSiblingWebhook(params: {
   secret: string;
   deliveryKey: string;
   payload: Record<string, unknown>;
-  /** AI Workforce OS service bearer (required for `workforce_os`). */
+  /** Ownvero Automate service bearer (required for `workforce_os`). */
   serviceToken?: string;
   allowLoopbackForTests?: boolean;
   /** Test seam: replaces DNS resolution for the guarded transport. */
@@ -283,7 +283,7 @@ export async function dispatchSignedSiblingWebhook(params: {
 }
 
 /**
- * Reads one delegated task from AI Workforce OS (`GET /api/tasks/:id` with the service bearer).
+ * Reads one delegated task from Ownvero Automate (`GET /api/tasks/:id` with the service bearer).
  * The installation origin is derived from the configured webhook URL, so the bearer never leaves that origin.
  */
 export async function fetchWorkforceOsTask(params: {
@@ -295,7 +295,7 @@ export async function fetchWorkforceOsTask(params: {
   resolver?: SiblingResolver;
 }): Promise<{ ok: boolean; httpStatus: number; state: string | null; body: unknown }> {
   const { webhookUrl, externalTaskId, serviceToken, allowLoopbackForTests } = params;
-  if (!/^[0-9a-f-]{36}$/i.test(externalTaskId)) throw new Error('Invalid AI Workforce OS task id.');
+  if (!/^[0-9a-f-]{36}$/i.test(externalTaskId)) throw new Error('Invalid Ownvero Automate task id.');
   const target = new URL(`/api/tasks/${externalTaskId}`, webhookUrl).toString();
   const res = await siblingRequest(target, {
     method: 'GET',

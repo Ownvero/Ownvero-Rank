@@ -4,9 +4,9 @@
 
 ## Scope
 
-The SIGNAL V2.1 container images contain 34 builds of unmodified Alpine Linux packages under GPL-2.0, GPL-3.0, LGPL-2.1, LGPL-3.0 or MPL-2.0, some of them dual-licensed. [corresponding-source.csv](corresponding-source.csv) lists each one with its source package, version, aports repository and the aports commit it was built from. That commit identifies the build recipe (`APKBUILD`), the patches and the checksums of the upstream source exactly.
+The Ownvero Rank V2.1 container images contain 34 builds of unmodified Alpine Linux packages under GPL-2.0, GPL-3.0, LGPL-2.1, LGPL-3.0 or MPL-2.0, some of them dual-licensed. [corresponding-source.csv](corresponding-source.csv) lists each one with its source package, version, aports repository and the aports commit it was built from. That commit identifies the build recipe (`APKBUILD`), the patches and the checksums of the upstream source exactly.
 
-SIGNAL's own code and its npm dependencies are not copyleft and are outside this scope.
+Ownvero Rank's own code and its npm dependencies are not copyleft and are outside this scope.
 
 ## Options
 
@@ -18,7 +18,7 @@ SIGNAL's own code and its npm dependencies are not copyleft and are outside this
 
 ## Draft written offer (option B)
 
-> SIGNAL includes software licensed under the GNU General Public License (version 2 or 3), the GNU Lesser General Public License (version 2.1 or 3) and the Mozilla Public License 2.0, listed in the corresponding-source manifest supplied with this release. For at least three years from the date you received this release, \[COMPANY LEGAL NAME\] will give anyone who has received it a complete machine-readable copy of the corresponding source code for those components, for no more than the cost of physically performing the transfer, on request to \[CONTACT ADDRESS\]. The request should quote the release, SIGNAL V2.1, and the component names.
+> Ownvero Rank includes software licensed under the GNU General Public License (version 2 or 3), the GNU Lesser General Public License (version 2.1 or 3) and the Mozilla Public License 2.0, listed in the corresponding-source manifest supplied with this release. For at least three years from the date you received this release, \[COMPANY LEGAL NAME\] will give anyone who has received it a complete machine-readable copy of the corresponding source code for those components, for no more than the cost of physically performing the transfer, on request to \[CONTACT ADDRESS\]. The request should quote the release, Ownvero Rank V2.1, and the component names.
 
 The placeholders are for legal to fill in. Do not ship this text before then.
 

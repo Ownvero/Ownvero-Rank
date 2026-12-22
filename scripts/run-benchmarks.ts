@@ -5,7 +5,7 @@ import { detectBrandInText, extractCitations } from '../packages/ai-visibility/s
 import { runAdaptiveVsFixedBenchmark, simulateContentIntervention } from '../packages/intelligence/src/index.js';
 
 /**
- * SIGNAL Independent Quantitative Acceptance Benchmark Harness.
+ * Ownvero Rank Independent Quantitative Acceptance Benchmark Harness.
  * Targets (Directive Section 11):
  * - Brand-detection precision >= 98% (reports precision, recall, F1, coverage)
  * - Citation extraction accuracy >= 98% (reports accuracy, precision, recall)
@@ -486,7 +486,7 @@ function main() {
       heldOut.technical.targetMet,
   };
 
-  const md = `# SIGNAL Measured Quantitative Benchmark Report
+  const md = `# Ownvero Rank Measured Quantitative Benchmark Report
 
 Measured on \`${summary.measuredAt}\` via \`pnpm test:benchmarks\` (\`scripts/run-benchmarks.ts\`).
 
@@ -512,9 +512,9 @@ Disjoint fictional domain never referenced in unit tests or detector rules:
 
 ## 3. Accessible Competitor Workflow & Cost Comparison
 
-> Note: Paid third-party SaaS accounts (Ahrefs, Semrush, Profound, Peec AI, Scrunch) are not directly automated or bypassed here; figures below reflect publicly documented pricing/workflows alongside SIGNAL's locally measured execution metrics.
+> Note: Paid third-party SaaS accounts (Ahrefs, Semrush, Profound, Peec AI, Scrunch) are not directly automated or bypassed here; figures below reflect publicly documented pricing/workflows alongside Ownvero Rank's locally measured execution metrics.
 
-| Capability / Workflow | SIGNAL (Measured) | Ahrefs / Semrush (Public Docs) | Profound / Peec AI / Scrunch (Public Docs) |
+| Capability / Workflow | Ownvero Rank (Measured) | Ahrefs / Semrush (Public Docs) | Profound / Peec AI / Scrunch (Public Docs) |
 | :--- | :--- | :--- | :--- |
 | Core navigation & task depth | 9-section IA; ≤ 3 clicks to research, crawl, brief, or PDF export; URL-addressable state | Multi-product suites with 20+ sub-tools; steep seat/project tiers | AI visibility monitoring focus; limited technical crawl & CMS publishing |
 | Technical page auditing speed | **${technical.msPerPage} ms/page** (27 deterministic rules + Lighthouse PSI adapter) | Cloud crawler (credit-metered per crawl) | Limited or absent full multi-page technical SEO auditing |

@@ -1,4 +1,4 @@
-# SIGNAL V1.0 — Deployment, Self-Hosting, Migration & Operations Guide
+# Ownvero Rank V1.0 — Deployment, Self-Hosting, Migration & Operations Guide
 
 ## 1. Required Production Environment Variables
 
@@ -19,10 +19,10 @@ Never commit `.env` files or production secrets to Git. Production (`NODE_ENV=pr
 
 ## 2. Hosted Deployment (Vercel + Neon PostgreSQL)
 
-SIGNAL uses Vercel Build Output API v3 (`vercel.json` + `scripts/build-vercel.mjs`).
+Ownvero Rank uses Vercel Build Output API v3 (`vercel.json` + `scripts/build-vercel.mjs`).
 
 1. **Connect Repository & Neon Database**:
-   - Link GitHub repo `kierantrestain/Seo-Signal` (`main` branch) to the SIGNAL Vercel project.
+   - Link GitHub repo `kierantrestain/Seo-Signal` (`main` branch) to the Ownvero Rank Vercel project.
    - Attach the Neon PostgreSQL integration in Vercel (automatically provisions `DATABASE_URL` and `DATABASE_URL_UNPOOLED`).
 2. **Configure Environment Variables in Vercel Project Settings**:
    - Set `SIGNAL_MASTER_KEY`, `SIGNAL_BOOTSTRAP_TOKEN`, `CRON_SECRET`, and (if using v2 signed keys) `SIGNAL_LICENSE_PUBLIC_KEY`.
@@ -92,8 +92,8 @@ Workspace owners can export a SHA-256 checksummed JSON snapshot of all tenant-sc
 
 ## 5. Offline Perpetual Licensing & Cost Separation
 
-- **Zero External License Server**: SIGNAL verifies perpetual license keys completely offline (`SIG-PERP-V2-*` Ed25519 cryptographic signatures or `SIG-PERP-*` offline keys). There is no vendor phone-home or remote kill switch.
+- **Zero External License Server**: Ownvero Rank verifies perpetual license keys completely offline (`SIG-PERP-V2-*` Ed25519 cryptographic signatures or `SIG-PERP-*` offline keys). There is no vendor phone-home or remote kill switch.
 - **Activate in UI or API**: Navigate to **Settings → Workspace → Perpetual license** or call `POST /api/admin/license` with `{ "licenseKey": "..." }`.
 - **Cost Separation**:
   - **Perpetual License**: Grants software usage rights and workspace quotas (`starter`: 3 projects / 5 members; `agency`: 25 projects / 50 members + white-label; `enterprise`: 500 projects / 500 members + white-label).
-  - **Operating & Data Costs**: Infrastructure hosting (Docker/VPS or Vercel+Neon), third-party search data (DataForSEO), and AI provider inference (OpenAI, Perplexity, Gemini, Anthropic, xAI) are customer-owned BYOK accounts protected by SIGNAL's atomic per-project monthly budget caps.
+  - **Operating & Data Costs**: Infrastructure hosting (Docker/VPS or Vercel+Neon), third-party search data (DataForSEO), and AI provider inference (OpenAI, Perplexity, Gemini, Anthropic, xAI) are customer-owned BYOK accounts protected by Ownvero Rank's atomic per-project monthly budget caps.

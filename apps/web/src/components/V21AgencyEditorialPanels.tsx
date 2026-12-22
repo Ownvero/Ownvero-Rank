@@ -288,7 +288,7 @@ export function V21AgencyPanel({ projectId }: { projectId: string }) {
     { key: 'm', header: 'Margin', align: 'end', renderCell: (r) => (r.grossMarginPct === null ? <Text size="sm" color="secondary">—</Text> : <Token size="sm" color={r.onTarget === false ? 'yellow' : 'green'} label={fmtPct(r.grossMarginPct)} />) },
   ];
   return (
-    <PanelCard title="Agency profitability" description="Current month margin from the retainer you record, logged time at your hourly cost, direct costs and SIGNAL provider spend.">
+    <PanelCard title="Agency profitability" description="Current month margin from the retainer you record, logged time at your hourly cost, direct costs and Ownvero Rank provider spend.">
       <NoticeBanner notice={notice} onDismiss={() => setNotice(null)} />
       <LoadState state={profit} isEmpty={!profit.data?.projects.length} emptyTitle="No billing profiles yet" emptyDescription="Record a retainer and hourly cost for a project to see its margin.">
         <Table idKey="projectId" density="compact" data={profit.data?.projects ?? []} columns={columns} />
@@ -432,16 +432,16 @@ function OvelioPanel({ projectId, canManage, canApprove }: { projectId: string; 
   const [hookUrl, setHookUrl] = useState('');
   const [email, setEmail] = useState('');
   const { busy, notice, setNotice, run } = useAction();
-  const rotate = () => run(async () => setSecret(await apiFetch<{ signingSecret: string; endpoint: string }>(`${pid(projectId)}/integrations/ovelio/webhook-secret`, post())), 'New OVELIO signing secret created. Copy it now; it is not shown again.');
-  const push = () => run(() => apiFetch(`${pid(projectId)}/integrations/ovelio/sync-outbound`, post({ hookUrl: hookUrl.trim(), contact: { email: email.trim() } })), 'Contact sent to OVELIO with a signed delivery receipt.');
+  const rotate = () => run(async () => setSecret(await apiFetch<{ signingSecret: string; endpoint: string }>(`${pid(projectId)}/integrations/ovelio/webhook-secret`, post())), 'New Ownvero CRM signing secret created. Copy it now; it is not shown again.');
+  const push = () => run(() => apiFetch(`${pid(projectId)}/integrations/ovelio/sync-outbound`, post({ hookUrl: hookUrl.trim(), contact: { email: email.trim() } })), 'Contact sent to Ownvero CRM with a signed delivery receipt.');
   return (
     <PanelCard
-      title="OVELIO CRM (optional)"
-      description="Revenue events from OVELIO feed multi-touch attribution. SIGNAL works fully without it."
+      title="Ownvero CRM (optional)"
+      description="Revenue events from Ownvero CRM feed multi-touch attribution. Ownvero Rank works fully without it."
       actions={<Selector label="Attribution model" value={model} onChange={(v) => typeof v === 'string' && setModel(v)} options={[{ value: 'u_shaped', label: 'U-shaped' }, { value: 'linear', label: 'Linear' }, { value: 'first_touch', label: 'First touch' }, { value: 'last_touch', label: 'Last touch' }]} />}
     >
       <NoticeBanner notice={notice} onDismiss={() => setNotice(null)} />
-      <LoadState state={attribution} isEmpty={!attribution.data?.rows.length} emptyTitle="No attributed revenue" emptyDescription="Appears when OVELIO sends conversion events with touchpoints.">
+      <LoadState state={attribution} isEmpty={!attribution.data?.rows.length} emptyTitle="No attributed revenue" emptyDescription="Appears when Ownvero CRM sends conversion events with touchpoints.">
         <Table
           idKey={(r) => `${r.channel}|${r.currency}`}
           density="compact"
@@ -462,9 +462,9 @@ function OvelioPanel({ projectId, canManage, canApprove }: { projectId: string; 
       )}
       {canApprove && (
         <Grid columns={{ minWidth: 200, max: 3 }} gap={2} align="end">
-          <TextInput label="OVELIO inbound hook URL" value={hookUrl} onChange={setHookUrl} placeholder="https://crm.example/api/public/hooks/…" />
+          <TextInput label="Ownvero CRM inbound hook URL" value={hookUrl} onChange={setHookUrl} placeholder="https://crm.example/api/public/hooks/…" />
           <TextInput label="Contact email" value={email} onChange={setEmail} />
-          <Button label="Send contact to OVELIO" variant="secondary" isLoading={busy} isDisabled={!hookUrl.trim() || !email.trim()} onClick={() => void push()} />
+          <Button label="Send contact to Ownvero CRM" variant="secondary" isLoading={busy} isDisabled={!hookUrl.trim() || !email.trim()} onClick={() => void push()} />
         </Grid>
       )}
     </PanelCard>
@@ -488,7 +488,7 @@ function WorkforcePanel({ projectId, canManage, canApprove }: { projectId: strin
     run(async () => {
       await apiFetch('/api/secrets', post({ provider: 'workforce_os', keyName: 'api_key', value: serviceKey.trim(), projectId }));
       setServiceKey('');
-    }, 'Workforce OS service key stored encrypted.');
+    }, 'Ownvero Automate service key stored encrypted.');
   const delegate = () =>
     run(async () => {
       const r = await apiFetch<{ taskId: string; externalTaskId: string | null }>(
@@ -497,32 +497,32 @@ function WorkforcePanel({ projectId, canManage, canApprove }: { projectId: strin
       );
       await receipts.reload();
       return r;
-    }, (r) => `Delegated. Workforce OS task ${r.externalTaskId ?? 'pending'}.`);
+    }, (r) => `Delegated. Ownvero Automate task ${r.externalTaskId ?? 'pending'}.`);
   const sync = (taskId: string) =>
     run(async () => {
       const r = await apiFetch<{ status: string; remoteState: string }>(`${pid(projectId)}/integrations/workforce-os/tasks/${encodeURIComponent(taskId)}/sync`, post());
       setStatuses((s) => ({ ...s, [taskId]: r.status }));
       return r;
-    }, (r) => `Workforce OS reports ${r.remoteState ?? r.status}.`);
+    }, (r) => `Ownvero Automate reports ${r.remoteState ?? r.status}.`);
   const set = (k: keyof typeof form) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
   return (
-    <PanelCard title="AI Workforce OS delegation (optional)" description="Sends an approved objective to an assignment in your AI Workforce OS installation using its signed service webhook. Nothing is sent when it is not configured.">
+    <PanelCard title="Ownvero Automate delegation (optional)" description="Sends an approved objective to an assignment in your Ownvero Automate installation using its signed service webhook. Nothing is sent when it is not configured.">
       <NoticeBanner notice={notice} onDismiss={() => setNotice(null)} />
       {canManage && (
         <Grid columns={{ minWidth: 200, max: 3 }} gap={2} align="end">
-          <Button label="Create Workforce OS signing secret" variant="ghost" isDisabled={busy} onClick={() => void rotate('workforce-os')} />
-          <Button label="Create PROSPECTRA relay secret" variant="ghost" isDisabled={busy} onClick={() => void rotate('prospectra')} />
+          <Button label="Create Ownvero Automate signing secret" variant="ghost" isDisabled={busy} onClick={() => void rotate('workforce-os')} />
+          <Button label="Create Ownvero Leads relay secret" variant="ghost" isDisabled={busy} onClick={() => void rotate('prospectra')} />
           <Stack direction="horizontal" gap={2} align="end">
-            <TextInput label="Workforce OS service key" value={serviceKey} onChange={setServiceKey} />
+            <TextInput label="Ownvero Automate service key" value={serviceKey} onChange={setServiceKey} />
             <Button label="Store key" variant="secondary" isDisabled={busy || serviceKey.trim().length < 32} onClick={() => void storeKey()} />
           </Stack>
         </Grid>
       )}
-      {secret && <Text size="xsm" wordBreak="break-all">{secret}. Set the Workforce OS value as WEBHOOK_SECRET on that installation.</Text>}
+      {secret && <Text size="xsm" wordBreak="break-all">{secret}. Set the Ownvero Automate value as WEBHOOK_SECRET on that installation.</Text>}
       {canApprove && (
         <Grid columns={{ minWidth: 180, max: 3 }} gap={2} align="end">
           <TextInput label="Webhook URL" value={form.endpointUrl} onChange={set('endpointUrl')} placeholder="https://workforce.example/api/webhook" />
-          <TextInput label="Assignment ID" value={form.agentId} onChange={set('agentId')} placeholder="UUID from Workforce OS" />
+          <TextInput label="Assignment ID" value={form.agentId} onChange={set('agentId')} placeholder="UUID from Ownvero Automate" />
           <TextInput label="Channel" value={form.channel} onChange={set('channel')} />
           <TextArea label="Objective" value={form.objective} onChange={set('objective')} rows={2} />
           <TextInput label="Budget ceiling" value={form.budget} onChange={set('budget')} />
@@ -536,7 +536,7 @@ function WorkforcePanel({ projectId, canManage, canApprove }: { projectId: strin
           data={delegated}
           columns={[
             { key: 'o', header: 'Objective', renderCell: (r) => <Text size="sm">{r.payload.input?.objective ?? '—'}</Text> },
-            { key: 'e', header: 'Workforce OS task', renderCell: (r) => <Text size="xsm" color="secondary">{r.response?.result?.id ?? '—'}</Text> },
+            { key: 'e', header: 'Ownvero Automate task', renderCell: (r) => <Text size="xsm" color="secondary">{r.response?.result?.id ?? '—'}</Text> },
             { key: 's', header: 'Status', renderCell: (r) => <Token size="sm" label={statuses[r.payload.input?.signalTaskId ?? ''] ?? 'delegated'} /> },
             { key: 'a', header: 'Action', align: 'end', renderCell: (r) => (r.payload.input?.signalTaskId ? <Button size="sm" variant="ghost" label="Check status" isDisabled={busy} onClick={() => void sync(r.payload.input!.signalTaskId!)} /> : null) },
           ]}
@@ -595,7 +595,7 @@ function FirstPartyDaily({ projectId }: { projectId: string }) {
 function Receipts({ projectId }: { projectId: string }) {
   const state = useV21Load<{ receipts: Receipt[] }>(`${pid(projectId)}/integrations/sibling-receipts`);
   return (
-    <PanelCard title="Integration delivery receipts" description="Every signed delivery to or from OVELIO, PROSPECTRA and AI Workforce OS, including rejected ones.">
+    <PanelCard title="Integration delivery receipts" description="Every signed delivery to or from Ownvero CRM, Ownvero Leads and Ownvero Automate, including rejected ones.">
       <LoadState state={state} isEmpty={!state.data?.receipts.length} emptyTitle="No deliveries yet">
         <Table
           idKey="id"

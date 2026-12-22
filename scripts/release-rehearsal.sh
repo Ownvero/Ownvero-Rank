@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Rehearse a SIGNAL release on disposable Compose projects: upgrade from an
+# Rehearse an Ownvero Rank release on disposable Compose projects: upgrade from an
 # older release, idempotent migrations, backup, restore into an empty database,
 # failed-restore recovery and rollback to the older release.
 #

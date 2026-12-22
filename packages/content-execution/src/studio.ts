@@ -4,7 +4,7 @@ import { evaluateFactualFidelity, type FactualFidelityReport } from '@signal/int
 
 /**
  * Content Studio brief generator, line-diff engine, CMS publisher adapter,
- * OVELIO CRM revenue attribution adapter, and Agent Commerce readiness auditor.
+ * Ownvero CRM revenue attribution adapter, and Agent Commerce readiness auditor.
  */
 
 export { computeLineDiff, type ContentDiffLine } from '@signal/contracts/editorial';
@@ -144,7 +144,7 @@ export function auditAgentCommerceReadiness(url: string, html: string): AgentCom
 }
 
 /**
- * Documented OVELIO CRM Adapter (integrates with OVELIO via webhook/REST rather than rebuilding CRM).
+ * Documented Ownvero CRM Adapter (integrates with Ownvero CRM via webhook/REST rather than rebuilding CRM).
  */
 export interface OvelioWebhookEvent {
   externalRef: string;

@@ -1,4 +1,4 @@
-# SIGNAL V2 completion register
+# Ownvero Rank V2 completion register
 
 Working branch [completion/signal-v2](https://github.com/Ownvero/Seo-Signal/tree/completion/signal-v2), from [dfc788c7](https://github.com/Ownvero/Seo-Signal/pull/3), 14 December 2026. This addendum supersedes individual rows of [coverage](COVERAGE.md) where evidence is newer. No production use or distribution is authorised by a test result.
 
@@ -27,7 +27,7 @@ The tests use the requested API, database, worker and browser interfaces. Local 
 
 ## Interface direction
 
-The workspace helps analysts decide which finding warrants action. Preserve the graphite SIGNAL themes, compact navigation and evidence tables. Existing research has six tools, several stacked cards and a separate provider lookup. Keep imported evidence in a dedicated table with an explicit source and date, a single comparison selector and a drilldown. Use a restrained accent for the active action and retain unknown values in every view.
+The workspace helps analysts decide which finding warrants action. Preserve the graphite Ownvero Rank themes, compact navigation and evidence tables. Existing research has six tools, several stacked cards and a separate provider lookup. Keep imported evidence in a dedicated table with an explicit source and date, a single comparison selector and a drilldown. Use a restrained accent for the active action and retain unknown values in every view.
 
 ## Defect outcomes
 
@@ -60,12 +60,12 @@ Each status applies to the full requested area. A passing local component does n
 | 07 · Technical SEO | PARTIAL | [Static crawler, checkpoints, host controls, comparisons and change previews](CRAWL-COMPLETION.md). | MISSING isolated JavaScript rendering and subrequest control, complete hreflang, arbitrary CSS/XPath and bounded regex extraction, complete site-level verification and CrUX collection. A full external crawl is EXTERNALLY BLOCKED. |
 | 08 · AI search | PARTIAL | [Provider controls](PROVIDER-COMPLETION.md), prompt evidence, imported answers, citation and brand inspection, model provenance and review tasks. | MISSING approved-fact reconciliation, robust uncertainty estimates for language analysis and complete surface coverage. Account-specific probes and consumer observations are EXTERNALLY BLOCKED. |
 | 09 · Content | PARTIAL | [Evidence briefs, revision comparison, autosave, planning, approvals](EDITORIAL-COMPLETION.md), guarded dispatch and receipts. | MISSING full semantic competitor inventories, autonomous approved calendar dispatch, independent fact verification and complete remote revision recovery. Live CMS evidence is EXTERNALLY BLOCKED. |
-| 10 · Authority and PR | PARTIAL | [Dated link comparison](INVENTORIES.md) identifies change in complete scope and tests a later target status. | MISSING a full link graph, unlinked mention discovery, prospect relationship history, reviewed outreach and PROSPECTRA integration. An authoritative link index is EXTERNALLY BLOCKED. |
+| 10 · Authority and PR | PARTIAL | [Dated link comparison](INVENTORIES.md) identifies change in complete scope and tests a later target status. | MISSING a full link graph, unlinked mention discovery, prospect relationship history, reviewed outreach and Ownvero Leads integration. An authoritative link index is EXTERNALLY BLOCKED. |
 | 11 · Local and commerce | PARTIAL | Imported business rank points and offer evidence, missing-rank handling, shared URLs and price, currency and stock conflicts. | MISSING map visualisation, listing consistency, review approval, merchant and category monitoring, Shopify and WooCommerce synchronisation and verified purchase linkage. Property access is EXTERNALLY BLOCKED. |
 | 12 · Learning | PARTIAL | Page evidence joins, click-change decomposition, dated forecast tests, intervention reviews and guarded experiments. | MISSING a full entity graph and strategy calibration against representative outcomes. Holdouts and before/after observations cannot establish causality. |
-| 13 · Action Centre | PARTIAL | Assignable reviews, queues, retries, audit records, schedules, local specialist operations and specific follow-up verification rules. | MISSING universal action-specific closure checks, one global emergency suspension control and end-to-end scoped Workforce OS integration. Stop workers and pause schedules when intervening. |
+| 13 · Action Centre | PARTIAL | Assignable reviews, queues, retries, audit records, schedules, local specialist operations and specific follow-up verification rules. | MISSING universal action-specific closure checks, one global emergency suspension control and end-to-end scoped Ownvero Automate integration. Stop workers and pause schedules when intervening. |
 | 14 · Agency | PARTIAL | Workspace roles, branded exports, weekly HTML archive, project report access with expiry and revocation. | MISSING project-limited staff roles, verified client identities, flexible report templates, regular external delivery, full workload and profitability views. Keep clients in separate workspaces. |
-| 15 · Integrations and safety | PARTIAL | [Role, destination, billing and recovery controls](SECURITY-COMPLETION.md), first-party metric validation and signed OVELIO events. | MISSING comprehensive OAuth renewal, durable first-party daily series, a general local model adapter and complete sibling product adapters. EXTERNALLY BLOCKED for live properties, commercial sources, receipt matching and production egress assurance. |
+| 15 · Integrations and safety | PARTIAL | [Role, destination, billing and recovery controls](SECURITY-COMPLETION.md), first-party metric validation and signed Ownvero CRM events. | MISSING comprehensive OAuth renewal, durable first-party daily series, a general local model adapter and complete sibling product adapters. EXTERNALLY BLOCKED for live properties, commercial sources, receipt matching and production egress assurance. |
 | 16 · Experience | PARTIAL | Astryx, saved views, deep links, desktop and mobile evidence drawers, calendar, comparison views and [reviewed screen pairs](WORKSPACE-REVIEW.html). | MISSING exhaustive nested permission, loading, failure, screen-reader and visual testing. Dense automation cards and structured details in the action drawer still need refinement. |
 | 17 · Release | PARTIAL | [Tests, build and recovery](VERIFICATION.md), [measured workloads](PERFORMANCE-COMPLETION.md), installation archives, checksums and founder guide. | MISSING native ARM64 acceptance, production-scale mixed workloads, independent security and operator sign-off. Live qualification and commercial rights remain EXTERNALLY BLOCKED. |
 
@@ -78,7 +78,7 @@ Each status applies to the full requested area. A passing local component does n
 
 ---
 
-## SIGNAL V2.1 Addendum (15 December 2026)
+## Ownvero Rank V2.1 Addendum (15 December 2026)
 
 Branch `completion/signal-v2.1` (from `06bad116673b3d8477063e0be8e371095592eef3`) reconciles the software deficiencies reported above while preserving the honest separation between locally verified engineering controls and externally blocked live/legal gates. See [V2.1-COMPLETION.md](V2.1-COMPLETION.md) for the complete register, exact commit SHAs, and benchmark tables.
 

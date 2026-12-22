@@ -1,4 +1,4 @@
-# SIGNAL V2 • integration ledger
+# Ownvero Rank V2 • integration ledger
 
 The [completion register](COMPLETION.md) records the next run against the pinned workbench, including the current branch, checks and release decision.
 

@@ -24,12 +24,12 @@ export async function seedDemoWorkspace(db: SignalDb): Promise<{
 
   await db.insert(schema.tenants).values({
     id: tenantId,
-    name: 'SIGNAL Demo Workspace (fictional data)',
+    name: 'Ownvero Rank Demo Workspace (fictional data)',
     slug: 'signal-demo',
     licenseKey: 'DEMO-NOT-A-LICENSE',
     licenseTier: 'perpetual_agency',
     whiteLabelBrand: {
-      brandName: 'SIGNAL Search Intelligence',
+      brandName: 'Ownvero Rank Search Intelligence',
       reportFooter: 'Demo data — fictional brands for evaluation only',
     },
   });
@@ -706,7 +706,7 @@ export async function seedDemoWorkspace(db: SignalDb): Promise<{
     },
   ]);
 
-  // Seed content document + pending approval + experiment + CRM revenue events (via OVELIO adapter format)
+  // Seed content document + pending approval + experiment + CRM revenue events (via Ownvero CRM adapter format)
   await db.insert(schema.contentDocuments).values({
     id: 'doc_drain_cost_guide',
     tenantId,

@@ -1,4 +1,4 @@
-# SIGNAL V2 internal evaluation guide
+# Ownvero Rank V2 internal evaluation guide
 
 14 December 2026 · [Release decision](COMPLETION.md) · [Founder checklist](FOUNDER-ACCEPTANCE.md) · [Security review](SECURITY-COMPLETION.md)
 
@@ -8,7 +8,7 @@ Use a disposable installation with fictional or approved test records. Keep supp
 
 ## Choose a package
 
-The source archive contains the application, migrations, Compose files, Python utility, MCP server, tests and documentation. Each Linux image archive contains the SIGNAL Node runtime for the API and worker plus the nginx web image. Use the matching architecture and pull the official PostgreSQL 16 Alpine image separately. A disconnected operator can transfer that image from a trusted registry in advance. The optional Python research profile requires its own Python 3.12 image. No paid API or Ownvero sibling product is needed for a local installation.
+The source archive contains the application, migrations, Compose files, Python utility, MCP server, tests and documentation. Each Linux image archive contains the Ownvero Rank Node runtime for the API and worker plus the nginx web image. Use the matching architecture and pull the official PostgreSQL 16 Alpine image separately. A disconnected operator can transfer that image from a trusted registry in advance. The optional Python research profile requires its own Python 3.12 image. No paid API or Ownvero sibling product is needed for a local installation.
 
 Use Docker Engine with BuildKit and Compose v2. Commands assume a Bash shell with OpenSSL and GNU checksum tools. Verify the trusted checksum list before unpacking. If you only have selected files, use `sha256sum --ignore-missing -c SHA256SUMS` and confirm that each required file was checked. A checksum detects changes and cannot authenticate who produced it.
 
@@ -52,7 +52,7 @@ signal_review exec -T postgres psql -U signal -d signal -c 'SELECT id FROM schem
 
 Expect four healthy services, an API status of ok and migrations through `0014_workbook_reports`. For a source-only build, use `docker compose up --build --wait` with the base file and the same environment. Do not mix source and prebuilt services from different revisions.
 
-1. Visit [the local workspace](http://127.0.0.1:5173). Use **Set up SIGNAL** and the bootstrap token in your local protected file. Choose a unique owner password. Check sign-out and sign-in. The production containers start without sample data.
+1. Visit [the local workspace](http://127.0.0.1:5173). Use **Set up Ownvero Rank** and the bootstrap token in your local protected file. Choose a unique owner password. Check sign-out and sign-in. The production containers start without sample data.
 2. Create an isolated workspace for each trust boundary. Use a redacted HTML snapshot for onboarding. A live URL initiates an outbound request. Review discovered facts before saving. Never give an agency client a staff role to limit them to one project.
 3. Follow the [acceptance checklist](FOUNDER-ACCEPTANCE.md). Do not enter live keys. Check **Automation** for schedules, running jobs and billing holds before shutting down.
 4. Use `signal_review stop` to preserve the volume. Keep the same directory, project name, architecture and secrets when restarting. Do not remove volumes during a rollback.

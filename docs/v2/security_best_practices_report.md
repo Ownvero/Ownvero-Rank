@@ -1,4 +1,4 @@
-# SIGNAL V2 security review
+# Ownvero Rank V2 security review
 
 Read the [14 December security follow-up](SECURITY-COMPLETION.md) for remediations, evidence and unresolved controls.
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-command SIGNAL installation from a release kit.
+# One-command Ownvero Rank installation from a release kit.
 #
 # Run it from the directory that holds the kit:
 #   SHA256SUMS  signal-v2.1-source.tar.gz  signal-v2.1-linux-<arch>.tar.gz  install.sh
@@ -35,7 +35,7 @@ docker compose version >/dev/null 2>&1 || fail "Docker Compose v2 is required"
 case "$(uname -m)" in
   x86_64|amd64) ARCH=amd64 ;;
   aarch64|arm64) ARCH=arm64 ;;
-  *) fail "unsupported CPU $(uname -m); SIGNAL ships amd64 and arm64 images" ;;
+  *) fail "unsupported CPU $(uname -m); Ownvero Rank ships amd64 and arm64 images" ;;
 esac
 SOURCE="$RELEASE-source.tar.gz"
 IMAGES="$RELEASE-linux-$ARCH.tar.gz"
@@ -73,7 +73,7 @@ echo "4/5 Writing secrets to $DIR/.env (owner-only)"
   } > .env
 ) || fail ".env already exists in $DIR; refusing to overwrite secrets"
 
-echo "5/5 Starting SIGNAL (Compose project: $PROJECT)"
+echo "5/5 Starting Ownvero Rank (Compose project: $PROJECT)"
 export COMPOSE_PROJECT_NAME="$PROJECT" SIGNAL_ARCH="$ARCH"
 docker compose -f docker-compose.yml -f docs/v2/compose.images.yml up --no-build --wait --wait-timeout 300
 curl -fsS http://127.0.0.1:5173/healthz >/dev/null || fail "web health check failed"
@@ -81,15 +81,15 @@ curl -fsS http://127.0.0.1:5173/api/health >/dev/null || fail "API health check 
 
 cat <<EOF
 
-SIGNAL is running at http://127.0.0.1:5173 (loopback only).
+Ownvero Rank is running at http://127.0.0.1:5173 (loopback only).
 
 Next steps:
   1. Copy $(pwd)/.env to protected recovery storage. Without SIGNAL_MASTER_KEY
      the encrypted credentials in this database cannot be recovered.
-  2. Open the address above, choose "Set up SIGNAL" and enter the
+  2. Open the address above, choose "Set up Ownvero Rank" and enter the
      SIGNAL_BOOTSTRAP_TOKEN value from .env to create the owner account.
   3. Manage the stack from $(pwd) with:
        export COMPOSE_PROJECT_NAME=$PROJECT SIGNAL_ARCH=$ARCH
        docker compose -f docker-compose.yml -f docs/v2/compose.images.yml ps
-  Put a TLS reverse proxy in front before exposing SIGNAL beyond this machine.
+  Put a TLS reverse proxy in front before exposing Ownvero Rank beyond this machine.
 EOF

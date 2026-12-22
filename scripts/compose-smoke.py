@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Production-stack smoke journey for a SIGNAL Compose installation.
+"""Production-stack smoke journey for an Ownvero Rank Compose installation.
 
 Runs entirely through the nginx web entrypoint, the way a browser would, and
 never contacts a real site: the audit uses pasted HTML and the crawl targets a

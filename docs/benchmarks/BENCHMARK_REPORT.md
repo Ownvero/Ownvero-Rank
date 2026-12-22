@@ -1,4 +1,4 @@
-# SIGNAL Measured Quantitative Benchmark Report
+# Ownvero Rank Measured Quantitative Benchmark Report
 
 Measured on `2026-12-15T00:28:36.312Z` via `pnpm test:benchmarks` (`scripts/run-benchmarks.ts`).
 
@@ -24,9 +24,9 @@ Disjoint fictional domain never referenced in unit tests or detector rules:
 
 ## 3. Accessible Competitor Workflow & Cost Comparison
 
-> Note: Paid third-party SaaS accounts (Ahrefs, Semrush, Profound, Peec AI, Scrunch) are not directly automated or bypassed here; figures below reflect publicly documented pricing/workflows alongside SIGNAL's locally measured execution metrics.
+> Note: Paid third-party SaaS accounts (Ahrefs, Semrush, Profound, Peec AI, Scrunch) are not directly automated or bypassed here; figures below reflect publicly documented pricing/workflows alongside Ownvero Rank's locally measured execution metrics.
 
-| Capability / Workflow | SIGNAL (Measured) | Ahrefs / Semrush (Public Docs) | Profound / Peec AI / Scrunch (Public Docs) |
+| Capability / Workflow | Ownvero Rank (Measured) | Ahrefs / Semrush (Public Docs) | Profound / Peec AI / Scrunch (Public Docs) |
 | :--- | :--- | :--- | :--- |
 | Core navigation & task depth | 9-section IA; ≤ 3 clicks to research, crawl, brief, or PDF export; URL-addressable state | Multi-product suites with 20+ sub-tools; steep seat/project tiers | AI visibility monitoring focus; limited technical crawl & CMS publishing |
 | Technical page auditing speed | **6.05 ms/page** (27 deterministic rules + Lighthouse PSI adapter) | Cloud crawler (credit-metered per crawl) | Limited or absent full multi-page technical SEO auditing |

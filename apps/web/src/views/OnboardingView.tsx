@@ -150,7 +150,7 @@ export function OnboardingView({ onCreated, onCancel }: { onCreated: (projectId:
           <Heading level={2}>Add a website</Heading>
           {onCancel && <Button label="Cancel" variant="ghost" onClick={onCancel} />}
         </Stack>
-        <Text color="secondary">Review what SIGNAL finds on your site before creating the project.</Text>
+        <Text color="secondary">Review what Ownvero Rank finds on your site before creating the project.</Text>
       </Stack>
       <Stepper activeStep={step} label="Onboarding progress">
         <Step step={0} label="Website" description="Address, market and goal" />
@@ -278,7 +278,7 @@ export function OnboardingView({ onCreated, onCancel }: { onCreated: (projectId:
         <Card padding={5}>
           <Stack direction="vertical" gap={4}>
             <RadioList
-              label="How much should SIGNAL do automatically?"
+              label="How much should Ownvero Rank do automatically?"
               value={mode}
               onChange={(v) => {
                 const m = MODES.find((x) => x.value === v)!;
@@ -294,7 +294,7 @@ export function OnboardingView({ onCreated, onCancel }: { onCreated: (projectId:
               label="Provider budget (USD)"
               value={budgetUsd}
               onChange={setBudgetUsd}
-              description="SIGNAL checks the provider budget before each request. Provider invoices can differ from usage estimates."
+              description="Ownvero Rank checks the provider budget before each request. Provider invoices can differ from usage estimates."
             />
             {mode !== 'essentials' && (
               <Text type="supporting" color="secondary">

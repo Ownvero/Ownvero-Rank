@@ -8,8 +8,8 @@ import { detectBrandInText, extractCitations } from '@signal/ai-visibility';
 import { evaluateFactualFidelity, runAdaptiveVsFixedBenchmark, simulateContentIntervention } from '@signal/intelligence';
 
 /**
- * SIGNAL Model Context Protocol (MCP) Server.
- * Exposes SIGNAL's deterministic auditing, brand/citation analysis, retrieval simulation,
+ * Ownvero Rank Model Context Protocol (MCP) Server.
+ * Exposes Ownvero Rank's deterministic auditing, brand/citation analysis, retrieval simulation,
  * factual fidelity gate, adaptive benchmark, and project evidence store to compatible AI agents.
  */
 async function main() {
@@ -20,7 +20,7 @@ async function main() {
   // The MCP server acts with exactly one tenant-bound API token (create one in Settings → API tokens).
   // Verified at boot AND re-checked live on every tool call so revocations and role changes apply immediately.
   const token = process.env.SIGNAL_API_TOKEN;
-  if (!token) throw new Error('SIGNAL_API_TOKEN is required (a tenant-bound SIGNAL API token)');
+  if (!token) throw new Error('SIGNAL_API_TOKEN is required (a tenant-bound Ownvero Rank API token)');
   const bootCtx = await resolveApiToken(dbHandle.db, token);
   if (!bootCtx) throw new Error('SIGNAL_API_TOKEN is invalid, expired or revoked');
 
@@ -33,7 +33,7 @@ async function main() {
     tools: [
       {
         name: 'signal_list_projects',
-        description: 'List SIGNAL projects in the workspace bound to this server\'s API token, with domain, budget, and provenance status.',
+        description: 'List Ownvero Rank projects in the workspace bound to this server\'s API token, with domain, budget, and provenance status.',
         inputSchema: { type: 'object', properties: {} },
       },
       {
@@ -56,7 +56,7 @@ async function main() {
       },
       {
         name: 'signal_audit_html',
-        description: 'Run SIGNAL deterministic technical SEO & content-readiness audit on an HTML document.',
+        description: 'Run Ownvero Rank deterministic technical SEO & content-readiness audit on an HTML document.',
         inputSchema: {
           type: 'object',
           required: ['url', 'html'],
@@ -227,7 +227,7 @@ async function main() {
       return { content: [{ type: 'text', text: JSON.stringify(report, null, 2) }] };
     }
 
-    throw new Error(`Unknown SIGNAL MCP tool: ${name}`);
+    throw new Error(`Unknown Ownvero Rank MCP tool: ${name}`);
   });
 
   const transport = new StdioServerTransport();
@@ -235,6 +235,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error('[SIGNAL MCP] Fatal error:', err);
+  console.error('[Ownvero Rank MCP] Fatal error:', err);
   process.exit(1);
 });

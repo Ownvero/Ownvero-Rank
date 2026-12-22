@@ -19,7 +19,7 @@ async function main() {
     poolMax: 4,
   });
   const idleMs = Number(process.env.SIGNAL_WORKER_IDLE_MS ?? 5000);
-  console.log(`[SIGNAL worker] ${workerId} started`);
+  console.log(`[Ownvero Rank worker] ${workerId} started`);
   const shutdown = () => {
     stopping = true;
   };
@@ -28,18 +28,18 @@ async function main() {
   while (!stopping) {
     try {
       const s = await drainQueue({ db, masterKey, workerId, deadlineMs: 55_000, maxJobs: 50 });
-      if (s.processed || s.schedulesEnqueued) console.log(`[SIGNAL worker] ${JSON.stringify(s)}`);
+      if (s.processed || s.schedulesEnqueued) console.log(`[Ownvero Rank worker] ${JSON.stringify(s)}`);
       if (!s.processed) await new Promise((r) => setTimeout(r, idleMs));
     } catch (err) {
-      console.error('[SIGNAL worker] tick failed:', err instanceof Error ? err.message : err);
+      console.error('[Ownvero Rank worker] tick failed:', err instanceof Error ? err.message : err);
       await new Promise((r) => setTimeout(r, idleMs * 2));
     }
   }
   await close();
-  console.log(`[SIGNAL worker] ${workerId} stopped`);
+  console.log(`[Ownvero Rank worker] ${workerId} stopped`);
 }
 
 main().catch((err) => {
-  console.error('[SIGNAL worker] fatal:', err instanceof Error ? err.message : err);
+  console.error('[Ownvero Rank worker] fatal:', err instanceof Error ? err.message : err);
   process.exit(1);
 });

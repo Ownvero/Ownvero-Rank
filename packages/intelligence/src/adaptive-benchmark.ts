@@ -2,7 +2,7 @@ import type { EngineId } from '@signal/contracts';
 import { learnFromVerifiedOutcome, selectAdaptiveStrategy, type StrategyRecord } from './adaptive-engine.js';
 
 /**
- * Benchmarks SIGNAL's contextual UCB1 adaptive strategy selector against
+ * Benchmarks Ownvero Rank's contextual UCB1 adaptive strategy selector against
  * fixed-rule and uniform baselines across a multi-engine environment
  * (AutoGEO / AgenticGEO evaluation methodology).
  */

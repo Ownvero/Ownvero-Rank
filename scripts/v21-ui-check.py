@@ -1,4 +1,4 @@
-"""SIGNAL V2.1 workspace panels: browser journey on a disposable loopback demo.
+"""Ownvero Rank V2.1 workspace panels: browser journey on a disposable loopback demo.
 
 Run after e2e_browser_check.py (which creates the QA owner) against an empty demo database with no
 worker, no provider keys and no tunnel. It opens every V2.1 panel by deep link, performs local
@@ -223,8 +223,8 @@ with sync_playwright() as pw:
         # configuration is refused with no outbound request; receipts list renders.
         open_tab("settings", tab="connected")
         heading("Search & analytics connections (OAuth)")
-        heading("OVELIO CRM (optional)")
-        heading("AI Workforce OS delegation (optional)")
+        heading("Ownvero CRM (optional)")
+        heading("Ownvero Automate delegation (optional)")
         heading("Daily first-party series")
         heading("Integration delivery receipts")
         no_load_errors("settings connected")
@@ -235,7 +235,7 @@ with sync_playwright() as pw:
         page.get_by_label("Assignment ID").fill(str(uuid.uuid4()))
         page.get_by_label("Objective").fill("Refresh the drainage pricing page")
         button("Delegate").click()
-        notice(r"Not connected yet\. Generate an AI Workforce OS signing secret")
+        notice(r"Not connected yet\. Generate an Ownvero Automate signing secret")
         page.get_by_label("Paste CSV export").fill("day,dimension,sessions\n2026-12-01,organic,120\n2026-12-02,organic,\nbad,organic,1")
         page.get_by_text("1 rows skipped").first.wait_for()
         button("Import 2 rows").click()

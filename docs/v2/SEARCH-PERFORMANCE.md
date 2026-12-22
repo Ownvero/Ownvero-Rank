@@ -1,6 +1,6 @@
 # Investigate Google Search Console performance
 
-In **Research → Search performance → Import CSV**, select **Download template**. The [CSV template](../../apps/web/public/templates/search-console-daily.csv) contains only headers. Fill one row per **date, query and landing page together**. For a seven-day comparison, collect 14 consecutive days. The import sends the CSV to your SIGNAL server. It requires no Google connection or paid provider.
+In **Research → Search performance → Import CSV**, select **Download template**. The [CSV template](../../apps/web/public/templates/search-console-daily.csv) contains only headers. Fill one row per **date, query and landing page together**. For a seven-day comparison, collect 14 consecutive days. The import sends the CSV to your Ownvero Rank server. It requires no Google connection or paid provider.
 
 ## Get the right rows
 
@@ -52,7 +52,7 @@ See [Weekly outlook and portfolio comparisons](ANALYTICS-COMPLETION.md) to inspe
 - **CTR opportunities.** Both windows need at least 100 impressions, an average position change of at most one place and a CTR drop of at least one percentage point. Ordering uses the CTR drop as a fraction multiplied by current impressions. This prioritises investigation. It makes no forecast of recoverable clicks.
 - **Page overlap.** A query qualifies if at least two pages each received ten or more impressions on a shared date, on at least two dates in the current period. The URLs can differ across dates. Check search intent and canonicals before consolidating pages. Overlap alone cannot establish cannibalisation.
 
-The [explorer](../../apps/web/src/components/SearchPerformance.tsx) uses imported `gsc_csv` rows only. The separate first-party keyword sync cannot reconstruct this daily history. SIGNAL cannot verify whether an uploaded file came from Google or whether it contains every row.
+The [explorer](../../apps/web/src/components/SearchPerformance.tsx) uses imported `gsc_csv` rows only. The separate first-party keyword sync cannot reconstruct this daily history. Ownvero Rank cannot verify whether an uploaded file came from Google or whether it contains every row.
 
 ## Convert saved JSON locally
 

@@ -1,4 +1,4 @@
-# SIGNAL Independent Capability Audit & Commercial Release Gate
+# Ownvero Rank Independent Capability Audit & Commercial Release Gate
 
 Classification key (Master Directive Section 2):
 - **LIVE VERIFIED** — Executed end to end against real PostgreSQL, real browser/HTTP runtime, or real deterministic local engine with measured evidence. Never assigned from mocked third-party HTTP responses.
@@ -8,7 +8,7 @@ Classification key (Master Directive Section 2):
 - **MISSING** — Not implemented.
 - **BLOCKED** — Requires external credentials, customer consent, or environment access not available in this sandbox.
 
-Last audited: 2026-11-30 (SIGNAL V1.0.0 Commercial Release), branch `main`.
+Last audited: 2026-11-30 (Ownvero Rank V1.0.0 Commercial Release), branch `main`.
 
 ## 1. Spending, Security & Infrastructure Hardening
 
@@ -33,10 +33,10 @@ Last audited: 2026-11-30 (SIGNAL V1.0.0 Commercial Release), branch `main`.
 | Website Intelligence: Multi-page crawler, RFC 9309 robots AI-bot policy, **contextual internal linking opportunities**, orphan pages, crawl diffs, 27-rule technical & a11y audit, AI crawler logs | **LIVE VERIFIED** (crawler/audit/links/logs) · **CONTRACT VERIFIED** (PageSpeed/Lighthouse API) | `site-crawler.ts`, `opportunity-generator.ts`, `run-benchmarks.ts` (27/27 + 10/10 held-out, 0 FP), `hardening.test.ts` |
 | AI Visibility: 8 AI surfaces + 2 organic SERP (no organic-as-AI citation fabrication, honest `409` when unconfigured) | **LIVE VERIFIED** (detectors/UI/DB) · **CONTRACT VERIFIED** (live provider HTTP) | `provider-registry.ts`, `provider-adapters.test.ts`, `run-benchmarks.ts` (100% primary & 100% held-out precision) |
 | Versioned Strategy Memory, Regression Guardrail, Reversible Rollback, Experiment Creation & Pre-Spend BM25 Simulation | **LIVE VERIFIED** (API/DB/rollback) · **SIMULATED** (synthetic UCB1 benchmark explicitly labelled) | `adaptive-engine.ts`, `outcomes.ts`, `app.ts`, `hardening.test.ts` |
-| Executable AI Workforce (Central Assistant + 6 specialists, dynamic intent, white-label reports, cascading cancel, task retry) | **LIVE VERIFIED** | `workforce-runtime.ts`, `completion-routes.ts`, `hardening.test.ts`, Playwright E2E |
+| Executable Ownvero Automate (Central Assistant + 6 specialists, dynamic intent, white-label reports, cascading cancel, task retry) | **LIVE VERIFIED** | `workforce-runtime.ts`, `completion-routes.ts`, `hardening.test.ts`, Playwright E2E |
 | External Publishing Connectors (WordPress REST, GitHub PR, HMAC Webhook — create/update/disconnect, version guard & rollback) | **LIVE VERIFIED** (CRUD/guards) · **CONTRACT VERIFIED** (external HTTP publish/rollback) | `connectors.ts`, `completion-routes.ts`, `completion.test.ts`, `hardening.test.ts` |
-| Commercial Reporting, Binary `%PDF-1.4` Export, Multi-Workspace Download, OVELIO Attribution & Offline Ed25519 Perpetual Licensing | **LIVE VERIFIED** | `pdf-generator.ts`, `licensing.ts` (Ed25519 offline + cost separation), `hardening.test.ts`, Playwright E2E (`5,559`-byte `%PDF-1.4`) |
-| Integration Centre (14 providers incl. OVELIO) with Configure/Reconnect, Live Test & Revoke | **LIVE VERIFIED** (route/UI/unconfigured honesty) · **CONTRACT VERIFIED** (live provider auth ping) | `integration-tester.ts`, `completion-routes.ts`, `hardening.test.ts`, Playwright E2E |
+| Commercial Reporting, Binary `%PDF-1.4` Export, Multi-Workspace Download, Ownvero CRM Attribution & Offline Ed25519 Perpetual Licensing | **LIVE VERIFIED** | `pdf-generator.ts`, `licensing.ts` (Ed25519 offline + cost separation), `hardening.test.ts`, Playwright E2E (`5,559`-byte `%PDF-1.4`) |
+| Integration Centre (14 providers incl. Ownvero CRM) with Configure/Reconnect, Live Test & Revoke | **LIVE VERIFIED** (route/UI/unconfigured honesty) · **CONTRACT VERIFIED** (live provider auth ping) | `integration-tester.ts`, `completion-routes.ts`, `hardening.test.ts`, Playwright E2E |
 | 9-Section Responsive Astryx Stone UI (Desktop 1440px, Tablet 768px, Mobile 390px, Light & Dark Stone, collapsible SideNav) | **LIVE VERIFIED** | `astryx doctor --built .` (`pass: 25, warn: 2, fail: 0`, `[ok] built-astryx-purity`), Playwright E2E (12/12, 0 errors) |
 | Self-Hosted Docker Production Stack (non-root Node 22 runtime, Nginx web proxy, healthchecks, PG backup/restore scripts) & GitHub Actions CI | **LIVE VERIFIED** | `docker build --target runtime`, `docker build --target web`, `docker compose config -q`, `.github/workflows/release-gates.yml` |
 | Hosted Vercel + Neon Production Deployment Verification | **LIVE VERIFIED** (local Build Output API v3) · **BLOCKED** (live Vercel/Neon credentials) | `pnpm build:vercel` clean (`.vercel/output`). No Vercel CLI token or Neon `DATABASE_URL` is mounted in this VM; pushing `main` triggers connected Vercel deployment once Vercel project env vars are verified. |

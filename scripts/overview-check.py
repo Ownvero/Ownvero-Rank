@@ -17,7 +17,7 @@ base = os.getenv("SIGNAL_WEB_URL", "http://127.0.0.1:4197").rstrip("/")
 origin = urlparse(base)
 if (origin.scheme not in ("http", "https") or origin.hostname not in ("localhost", "127.0.0.1", "::1")
         or origin.username or origin.password or origin.path or origin.query or origin.fragment):
-    raise SystemExit("Use a disposable local SIGNAL server with a loopback origin.")
+    raise SystemExit("Use a disposable local Ownvero Rank server with a loopback origin.")
 axe = Path(os.getenv("AXE_PATH", ""))
 if not axe.is_file():
     raise SystemExit("Set AXE_PATH to the local axe-core axe.min.js.")

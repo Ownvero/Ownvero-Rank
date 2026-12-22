@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Self-hosted SIGNAL PostgreSQL restore script with SHA-256 verification.
+# Self-hosted Ownvero Rank PostgreSQL restore script with SHA-256 verification.
 # Usage: ./scripts/pg-restore.sh <backup-file.sql.gz>
 BACKUP_FILE="${1:-}"
 if [[ -z "$BACKUP_FILE" || ! -f "$BACKUP_FILE" ]]; then

@@ -49,7 +49,7 @@ export function AuthGate({ children }: { children: (ctx: SessionContextValue) =>
       if (attempt.current !== request) return;
       const status = (err as { status?: number }).status;
       if (status !== 401) {
-        setState({ kind: 'unreachable', message: err instanceof Error ? err.message : 'SIGNAL API unavailable' });
+        setState({ kind: 'unreachable', message: err instanceof Error ? err.message : 'Ownvero Rank API unavailable' });
         return;
       }
       try {
@@ -60,7 +60,7 @@ export function AuthGate({ children }: { children: (ctx: SessionContextValue) =>
         );
       } catch (e) {
         if (attempt.current !== request) return;
-        setState({ kind: 'unreachable', message: e instanceof Error ? e.message : 'SIGNAL API unavailable' });
+        setState({ kind: 'unreachable', message: e instanceof Error ? e.message : 'Ownvero Rank API unavailable' });
       }
     }
   }, []);
@@ -87,9 +87,9 @@ export function AuthGate({ children }: { children: (ctx: SessionContextValue) =>
       <Center role="main" axis="both" padding={6} minHeight="100vh">
         <VStack gap={4} hAlign="center" width="100%" maxWidth={400}>
           <VStack gap={2} hAlign="center">
-            <Icon icon={Radar} size="lg" color="accent" />
+            <img src="/icon.svg" width={44} height={44} alt="" />
             <Text type="body" weight="bold" size="lg">
-              SIGNAL
+              Ownvero Rank
             </Text>
           </VStack>
           <Text size="sm" color="secondary">Search intelligence by Ownvero</Text>
@@ -97,7 +97,7 @@ export function AuthGate({ children }: { children: (ctx: SessionContextValue) =>
           {state.kind === 'unreachable' && (
             <Card padding={8} width="100%">
               <VStack gap={4} hAlign="stretch">
-                <Banner status="error" title="Cannot reach SIGNAL" description={state.message} />
+                <Banner status="error" title="Cannot reach Ownvero Rank" description={state.message} />
                 <Button label="Try again" variant="primary" onClick={() => void refresh()} />
               </VStack>
             </Card>
@@ -206,7 +206,7 @@ function SetupCard({ tokenRequired, onCreated }: { tokenRequired: boolean; onCre
       <VStack gap={4} hAlign="stretch">
         <VStack gap={1} hAlign="center">
           <Heading level={2} accessibilityLevel={1}>
-            Set up SIGNAL
+            Set up Ownvero Rank
           </Heading>
           <Text type="body" color="secondary" size="sm" justify="center">
             Create the owner account for this deployment.

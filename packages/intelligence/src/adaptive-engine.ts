@@ -2,7 +2,7 @@ import type { CitationFailureDiagnosis, EngineId, OptimisationStage } from '@sig
 import { simulateContentIntervention, type SimulationDocument, type RetrievalSimulationResult } from './simulation-engine.js';
 
 /**
- * Proprietary SIGNAL Adaptive Optimisation Engine, Strategy Memory,
+ * Proprietary Ownvero Rank Adaptive Optimisation Engine, Strategy Memory,
  * Factual Fidelity Gate, Opt-In k-Anonymised Benchmarking Network,
  * and 10-Stage Closed-Loop Orchestrator.
  *
@@ -330,7 +330,7 @@ export interface OptimisationLoopTrace {
 }
 
 /**
- * Runs stages 1-7 of the 10-stage SIGNAL Closed Optimisation Loop up to the human Approval Gate:
+ * Runs stages 1-7 of the 10-stage Ownvero Rank Closed Optimisation Loop up to the human Approval Gate:
  * Observe -> Diagnose -> Select -> Generate -> Simulate -> Validate -> Approve (halted for explicit human sign-off).
  * Stages 8-10 (Execute -> Measure -> Learn) run only after explicit approval transition.
  */

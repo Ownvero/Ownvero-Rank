@@ -87,7 +87,7 @@ export default function ClientReport() {
       <Card padding={4}>
       <VStack gap={8}>
         {!report ? <VStack gap={4} paddingBlockStart={10}>
-          <Text weight="semibold" color="accent">SIGNAL</Text>
+          <Text weight="semibold" color="accent">Ownvero Rank</Text>
           <Heading level={1}>Client report</Heading>
           <Text color="secondary">Enter the code shared by your project team to compare the last 30 days with the previous period.</Text>
           <TextInput label="Access code" type="password" value={code} onChange={setCode} autoComplete="off"
@@ -97,7 +97,7 @@ export default function ClientReport() {
         </VStack> : <>
           <VStack gap={6} paddingBlockEnd={4}>
             <HStack gap={3} vAlign="center" justify="between" wrap="wrap">
-              <Text color="accent" weight="semibold">{report.brand || 'SIGNAL'}</Text>
+              <Text color="accent" weight="semibold">{report.brand || 'Ownvero Rank'}</Text>
               <Button label="Close report" onClick={() => setReport(undefined)} />
             </HStack>
             <Heading level={1}>{report.name}</Heading>

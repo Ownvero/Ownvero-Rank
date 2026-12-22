@@ -18,7 +18,7 @@ import {
 import { signHmacSha256Hex } from '@signal/content-execution';
 import { buildApiServer } from './app.js';
 
-describe('SIGNAL V2.1 final workflows, Ownvero sibling contracts, OAuth lifecycle & exhaustive isolation', () => {
+describe('Ownvero Rank V2.1 final workflows, Ownvero sibling contracts, OAuth lifecycle & exhaustive isolation', () => {
   let handle: DatabaseHandle;
   let app: Awaited<ReturnType<typeof buildApiServer>>;
   let contractServer: http.Server;
@@ -32,7 +32,7 @@ describe('SIGNAL V2.1 final workflows, Ownvero sibling contracts, OAuth lifecycl
   const masterKey = crypto.randomBytes(32).toString('hex');
   const receivedDeliveries: Array<{ path: string; headers: http.IncomingHttpHeaders; body: unknown }> = [];
   let oauthTokenCounter = 0;
-  // AI Workforce OS installation state for the contract emulator (Ownvero/AI-WORKFORCE-OPERATING-SYSTEM @ 6f8caf1)
+  // Ownvero Automate installation state for the contract emulator (Ownvero/AI-WORKFORCE-OPERATING-SYSTEM @ 6f8caf1)
   let wfosWebhookSecret = '';
   const wfosServiceToken = `svc_${crypto.randomBytes(24).toString('hex')}`;
   const wfosRunsByKey = new Map<string, string>();
@@ -40,7 +40,7 @@ describe('SIGNAL V2.1 final workflows, Ownvero sibling contracts, OAuth lifecycl
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const wfosAgentId = '7d1f6c8e-2b9a-4c43-9e3a-5a1f0b6c2d11';
 
-  /** Port of AI Workforce OS `route()` + `verifyWebhook()` + strict `run` action schema for POST /api/webhook. */
+  /** Port of Ownvero Automate `route()` + `verifyWebhook()` + strict `run` action schema for POST /api/webhook. */
   function emulateWorkforceOsWebhook(req: http.IncomingMessage, bytes: Buffer): { status: number; body: unknown } {
     const token = (req.headers.authorization ?? '').match(/^Bearer (\S{32,8192})$/)?.[1];
     if (!token) return { status: 403, body: { error: 'Authenticated webhook required' } };
@@ -82,7 +82,7 @@ describe('SIGNAL V2.1 final workflows, Ownvero sibling contracts, OAuth lifecycl
     process.env.SIGNAL_ALLOW_LOOPBACK_INTEGRATIONS_FOR_TESTS = '1';
     process.env.SIGNAL_ALLOW_LOOPBACK_RENDER_FOR_TESTS = '1';
 
-    // Controlled loopback contract server standing in for Shopify, WooCommerce, OVELIO, PROSPECTRA, Workforce OS, and OAuth 2.0 IdP
+    // Controlled loopback contract server standing in for Shopify, WooCommerce, Ownvero CRM, Ownvero Leads, Ownvero Automate, and OAuth 2.0 IdP
     contractServer = http.createServer((req, res) => {
       const url = new URL(req.url ?? '/', 'http://127.0.0.1');
       const chunks: Buffer[] = [];
@@ -495,8 +495,8 @@ describe('SIGNAL V2.1 final workflows, Ownvero sibling contracts, OAuth lifecycl
     expect(verified.json().status).toBe('verified');
   });
 
-  it('verifies OVELIO (matching Ownvero/OVELIO hooks & multi-touch attribution), PROSPECTRA, and AI Workforce OS contracts', async () => {
-    // Seed multi-touch revenue journey for OVELIO attribution
+  it('verifies Ownvero CRM (matching Ownvero/OVELIO hooks & multi-touch attribution), Ownvero Leads, and Ownvero Automate contracts', async () => {
+    // Seed multi-touch revenue journey for Ownvero CRM attribution
     const now = Date.now();
     await handle.db.insert(revenueEvents).values([
       {
@@ -543,7 +543,7 @@ describe('SIGNAL V2.1 final workflows, Ownvero sibling contracts, OAuth lifecycl
     const totalCredited = (attr.json().rows as Array<{ creditedCents: number }>).reduce((s, r) => s + r.creditedCents, 0);
     expect(totalCredited).toBe(100001);
 
-    // OVELIO outbound signed hook matching Ownvero/OVELIO `X-OVELIO-Signature: sha256=<hex>`
+    // Ownvero CRM outbound signed hook matching Ownvero/OVELIO `X-OVELIO-Signature: sha256=<hex>`
     const ovelioSecretRes = await app.inject({
       method: 'POST',
       url: `/api/projects/${projectAId}/integrations/ovelio/webhook-secret`,
@@ -576,7 +576,7 @@ describe('SIGNAL V2.1 final workflows, Ownvero sibling contracts, OAuth lifecycl
     }
     expect(receivedDeliveries.length).toBe(ovelioDeliveriesBefore);
 
-    // PROSPECTRA: rejects unapproved prospect, delivers approved prospect, honors signed suppression callback
+    // Ownvero Leads: rejects unapproved prospect, delivers approved prospect, honors signed suppression callback
     const prosSecret = (
       await app.inject({
         method: 'POST',
@@ -610,7 +610,7 @@ describe('SIGNAL V2.1 final workflows, Ownvero sibling contracts, OAuth lifecycl
     expect(unapproved.statusCode).toBe(409);
     const csvBefore = await app.inject({ method: 'GET', url: `/api/projects/${projectAId}/integrations/prospectra/export.csv`, headers: hdr(ownerCookie) });
     expect(csvBefore.statusCode).toBe(200);
-    expect(csvBefore.body).not.toContain(prospectId); // unapproved prospects never leave SIGNAL
+    expect(csvBefore.body).not.toContain(prospectId); // unapproved prospects never leave Ownvero Rank
 
     // Approve prospect then handoff
     await app.inject({
@@ -627,7 +627,7 @@ describe('SIGNAL V2.1 final workflows, Ownvero sibling contracts, OAuth lifecycl
     });
     expect(handedOff.statusCode).toBe(201);
 
-    // PROSPECTRA CSV interchange (columns accepted by PROSPECTRA contact_data.csv_rows)
+    // Ownvero Leads CSV interchange (columns accepted by Ownvero Leads contact_data.csv_rows)
     const csv = await app.inject({ method: 'GET', url: `/api/projects/${projectAId}/integrations/prospectra/export.csv`, headers: hdr(ownerCookie) });
     expect(csv.statusCode).toBe(200);
     expect(csv.headers['content-type']).toContain('text/csv');
@@ -638,7 +638,7 @@ describe('SIGNAL V2.1 final workflows, Ownvero sibling contracts, OAuth lifecycl
     const csvCrossProject = await app.inject({ method: 'GET', url: `/api/projects/${projectBId}/integrations/prospectra/export.csv`, headers: hdr(ownerCookie) });
     expect(csvCrossProject.body).not.toContain(prospectId);
 
-    // Signed inbound suppression webhook from PROSPECTRA
+    // Signed inbound suppression webhook from Ownvero Leads
     const ts = String(Math.floor(Date.now() / 1000));
     const suppressBody = JSON.stringify({ prospectId, outcome: 'suppressed', note: 'Domain opted out' });
     const badCb = await app.inject({
@@ -662,7 +662,7 @@ describe('SIGNAL V2.1 final workflows, Ownvero sibling contracts, OAuth lifecycl
     expect(goodCb.statusCode).toBe(200);
     expect(goodCb.json().status).toBe('dismissed');
 
-    // AI Workforce OS: scoped delegation matching the real `POST /api/webhook` run contract, task-view sync and signed relay callback
+    // Ownvero Automate: scoped delegation matching the real `POST /api/webhook` run contract, task-view sync and signed relay callback
     const delegate = (payload: Record<string, unknown>) =>
       app.inject({
         method: 'POST',
@@ -696,7 +696,7 @@ describe('SIGNAL V2.1 final workflows, Ownvero sibling contracts, OAuth lifecycl
     expect(wfSecretRes.json().webhookEndpoint).toBe(`/api/webhooks/workforce-os/${projectAId}`);
     const wfSecret = wfSecretRes.json().secret as string;
     expect(wfSecret.length).toBeGreaterThanOrEqual(32);
-    wfosWebhookSecret = wfSecret; // operator sets this as WEBHOOK_SECRET on the Workforce OS installation
+    wfosWebhookSecret = wfSecret; // operator sets this as WEBHOOK_SECRET on the Ownvero Automate installation
 
     // Signing secret alone is not enough: the service bearer is also required
     expect((await delegate(delegatePayload)).statusCode).toBe(409);
@@ -725,7 +725,7 @@ describe('SIGNAL V2.1 final workflows, Ownvero sibling contracts, OAuth lifecycl
     expect(taskId).toMatch(/^wft_/);
     expect(externalTaskId).toMatch(UUID_RE);
 
-    // The delivered request is exactly what AI Workforce OS verifies (headers + strict run body)
+    // The delivered request is exactly what Ownvero Automate verifies (headers + strict run body)
     const wfDelivery = receivedDeliveries.filter((d) => d.path === '/api/webhook').at(-1)!;
     expect(wfDelivery.headers.authorization).toBe(`Bearer ${wfosServiceToken}`);
     expect(String(wfDelivery.headers['x-ov-timestamp'])).toMatch(/^\d{10}$/);
@@ -742,14 +742,14 @@ describe('SIGNAL V2.1 final workflows, Ownvero sibling contracts, OAuth lifecycl
     expect(dup.json()).toMatchObject({ duplicate: true, taskId, externalTaskId });
     expect(receivedDeliveries.filter((d) => d.path === '/api/webhook').length).toBe(deliveriesAfterFirst);
 
-    // Failure handling: Workforce OS rejects a wrong secret -> SIGNAL task fails closed with a failed receipt
+    // Failure handling: Ownvero Automate rejects a wrong secret -> Ownvero Rank task fails closed with a failed receipt
     wfosWebhookSecret = 'x'.repeat(40);
     const rejected = await delegate({ ...delegatePayload, idempotencyKey: 'rotated-secret-attempt' });
     expect(rejected.statusCode).toBe(502);
     expect(rejected.json().httpStatus).toBe(403);
     wfosWebhookSecret = wfSecret;
 
-    // Task-view sync (GET /api/tasks/:id) maps A2A states and closes the SIGNAL task
+    // Task-view sync (GET /api/tasks/:id) maps A2A states and closes the Ownvero Rank task
     const sync = () =>
       app.inject({
         method: 'POST',
@@ -772,7 +772,7 @@ describe('SIGNAL V2.1 final workflows, Ownvero sibling contracts, OAuth lifecycl
     });
     expect(crossSync.statusCode).toBe(404);
 
-    // Signed relay callback (SIGNAL-native): bad signature, replay and closed-task protections
+    // Signed relay callback (Ownvero Rank-native): bad signature, replay and closed-task protections
     const second = await delegate({ ...delegatePayload, idempotencyKey: 'second-task' });
     expect(second.statusCode).toBe(201);
     const secondTaskId = second.json().taskId as string;
@@ -792,7 +792,7 @@ describe('SIGNAL V2.1 final workflows, Ownvero sibling contracts, OAuth lifecycl
     });
     expect(noTs.statusCode).toBe(401);
     const crossProject = await app.inject({ method: 'POST', url: `/api/webhooks/workforce-os/${projectBId}`, headers: wfHeaders(wfBody, wfSecret), payload: wfBody });
-    expect(crossProject.statusCode).toBe(401); // project B has no Workforce OS secret
+    expect(crossProject.statusCode).toBe(401); // project B has no Ownvero Automate secret
     const wfCb = await app.inject({ method: 'POST', url: `/api/webhooks/workforce-os/${projectAId}`, headers: wfHeaders(wfBody, wfSecret), payload: wfBody });
     expect(wfCb.statusCode).toBe(200);
     expect(wfCb.json().status).toBe('completed');

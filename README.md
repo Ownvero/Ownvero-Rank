@@ -1,4 +1,4 @@
-# SIGNAL V2 · Search intelligence
+# Ownvero Rank V2 · Search intelligence
 
 **V2.1 · 15 December 2026 · [READY_FOR_INTERNAL_TESTING](RELEASE_DECISION.md).** Install with the [V2.1 operations guide](docs/v2/OPERATIONS-V2.1.md), test with the [founder testing guide](docs/v2/FOUNDER-TESTING-GUIDE.md), and check status in the [requirements register](REQUIREMENTS-REGISTER.md). Commercial release remains on hold. The V2 notes below are kept for history and for rollback.
 
@@ -6,7 +6,7 @@
 
 **Integration history.** See the [execution ledger](docs/v2/LEDGER.md), [requirement coverage](docs/v2/COVERAGE.md), [architecture and upgrade guide](docs/v2/ARCHITECTURE.md) and [security findings](docs/v2/security_best_practices_report.md) before deploying or enabling external writes. The prior release notes describe V1. Commercial approval is outstanding.
 
-SIGNAL connects site audits, search terms, AI answers and conversion events with evidence, owner assignments and reviewed editorial work. The self-hosted stack uses React 19 with SIGNAL light and dark themes built on Astryx, Fastify, PostgreSQL and a durable worker. Provider-backed operations are optional.
+Ownvero Rank connects site audits, search terms, AI answers and conversion events with evidence, owner assignments and reviewed editorial work. The self-hosted stack uses React 19 with Ownvero Rank light and dark themes built on Astryx, Fastify, PostgreSQL and a durable worker. Provider-backed operations are optional.
 
 **Try a page investigation.** In the demo, open Overview → Page performance. Follow the link for a converting page without an audit, inspect the URL and start a review. [Investigation guide](docs/v2/PAGES.md) · [Search Console imports](docs/v2/SEARCH-PERFORMANCE.md) · [Answer comparison](docs/v2/ANSWER-EVIDENCE.md) · [Crawl comparisons](docs/v2/WEBSITE.md)
 
@@ -18,7 +18,7 @@ pnpm install
 SIGNAL_SEED_DEMO=true pnpm dev
 ```
 
-- **Web App (SIGNAL workspace)**: `http://localhost:5173`
+- **Web App (Ownvero Rank workspace)**: `http://localhost:5173`
 - **Fastify REST API**: `http://localhost:4000` (uses embedded PGlite at `.signal-data/pglite` in development; requires PostgreSQL `DATABASE_URL` in production)
 - **MCP Server**: `SIGNAL_API_TOKEN=<token> pnpm dev:mcp`
 
@@ -30,7 +30,7 @@ SIGNAL_SEED_DEMO=true pnpm dev
   # Fill POSTGRES_PASSWORD, SIGNAL_MASTER_KEY (openssl rand -base64 48), SIGNAL_BOOTSTRAP_TOKEN
   docker compose up -d --build
   ```
-  Starts hardened `postgres:16-alpine`, non-root SIGNAL API (`127.0.0.1:4000`), persistent background worker (`worker.mjs`), and Nginx web frontend (`127.0.0.1:5173`). Put Caddy/Nginx/Traefik TLS in front for public HTTPS.
+  Starts hardened `postgres:16-alpine`, non-root Ownvero Rank API (`127.0.0.1:4000`), persistent background worker (`worker.mjs`), and Nginx web frontend (`127.0.0.1:5173`). Put Caddy/Nginx/Traefik TLS in front for public HTTPS.
 - **Hosted Vercel + Neon PostgreSQL**:
   `pnpm build:vercel` runs checksummed migrations over `DATABASE_URL_UNPOOLED`, builds `@signal/web`, bundles `@signal/api` into Vercel Build Output API v3 (`.vercel/output`), and registers `/api/cron/tick` with production security headers. For high-frequency crawls/schedules beyond serverless limits, run the Docker `worker` service against the same Neon database.
 
@@ -48,7 +48,7 @@ python3 scripts/e2e_browser_check.py  # Live Playwright E2E across all 9 section
 
 ## Documentation
 
-- [Release Notes — SIGNAL V1.0.0](docs/RELEASE_NOTES_V1.0.0.md)
+- [Release Notes — Ownvero Rank V1.0.0](docs/RELEASE_NOTES_V1.0.0.md)
 - [Deployment, Self-Hosting & Migration Guide](docs/DEPLOYMENT_GUIDE.md)
 - [Commercial Demonstration & Customer Onboarding Guide](docs/COMMERCIAL_ONBOARDING_GUIDE.md)
 - [Capability Audit & Release Gate Matrix](docs/CAPABILITY_AUDIT.md)

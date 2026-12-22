@@ -1,4 +1,4 @@
-# Where the SIGNAL V2.1 kit is stored
+# Where the Ownvero Rank V2.1 kit is stored
 
 **Location: the private repository [Ownvero/Seo-Signal-Releases](https://github.com/Ownvero/Seo-Signal-Releases), folder [`v2.1.0-rc2/`](https://github.com/Ownvero/Seo-Signal-Releases/tree/main/v2.1.0-rc2).** Only accounts with access to that repository can open these links. Do not make it public.
 
@@ -33,4 +33,4 @@ Then follow the [handover](README.md), the [founder testing guide](../FOUNDER-TE
 
 ## Why not a GitHub release
 
-This session cannot create GitHub releases: the API answers HTTP 403, "not permitted for this session type". The SIGNAL repository is public, and distribution of the kit is not cleared, so the kit is not published there in any form. The private repository was created by a founder for this purpose.
+This session cannot create GitHub releases: the API answers HTTP 403, "not permitted for this session type". The Ownvero Rank repository is public, and distribution of the kit is not cleared, so the kit is not published there in any form. The private repository was created by a founder for this purpose.

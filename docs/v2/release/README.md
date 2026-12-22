@@ -1,4 +1,4 @@
-# SIGNAL V2.1 release kit: founder handover
+# Ownvero Rank V2.1 release kit: founder handover
 
 Classification: **READY_FOR_INTERNAL_TESTING** on Linux amd64 ([release decision](../../../RELEASE_DECISION.md)). ARM64 is verified under emulation only. Not for commercial distribution, customer data or public publication.
 
@@ -31,7 +31,7 @@ RC1 was the kit built from `6aa7447`. Its web image carries BusyBox CVE-2026-140
 
 ## Where the kit is stored
 
-The kit is in the private repository [Ownvero/Seo-Signal-Releases](https://github.com/Ownvero/Seo-Signal-Releases/tree/main/v2.1.0-rc2), and it was checked byte for byte after upload. It is **not** published as a public GitHub release, because the SIGNAL repository is public. Download steps are in [STORAGE.md](STORAGE.md).
+The kit is in the private repository [Ownvero/Seo-Signal-Releases](https://github.com/Ownvero/Seo-Signal-Releases/tree/main/v2.1.0-rc2), and it was checked byte for byte after upload. It is **not** published as a public GitHub release, because the Ownvero Rank repository is public. Download steps are in [STORAGE.md](STORAGE.md).
 
 ## Install
 
@@ -53,7 +53,7 @@ The installer prints the address, `http://127.0.0.1:5173` (loopback only), and h
 
 ## Before any wider distribution
 
-* Legal: SIGNAL licence, [notices and source offer](../../legal/README.md).
+* Legal: Ownvero Rank licence, [notices and source offer](../../legal/README.md).
 * Product: the [licence transition](../LICENSE-TRANSITION.md).
 * Operations: a native ARM64 rehearsal (`scripts/release-rehearsal.sh`).
 * Rescan the images, because advisories change daily.

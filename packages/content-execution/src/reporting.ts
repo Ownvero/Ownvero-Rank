@@ -127,7 +127,7 @@ export function reportLabels(input: ExecutiveReportInput) {
 
 export function buildWhiteLabelHtmlReport(input: ExecutiveReportInput): string {
   const labels = reportLabels(input);
-  const brandName = input.brand?.brandName || 'SIGNAL Search Intelligence';
+  const brandName = input.brand?.brandName || 'Ownvero Rank Search Intelligence';
   const accent = /^#[0-9a-fA-F]{6}$/.test(input.brand?.accentHex ?? '') ? input.brand!.accentHex! : '#9a672e';
   const footer = input.brand?.reportFooter || `Prepared by ${brandName} · Evidence-led Search Intelligence`;
   const ts = input.generatedAt ?? new Date().toISOString().slice(0, 10);

@@ -713,7 +713,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
       return reply.code(400).send({ error: err instanceof Error ? err.message : 'Unsafe URL' });
     }
 
-    // Pasted HTML is user-supplied, so it is `imported`; only a SIGNAL fetch is `live_observed`.
+    // Pasted HTML is user-supplied, so it is `imported`; only an Ownvero Rank fetch is `live_observed`.
     let result;
     try {
       result = body.html
@@ -1044,7 +1044,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
     return { ok: true, ...summary, jobTypes: JOB_TYPES };
   });
 
-  // 7. Proprietary SIGNAL 10-Stage Optimisation Loop (Observe -> Diagnose -> Select -> Generate -> Simulate -> Validate -> Approve)
+  // 7. Proprietary Ownvero Rank 10-Stage Optimisation Loop (Observe -> Diagnose -> Select -> Generate -> Simulate -> Validate -> Approve)
   app.post('/api/projects/:projectId/intelligence/run-loop', async (req, reply) => {
     requirePermission(req, 'research:run');
     const { projectId } = req.params as { projectId: string };
@@ -1403,7 +1403,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
     return reply.code(201).send({ experiment: created });
   });
 
-  // Stage 9: Measure. Computed by SIGNAL from its own live observations; callers cannot supply a lift.
+  // Stage 9: Measure. Computed by Ownvero Rank from its own live observations; callers cannot supply a lift.
   async function measureExperimentById(tenantId: string, experimentId: string) {
     const [exp] = await db.select().from(experiments).where(and(eq(experiments.id, experimentId), eq(experiments.tenantId, tenantId)));
     if (!exp) return null;
@@ -1468,7 +1468,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
     const { strategyId } = req.params as { strategyId: string };
     const body = (req.body ?? {}) as { experimentId?: string };
     if (!body.experimentId) {
-      return reply.code(400).send({ error: 'experimentId is required. Outcomes are measured by SIGNAL; lift values are not accepted.' });
+      return reply.code(400).send({ error: 'experimentId is required. Outcomes are measured by Ownvero Rank; lift values are not accepted.' });
     }
     const [row] = await db
       .select()
@@ -1648,7 +1648,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
     };
   });
 
-  // 10. OVELIO CRM Revenue Webhook Adapter
+  // 10. Ownvero CRM Revenue Webhook Adapter
   type OvelioEventBody = {
     externalRef: string;
     eventType: 'referral' | 'enquiry' | 'qualified_lead' | 'conversion';
@@ -1658,7 +1658,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
   };
   const OVELIO_EVENT_TYPES = new Set(['referral', 'enquiry', 'qualified_lead', 'conversion']);
 
-  /** Validates, normalises and idempotently stores one OVELIO revenue event (dedup on externalRef). */
+  /** Validates, normalises and idempotently stores one Ownvero CRM revenue event (dedup on externalRef). */
   async function ingestOvelioEvent(tenantId: string, projectId: string, raw: unknown, dataOrigin: 'imported' | 'live_observed') {
     const body = (raw ?? {}) as Partial<OvelioEventBody>;
     if (

@@ -303,7 +303,7 @@ export function AutomationSection({
           <Card padding={4}>
             <Stack direction="vertical" gap={3}>
               <Text type="large" size="base" weight="medium">
-                SIGNAL Central Assistant & specialist delegation
+                Ownvero Rank Central Assistant & specialist delegation
               </Text>
               <Text type="supporting" size="sm" color="secondary">
                 Ask the Central Assistant in plain English or target any of the six specialists directly. Read tools execute immediately; all write recommendations require human approval.
@@ -798,7 +798,7 @@ export function AutomationSection({
 }
 
 // ============================================================================
-// 8. REPORTS SECTION (White-Label HTML/PDF, CSV Exports, Prospect Audits, OVELIO Revenue)
+// 8. REPORTS SECTION (White-Label HTML/PDF, CSV Exports, Prospect Audits, Ownvero CRM Revenue)
 // ============================================================================
 type RevenueRow = OverviewResponse['revenueEvents'][number];
 
@@ -957,12 +957,12 @@ export function ReportsSection({
       }) as { duplicate: boolean };
       setNotice({ status: 'info', text: outcome.duplicate
         ? 'That external reference is already recorded. No new event was added.'
-        : `Recorded OVELIO ${ovEventType} event (${ovRef}).` });
+        : `Recorded Ownvero CRM ${ovEventType} event (${ovRef}).` });
       setOvRef('');
       setOvValue('');
       await onRefresh();
     } catch (err) {
-      setNotice({ status: 'error', text: err instanceof Error ? err.message : 'Unable to record OVELIO event.' });
+      setNotice({ status: 'error', text: err instanceof Error ? err.message : 'Unable to record Ownvero CRM event.' });
     } finally {
       setBusy(false);
     }
@@ -974,7 +974,7 @@ export function ReportsSection({
   const conversions = reportEvents.filter(event => event.eventType === 'conversion');
   const conversionValue = conversions.reduce((sum, event) => sum + event.valueCents, 0);
   const revColumns: TableColumn<RevenueRow>[] = [
-    { key: 'externalRef', header: 'OVELIO ref', renderCell: (row) => <Text type="body" size="sm">{row.externalRef ?? '—'}</Text> },
+    { key: 'externalRef', header: 'Ownvero CRM ref', renderCell: (row) => <Text type="body" size="sm">{row.externalRef ?? '—'}</Text> },
     { key: 'sourceChannel', header: 'Channel', renderCell: (row) => <Text type="body" size="sm">{row.sourceChannel}</Text> },
     { key: 'eventType', header: 'Event', renderCell: (row) => <Text type="body" size="sm">{row.eventType}</Text> },
     { key: 'landingUrl', header: 'Landing URL', renderCell: (row) => <Text type="code" size="xsm">{row.landingUrl}</Text> },
@@ -1033,7 +1033,7 @@ export function ReportsSection({
                 { value: 'audits', label: 'Page audits & readiness' },
                 { value: 'visibility', label: 'AI visibility observations' },
                 { value: 'opportunities', label: 'Prioritised opportunities' },
-                { value: 'revenue', label: 'OVELIO revenue events' },
+                { value: 'revenue', label: 'Ownvero CRM revenue events' },
               ]}
             />
             <Button label="Download XLSX" variant="secondary" isDisabled={busy} onClick={() => void handleExportCsv('xlsx')} />
@@ -1057,7 +1057,7 @@ export function ReportsSection({
         <Stack direction="vertical" gap={3}>
           <Stack direction="horizontal" justify="between" align="center" wrap="wrap" gap={2}>
             <Stack direction="vertical" gap={0.5}>
-              <Text type="large" size="base" weight="medium">OVELIO revenue attribution</Text>
+              <Text type="large" size="base" weight="medium">Ownvero CRM revenue attribution</Text>
               <Text type="supporting" size="xsm" color="secondary">
                 All-time totals use conversion events from the selected evidence source. The table includes every event and source.
               </Text>
@@ -1094,7 +1094,7 @@ export function ReportsSection({
             data={data.revenueEvents}
             idKey="id"
             density="compact"
-            emptyState={<EmptyState title="No revenue events yet" description="Connect signed OVELIO webhooks or log a verified conversion above." />}
+            emptyState={<EmptyState title="No revenue events yet" description="Connect signed Ownvero CRM webhooks or log a verified conversion above." />}
           />
         </Stack>
       </Card>
@@ -1209,8 +1209,8 @@ export function SettingsSection({
   const [tenant, setTenant] = useState<Awaited<ReturnType<typeof signalApi.getTenant>>['tenant'] | null>(null);
   const [license, setLicense] = useState<Awaited<ReturnType<typeof signalApi.getTenant>>['tenant']['license'] | null>(null);
   const [licenseKeyInput, setLicenseKeyInput] = useState('');
-  const [brandName, setBrandName] = useState('SIGNAL Search Intelligence');
-  const [reportFooter, setReportFooter] = useState('Generated by SIGNAL · Evidence-led Search Intelligence');
+  const [brandName, setBrandName] = useState('Ownvero Rank Search Intelligence');
+  const [reportFooter, setReportFooter] = useState('Generated by Ownvero Rank · Evidence-led Search Intelligence');
 
   // Audit logs
   const [auditLogs, setAuditLogs] = useState<Awaited<ReturnType<typeof signalApi.listAuditLogs>>['auditLogs']>([]);
@@ -1697,7 +1697,7 @@ export function SettingsSection({
             <Stack direction="vertical" gap={3}>
               <Text type="large" size="base" weight="medium">Create tenant-scoped API token</Text>
               <Text type="supporting" size="sm" color="secondary">
-                Use for the SIGNAL MCP server (`SIGNAL_API_TOKEN`), CI pipelines, or headless workers. Tokens are shown once and stored hashed.
+                Use for the Ownvero Rank MCP server (`SIGNAL_API_TOKEN`), CI pipelines, or headless workers. Tokens are shown once and stored hashed.
               </Text>
               <TextInput label="Token name" value={tokenName} onChange={setTokenName} />
               <Selector

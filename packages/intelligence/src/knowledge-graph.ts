@@ -1,5 +1,5 @@
 /**
- * Proprietary SIGNAL Search Knowledge Graph.
+ * Proprietary Ownvero Rank Search Knowledge Graph.
  * Connects businesses, products, competitors, pages, queries, buyer questions,
  * topics, citation sources, interventions, and commercial outcomes.
  */

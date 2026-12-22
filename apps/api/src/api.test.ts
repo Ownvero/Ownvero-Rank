@@ -137,7 +137,7 @@ describe('@signal/api integration & security', () => {
     expect(res.json().error).toMatch(/BACKUP_TENANT_MISMATCH/);
   });
 
-  it('accepts only correctly signed, fresh OVELIO webhooks and deduplicates by externalRef', async () => {
+  it('accepts only correctly signed, fresh Ownvero CRM webhooks and deduplicates by externalRef', async () => {
     const rot = await app.inject({ method: 'POST', url: `/api/projects/${projectId}/integrations/ovelio/webhook-secret`, headers: owner({ 'x-signal-tenant': tenantId }) });
     expect(rot.statusCode).toBe(201);
     const secret: string = rot.json().signingSecret;
@@ -356,7 +356,7 @@ describe('@signal/api integration & security', () => {
     expect(ov.keywords.every((k: { monthlyVolume: unknown; dataOrigin: string }) => k.monthlyVolume === null && k.dataOrigin === 'derived')).toBe(true);
   });
 
-  it('executes complete onboarding -> audit -> loop -> approval -> publish -> rollback -> vault -> OVELIO workflow', async () => {
+  it('executes complete onboarding -> audit -> loop -> approval -> publish -> rollback -> vault -> Ownvero CRM workflow', async () => {
     // 1. HTML audit
     const auditRes = await app.inject({
       method: 'POST',
@@ -426,7 +426,7 @@ describe('@signal/api integration & security', () => {
     });
     expect(JSON.stringify(listSec.json())).not.toContain('sk-super-secret-value-999');
 
-    // 5. OVELIO revenue attribution webhook
+    // 5. Ownvero CRM revenue attribution webhook
     const revRes = await app.inject({
       method: 'POST',
       url: `/api/projects/${projectId}/integrations/ovelio/events`,

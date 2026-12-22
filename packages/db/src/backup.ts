@@ -120,7 +120,7 @@ export async function restoreTenantBackup(
   expectedTenantId: string,
 ): Promise<void> {
   if (!bundle || typeof bundle !== 'object' || !bundle.data || typeof bundle.sha256 !== 'string') {
-    throw new Error('BACKUP_FORMAT_ERROR: Not a SIGNAL backup bundle');
+    throw new Error('BACKUP_FORMAT_ERROR: Not an Ownvero Rank backup bundle');
   }
   const expected = computeChecksum(bundle.data);
   if (expected !== bundle.sha256) {

@@ -1,7 +1,7 @@
 /**
  * Founder-run, offline tooling for moving customers from legacy v1 licence keys
  * (SIG-PERP-<TIER>-<CUST>-<6HEX>) to Ed25519-signed V2 keys
- * (SIG-PERP-V2-<TIER>-<CUST>-<SIG>). It changes nothing in SIGNAL itself:
+ * (SIG-PERP-V2-<TIER>-<CUST>-<SIG>). It changes nothing in Ownvero Rank itself:
  * v1 keys keep working until the founders approve retiring them
  * (docs/v2/LICENSE-TRANSITION.md).
  *

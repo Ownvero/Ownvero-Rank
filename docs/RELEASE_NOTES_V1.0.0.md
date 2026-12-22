@@ -1,4 +1,4 @@
-# SIGNAL V1.0.0 — Release Notes
+# Ownvero Rank V1.0.0 — Release Notes
 
 **Release Date**: 2026-11-30  
 **Branch**: `main` (consolidated from `claude/gifted-wright-4gjea2` with full V1.0 commercial hardening)  
@@ -9,12 +9,12 @@
 ### 1. Unified Search, GEO, AEO & AI Visibility Platform
 - **Multi-Page Technical SEO & Accessibility Auditing**: 27 single-page rules + site-level duplicate detection, RFC 9309 multi-agent `robots.txt` AI-crawler analysis, sitemap-index discovery, orphan page detection, and **contextual internal linking opportunity recommendations** (`sourceUrl → targetUrl` with suggested anchor text and shared-topic evidence).
 - **8 AI Surfaces + Organic SERP**: Grounded adapters for ChatGPT, Google AI Overviews, Google AI Mode, Gemini, Perplexity, Claude, Grok, and Microsoft Copilot (+ Google/Bing organic SERP). Absent AI SERP blocks are never fabricated from organic links; missing BYOK credentials return honest `409`/`424 PROVIDER_UNAVAILABLE`.
-- **14 Supported External Integrations**: OpenAI, Perplexity, Google (Gemini + PageSpeed/Lighthouse), Anthropic, xAI, DataForSEO (multi-seed keywords, SERP, domain, backlinks, content gaps), Google Search Console, Google Analytics 4, Bing Webmaster Tools, Google Business Profile (with required `dailyRange` parameters), WordPress REST, GitHub PR, HMAC-SHA256 CMS Webhook, and OVELIO Revenue Attribution — with live connection testing, credential revocation, connector update/disconnect, and persisted first-party keyword sync.
+- **14 Supported External Integrations**: OpenAI, Perplexity, Google (Gemini + PageSpeed/Lighthouse), Anthropic, xAI, DataForSEO (multi-seed keywords, SERP, domain, backlinks, content gaps), Google Search Console, Google Analytics 4, Bing Webmaster Tools, Google Business Profile (with required `dailyRange` parameters), WordPress REST, GitHub PR, HMAC-SHA256 CMS Webhook, and Ownvero CRM Revenue Attribution — with live connection testing, credential revocation, connector update/disconnect, and persisted first-party keyword sync.
 
-### 2. Proprietary Intelligence, Versioned Strategy Rollback & Executable AI Workforce
+### 2. Proprietary Intelligence, Versioned Strategy Rollback & Executable Ownvero Automate
 - **Search Knowledge Graph, BM25 Pre-Spend Simulation & Factual Fidelity Gate**: Local deterministic retrieval simulation (`0.12 ms/run`, £0 compute) and Factual Fidelity Gate (self-validation bypass eliminated).
 - **Versioned Strategy Memory & Rollback**: `POST /api/projects/:projectId/experiments`, controlled net-lift measurement (`outcomes.ts`), bounded regression guardrail (`detectStrategyRegression`), immutable superseded version snapshots, and reversible `POST /api/strategies/:strategyId/rollback`.
-- **Executable AI Workforce**: Central Assistant + 6 specialists generating real persisted DB deliverables (opportunities, evidence-grounded content drafts with dynamic intent classification, version-bound approvals, and white-label reports with tenant branding + crawl issues), task cancellation cascading to linked pending approvals, and `POST /api/automation/tasks/:taskId/retry`.
+- **Executable Ownvero Automate**: Central Assistant + 6 specialists generating real persisted DB deliverables (opportunities, evidence-grounded content drafts with dynamic intent classification, version-bound approvals, and white-label reports with tenant branding + crawl issues), task cancellation cascading to linked pending approvals, and `POST /api/automation/tasks/:taskId/retry`.
 
 ### 3. Security, Tenant Isolation, Commercial Self-Hosting & Offline Perpetual Licensing
 - **Fail-Closed Production PostgreSQL**: `createDatabase()` forbids ephemeral PGlite storage whenever `NODE_ENV=production`.

@@ -1,4 +1,4 @@
-# ADR-003: Proprietary SIGNAL Intelligence Core & Adaptive Loop
+# ADR-003: Proprietary Ownvero Rank Intelligence Core & Adaptive Loop
 
 - **Status**: Accepted
 - **Date**: 2026-11-26
