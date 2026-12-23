@@ -1,13 +1,13 @@
 import * as cheerio from 'cheerio';
-import { assertSafeOutboundUrl } from '@signal/contracts';
-import { evaluateFactualFidelity, type FactualFidelityReport } from '@signal/intelligence';
+import { assertSafeOutboundUrl } from '@ownvero-rank/contracts';
+import { evaluateFactualFidelity, type FactualFidelityReport } from '@ownvero-rank/intelligence';
 
 /**
  * Content Studio brief generator, line-diff engine, CMS publisher adapter,
  * Ownvero CRM revenue attribution adapter, and Agent Commerce readiness auditor.
  */
 
-export { computeLineDiff, type ContentDiffLine } from '@signal/contracts/editorial';
+export { computeLineDiff, type ContentDiffLine } from '@ownvero-rank/contracts/editorial';
 
 export interface EvidenceLedBrief {
   targetQuery: string;
@@ -146,7 +146,7 @@ export function auditAgentCommerceReadiness(url: string, html: string): AgentCom
 /**
  * Documented Ownvero CRM Adapter (integrates with Ownvero CRM via webhook/REST rather than rebuilding CRM).
  */
-export interface OvelioWebhookEvent {
+export interface OwnveroCrmWebhookEvent {
   externalRef: string;
   eventType: 'referral' | 'enquiry' | 'qualified_lead' | 'conversion';
   sourceUrl?: string;
@@ -156,12 +156,12 @@ export interface OvelioWebhookEvent {
   occurredAt?: string;
 }
 
-export function normalizeOvelioEvent(payload: OvelioWebhookEvent): {
+export function normalizeOwnveroCrmEvent(payload: OwnveroCrmWebhookEvent): {
   sourceChannel: string;
-  crmAdapter: 'ovelio';
+  crmAdapter: 'ownvero_crm';
   externalRef: string;
   landingUrl: string;
-  eventType: OvelioWebhookEvent['eventType'];
+  eventType: OwnveroCrmWebhookEvent['eventType'];
   valueCents: number;
   occurredAt: Date;
 } {
@@ -176,7 +176,7 @@ export function normalizeOvelioEvent(payload: OvelioWebhookEvent): {
 
   return {
     sourceChannel,
-    crmAdapter: 'ovelio',
+    crmAdapter: 'ownvero_crm',
     externalRef: payload.externalRef,
     landingUrl: payload.landingUrl,
     eventType: payload.eventType,

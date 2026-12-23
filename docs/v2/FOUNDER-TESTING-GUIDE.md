@@ -9,7 +9,7 @@ This guide takes you through Ownvero Rank V2.1 in about two hours on a disposabl
 ## 1. Install (10 minutes)
 
 1. Put the release kit in an empty directory and run `bash install.sh`. It ends with the address and next steps.
-2. Copy `signal-v2.1/.env` to protected storage.
+2. Copy `ownvero-rank-v2.1/.env` to protected storage.
 3. Open <http://127.0.0.1:5173>, choose **Set up Ownvero Rank**, enter the bootstrap token from `.env` and create your owner account.
 4. Expected: four healthy services (`docker compose … ps`), 18 migration records ending at `0018_restore_safe_citation_keys`, and an empty workspace with no sample data.
 

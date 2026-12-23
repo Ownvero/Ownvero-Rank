@@ -1,4 +1,4 @@
-import { and, desc, eq, opportunities, sql, type SignalDb } from '@signal/db';
+import { and, desc, eq, opportunities, sql, type OwnveroRankDb } from '@ownvero-rank/db';
 
 export type ExecutiveEvidenceOrigin = 'live_observed' | 'imported' | 'demo_seed';
 
@@ -21,10 +21,10 @@ export interface ExecutiveSummaryResult {
 /**
  * Computes executive report KPIs directly in PostgreSQL without loading unbounded
  * project histories (audits, visibility answers, revenue events, opportunities) into Node memory.
- * Preserves exact numerical parity with `executiveSummary()` in `@signal/content-execution`.
+ * Preserves exact numerical parity with `executiveSummary()` in `@ownvero-rank/content-execution`.
  */
 export async function computeExecutiveSummarySql(
-  db: SignalDb,
+  db: OwnveroRankDb,
   tenantId: string,
   project: { id: string; dataOrigin: string; currency: string; monthlySpendCents: number },
   selected?: ExecutiveEvidenceOrigin,

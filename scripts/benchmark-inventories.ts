@@ -1,6 +1,6 @@
 /**
  * Run with pnpm exec tsx scripts/benchmark-inventories.ts and a local
- * SIGNAL_TEST_PG_ADMIN_URL. Uses a fresh, disposable test DB only.
+ * OWNVERO_RANK_TEST_PG_ADMIN_URL. Uses a fresh, disposable test DB only.
  */
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
@@ -8,7 +8,7 @@ import { writeFile } from 'node:fs/promises';
 import { arch, cpus, platform, release, totalmem } from 'node:os';
 import { performance } from 'node:perf_hooks';
 import { buildApiServer } from '../apps/api/src/app.js';
-import { createTestDatabase, eq, jobs, projects, sql, type SignalDb } from '../packages/db/src/index.js';
+import { createTestDatabase, eq, jobs, projects, sql, type OwnveroRankDb } from '../packages/db/src/index.js';
 import { DurableJobQueue } from '../packages/jobs/src/queue.js';
 import { runMultiPageSiteCrawl, type CrawlCheckpoint, type SafeFetchResult } from '../packages/search-infra/src/index.js';
 
@@ -27,7 +27,7 @@ function summary(timings: number[]) {
   return { n: timings.length, p50Ms: quantile(.5), p95Ms: quantile(.95), maxMs: quantile(1), samplesMs: timings.map(round) };
 }
 
-async function populate(db: SignalDb) {
+async function populate(db: OwnveroRankDb) {
   const load: Record<string, { count: number; ms: number; rowsPerSecond: number }> = {};
   async function insert(table: string, count: number, write: () => Promise<void>) {
     const start = performance.now();
@@ -81,7 +81,7 @@ async function populate(db: SignalDb) {
   return { load, counts, storage };
 }
 
-async function concurrentJobs(db: SignalDb, tenantId: string) {
+async function concurrentJobs(db: OwnveroRankDb, tenantId: string) {
   const queue = new DurableJobQueue(db);
   const workers = 8;
   const perWorker = 20;
@@ -119,7 +119,7 @@ async function concurrentJobs(db: SignalDb, tenantId: string) {
 
 // Inject deterministic pages at the crawler boundary. Persist each checkpoint in
 // PostgreSQL, expire one lease, reclaim, then resume from the newly read JSONB.
-async function recovery(db: SignalDb, tenantId: string) {
+async function recovery(db: OwnveroRankDb, tenantId: string) {
   const queue = new DurableJobQueue(db);
   const seedUrl = 'https://inventory.example/';
   const maxPages = 25;
@@ -174,7 +174,7 @@ async function recovery(db: SignalDb, tenantId: string) {
   return { interruptAfter, checkpointBytes, reclaimMs, recoveryMs: elapsed(start), policyReads, distinctPages: new Set(calls).size, pageFetches: calls.length };
 }
 
-async function run(db: SignalDb) {
+async function run(db: OwnveroRankDb) {
   const app = await buildApiServer({ db, masterKey: randomBytes(48).toString('base64') });
   try {
     const boot = await app.inject({ method: 'POST', url: '/api/auth/bootstrap', payload: {
@@ -183,7 +183,7 @@ async function run(db: SignalDb) {
     } });
     assert.equal(boot.statusCode, 201);
     const tenantId = String(boot.json().memberships[0].tenantId);
-    const headers = { cookie: String(boot.headers['set-cookie']).split(';')[0]!, 'x-requested-with': 'signal', 'x-signal-tenant': tenantId };
+    const headers = { cookie: String(boot.headers['set-cookie']).split(';')[0]!, 'x-requested-with': 'ownvero-rank', 'x-ownvero-rank-tenant': tenantId };
     await db.insert(projects).values({
       id: projectId, tenantId, name: 'Synthetic fixture', primaryDomain: 'inventory.example', slug: 'inventory', dataOrigin: 'demo_seed',
     });
@@ -269,8 +269,8 @@ async function run(db: SignalDb) {
 }
 
 async function main() {
-  const admin = process.env.SIGNAL_TEST_PG_ADMIN_URL;
-  assert(admin, 'Set SIGNAL_TEST_PG_ADMIN_URL for a local disposable PostgreSQL cluster.');
+  const admin = process.env.OWNVERO_RANK_TEST_PG_ADMIN_URL;
+  assert(admin, 'Set OWNVERO_RANK_TEST_PG_ADMIN_URL for a local disposable PostgreSQL cluster.');
   const url = new URL(admin);
   assert(['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) && !url.search, 'Use a loopback URL without parameters.');
   // The production migration URL must never override the disposable database.
@@ -289,7 +289,7 @@ async function main() {
   }
   const peakRssMiB = round(process.resourceUsage().maxRSS / 1024);
   const report = { recordedAt: new Date().toISOString(), synthetic: true, host, initialRssMiB, peakRssMiB, ...measurements };
-  await writeFile(process.env.SIGNAL_BENCHMARK_FILE || 'docs/v2/evidence/inventory.json', JSON.stringify(report, null, 2) + '\n');
+  await writeFile(process.env.OWNVERO_RANK_BENCHMARK_FILE || 'docs/v2/evidence/inventory.json', JSON.stringify(report, null, 2) + '\n');
 }
 
 await main();

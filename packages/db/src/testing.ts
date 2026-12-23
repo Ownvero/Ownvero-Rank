@@ -5,16 +5,16 @@ import { createDatabase, type DatabaseHandle } from './client.js';
 /**
  * Test helper: an isolated, migrated database.
  * - Default: in-memory PGlite.
- * - With SIGNAL_TEST_PG_ADMIN_URL (e.g. postgres://user@host:5432/postgres): a throwaway real
+ * - With OWNVERO_RANK_TEST_PG_ADMIN_URL (e.g. postgres://user@host:5432/postgres): a throwaway real
  *   PostgreSQL database, created and dropped per call, so concurrency is exercised for real.
  */
 /** `url` is set for a real PostgreSQL database, so a child process can connect to the same one. */
 export async function createTestDatabase(opts: { real?: boolean } = {}): Promise<DatabaseHandle & { kind: 'pglite' | 'postgres'; url?: string }> {
-  const admin = process.env.SIGNAL_TEST_PG_ADMIN_URL;
+  const admin = process.env.OWNVERO_RANK_TEST_PG_ADMIN_URL;
   if (!admin || opts.real === false) {
     return { ...(await createDatabase({ pglitePath: 'memory://' })), kind: 'pglite' };
   }
-  const name = `signal_t_${crypto.randomBytes(5).toString('hex')}`;
+  const name = `ownvero_rank_t_${crypto.randomBytes(5).toString('hex')}`;
   const adminClient = new pg.Client({ connectionString: admin });
   await adminClient.connect();
   await adminClient.query(`CREATE DATABASE ${name}`);

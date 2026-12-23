@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { eq, getTableColumns, inArray, sql } from 'drizzle-orm';
-import type { SignalDb } from './client.js';
+import type { OwnveroRankDb } from './client.js';
 import * as schema from './schema.js';
 
 export interface TenantBackupBundle {
@@ -47,7 +47,7 @@ const SNAPSHOT_TABLES = [
   'generatedReports', 'schedules', 'auditLogs', 'researchSnapshots',
 ] as const;
 
-export async function exportTenantBackup(db: SignalDb, tenantId: string, maxBytes?: number): Promise<TenantBackupBundle> {
+export async function exportTenantBackup(db: OwnveroRankDb, tenantId: string, maxBytes?: number): Promise<TenantBackupBundle> {
   // Keep every table at one snapshot while workers and imports continue.
   const data = await db.transaction(async tx => {
     const [tenant] = await tx.select().from(schema.tenants).where(eq(schema.tenants.id, tenantId));
@@ -115,7 +115,7 @@ function reviveDates<T extends Record<string, unknown>>(row: T, dateFields: stri
  * crafted bundle can never write into (or create) another tenant.
  */
 export async function restoreTenantBackup(
-  db: SignalDb,
+  db: OwnveroRankDb,
   bundle: TenantBackupBundle,
   expectedTenantId: string,
 ): Promise<void> {

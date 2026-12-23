@@ -1,5 +1,5 @@
 import * as cheerio from 'cheerio';
-import { assertSafeOutboundUrl } from '@signal/contracts';
+import { assertSafeOutboundUrl } from '@ownvero-rank/contracts';
 import { safeFetch, type SafeFetchResult } from './safe-http.js';
 
 /**

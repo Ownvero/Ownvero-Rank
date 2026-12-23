@@ -14,9 +14,9 @@ describe('multi-page crawl boundaries', () => {
   it('merges only matching agent groups and applies wildcards, case, ties, escaping and path anchors', async () => {
     const policy = [
       'User-agent: *', 'Disallow: /', '', '# A blank line must not join distinct rule groups',
-      'User-agent: SIGNAL-searchauditbot', 'User-agent: OtherBot', 'Disallow: /private',
+      'User-agent: Ownvero Rank-searchauditbot', 'User-agent: OtherBot', 'Disallow: /private',
       'Disallow: /*.zip$', 'Disallow: /temporary*?preview=*', 'Disallow: /café',
-      'User-agent: SIGNAL-SearchAuditBot', 'Allow: /private/public', 'Disallow: /private/public',
+      'User-agent: Ownvero Rank-SearchAuditBot', 'Allow: /private/public', 'Disallow: /private/public',
       'User-agent: Googlebot', 'Disallow:',
     ].join('\n');
     expect(parseRobotsTxt(policy).aiCrawlerAccess.Googlebot).toBe('allowed');

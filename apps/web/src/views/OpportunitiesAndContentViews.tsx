@@ -24,13 +24,13 @@ import { Token } from '@astryxdesign/core/Token';
 import {
   apiFetch,
   authApi,
-  signalApi,
+  ownveroRankApi,
   type OverviewResponse,
 } from '../api.js';
 import { EditorialCalendar, PlanDrawer, getPlan } from '../components/EditorialCalendar.js';
 import { RevisionComparison } from '../components/RevisionComparison.js';
-import type { Editors } from '@signal/contracts/editorial';
-import { MarkdownPreview, OriginToken } from '../components/SignalPrimitives.js';
+import type { Editors } from '@ownvero-rank/contracts/editorial';
+import { MarkdownPreview, OriginToken } from '../components/RankPrimitives.js';
 
 // ============================================================================
 // 5. OPPORTUNITIES SECTION
@@ -121,7 +121,7 @@ export function OpportunitiesSection({
     setGenerating(true);
     setNotice(null);
     try {
-      const res = await signalApi.generateOpportunities(data.project.id);
+      const res = await ownveroRankApi.generateOpportunities(data.project.id);
       await onRefresh();
       setNotice({ status: 'info', text: res.generated.length ? 'New priorities added · ' + res.generated.length
         : 'No new priorities found in the available evidence.' });
@@ -133,12 +133,12 @@ export function OpportunitiesSection({
     }
   }
 
-  async function update(item: Priority, patch: Parameters<typeof signalApi.updateOpportunity>[2]) {
+  async function update(item: Priority, patch: Parameters<typeof ownveroRankApi.updateOpportunity>[2]) {
     if (busy) return;
     setBusy(true);
     setNotice(null);
     try {
-      const res = await signalApi.updateOpportunity(data.project.id, item.id, patch);
+      const res = await ownveroRankApi.updateOpportunity(data.project.id, item.id, patch);
       if (patch.outcomeNote) setNotes(current => ({ ...current, [item.id]: '' }));
       if (patch.assignedTo) setOwners(current => ({ ...current, [item.id]: patch.assignedTo! }));
       await onRefresh();
@@ -358,7 +358,7 @@ export function OpportunitiesSection({
 // ============================================================================
 // 6. CONTENT SECTION (Visual Editor, Brief, Citations, Factual Gate, Diff, Connectors)
 // ============================================================================
-type ContentDoc = Awaited<ReturnType<typeof signalApi.listContent>>['documents'][number];
+type ContentDoc = Awaited<ReturnType<typeof ownveroRankApi.listContent>>['documents'][number];
 
 export function ContentSection({
   data,
@@ -443,7 +443,7 @@ export function ContentSection({
     if (!canLeave()) return;
     setLoading(true);
     try {
-      const { documents } = await signalApi.listContent(data.project.id);
+      const { documents } = await ownveroRankApi.listContent(data.project.id);
       const latest = documents.find(doc => doc.id === selectedId);
       if (!latest) throw new Error('This document is no longer available.');
       setDocs(documents);
@@ -459,7 +459,7 @@ export function ContentSection({
     let cancelled = false;
     setLoading(true);
     void Promise.all([
-      signalApi.listContent(data.project.id),
+      ownveroRankApi.listContent(data.project.id),
       apiFetch<Editors>(`/api/projects/${data.project.id}/content/editors`),
     ]).then(([{ documents }, editors]) => {
       if (cancelled) return;
@@ -514,7 +514,7 @@ export function ContentSection({
     setBusy(true);
     setFeedback(null);
     try {
-      const res = await signalApi.generateContentBrief(data.project.id, {
+      const res = await ownveroRankApi.generateContentBrief(data.project.id, {
         opportunityId: prefill?.opportunityId,
         targetQuery: targetQuery.trim() || undefined,
         targetUrl: targetUrl.trim() || undefined,
@@ -550,7 +550,7 @@ export function ContentSection({
     setBusy(true);
     setFeedback(null);
     try {
-      const { document } = await signalApi.createContent(data.project.id, {
+      const { document } = await ownveroRankApi.createContent(data.project.id, {
         title: title.trim(),
         targetUrl: targetUrl.trim() || `https://${data.project.primaryDomain}/`,
         targetQuery: targetQuery.trim() || title.trim(),
@@ -580,7 +580,7 @@ export function ContentSection({
     else setBusy(true);
     setFeedback(null);
     try {
-      const saved = await signalApi.updateContent(data.project.id, activeDoc.id, {
+      const saved = await ownveroRankApi.updateContent(data.project.id, activeDoc.id, {
         title: restore?.title ?? title,
         bodyMarkdown: restore?.bodyMarkdown ?? bodyMarkdown,
         sourceEvidenceText: restore ? '' : sourceEvidence.trim(),

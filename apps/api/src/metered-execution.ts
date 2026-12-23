@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
-import type { DurableJobQueue } from '@signal/jobs';
+import type { DurableJobQueue } from '@ownvero-rank/jobs';
 
 /** A paid request may have succeeded outside this process despite a timeout. */
 export class BillingReviewRequired extends Error {

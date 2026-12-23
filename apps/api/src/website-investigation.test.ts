@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   createTestDatabase, crawlRuns, DEMO_TENANT_ID, eq, pageAudits, seedDemoWorkspace,
   upsertMembership, type DatabaseHandle,
-} from '@signal/db';
+} from '@ownvero-rank/db';
 import { buildApiServer } from './app.js';
 import { legacyCrawlDiff } from './website-investigation.js';
 
@@ -18,7 +18,7 @@ describe('Website investigation', () => {
   const investigate = base + '/website/investigation';
   const seedUrl = 'https://www.example.org/';
   const scope = { tenantId: DEMO_TENANT_ID, projectId };
-  const headers = (tenant = DEMO_TENANT_ID) => ({ cookie, 'x-signal-tenant': tenant, 'x-requested-with': 'signal' });
+  const headers = (tenant = DEMO_TENANT_ID) => ({ cookie, 'x-ownvero-rank-tenant': tenant, 'x-requested-with': 'ownvero-rank' });
   const get = (url: string, tenant?: string) => app.inject({ method: 'GET', url, headers: headers(tenant) });
   const at = (seconds: number) => new Date(Date.UTC(2026, 5, 1, 0, 0, seconds));
   const defect = { code: 'TITLE_MISSING', severity: 'high', message: 'Title missing', category: 'metadata',

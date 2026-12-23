@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createTestDatabase, pageAudits, projects, sql, tenants, upsertMembership, type DatabaseHandle } from '@signal/db';
+import { createTestDatabase, pageAudits, projects, sql, tenants, upsertMembership, type DatabaseHandle } from '@ownvero-rank/db';
 import { buildApiServer } from './app.js';
 import { PageSnapshotScheduler, type SnapshotSchedulerOptions } from './page-intelligence.js';
 
@@ -8,7 +8,7 @@ import { PageSnapshotScheduler, type SnapshotSchedulerOptions } from './page-int
  * pooled connection, which is exactly what a concurrent builder in another API process does.
  * Needs real PostgreSQL (a held lock on PGlite's single connection would block every query).
  */
-describe.skipIf(!process.env.SIGNAL_TEST_PG_ADMIN_URL)('page inventory snapshots never block a request on a full rebuild', () => {
+describe.skipIf(!process.env.OWNVERO_RANK_TEST_PG_ADMIN_URL)('page inventory snapshots never block a request on a full rebuild', () => {
   let handle: DatabaseHandle;
   let app: Awaited<ReturnType<typeof buildApiServer>>;
   let cookie = '';
@@ -60,8 +60,8 @@ describe.skipIf(!process.env.SIGNAL_TEST_PG_ADMIN_URL)('page inventory snapshots
     app = await buildApiServer({ db: handle.db, masterKey: 'test-master-key-snapshot-scheduler-32!!' });
     await app.ready();
     const boot = await app.inject({
-      method: 'POST', url: '/api/auth/bootstrap', headers: { 'x-requested-with': 'signal' },
-      payload: { email: 'sched-owner@signal.test', password: 'signal-sched-password-2026', name: 'Sched Owner', workspaceName: 'Sched A' },
+      method: 'POST', url: '/api/auth/bootstrap', headers: { 'x-requested-with': 'ownvero-rank' },
+      payload: { email: 'sched-owner@ownvero-rank.test', password: 'ownvero-rank-sched-password-2026', name: 'Sched Owner', workspaceName: 'Sched A' },
     });
     expect(boot.statusCode).toBe(201);
     const body = boot.json() as { user: { id: string }; memberships: Array<{ tenantId: string }> };
@@ -156,7 +156,7 @@ describe.skipIf(!process.env.SIGNAL_TEST_PG_ADMIN_URL)('page inventory snapshots
   });
 
   it('answers 202 with Retry-After over HTTP while no snapshot exists, then the exact inventory', async () => {
-    const headers = { cookie, 'x-signal-tenant': tenantA, 'x-requested-with': 'signal' };
+    const headers = { cookie, 'x-ownvero-rank-tenant': tenantA, 'x-requested-with': 'ownvero-rank' };
     const release = await holdLock(tenantA, projectA);
     // Range 30d is held; first make the key stale so the request cannot be served fresh.
     await addAudit(tenantA, projectA, 'a.example');

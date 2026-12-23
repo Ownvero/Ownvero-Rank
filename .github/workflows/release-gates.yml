@@ -2,7 +2,7 @@ name: Ownvero Rank Release Gates
 
 on:
   push:
-    branches: [main, feat/signal-v1]
+    branches: [main]
     tags: ['v*']
   pull_request:
     branches: [main]
@@ -18,13 +18,13 @@ jobs:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_USER: signal
-          POSTGRES_PASSWORD: signal-ci-password
+          POSTGRES_USER: ownvero_rank
+          POSTGRES_PASSWORD: ownvero-rank-ci-password
           POSTGRES_DB: postgres
         ports:
           - 5544:5432
         options: >-
-          --health-cmd="pg_isready -U signal -d postgres"
+          --health-cmd="pg_isready -U ownvero_rank -d postgres"
           --health-interval=5s
           --health-timeout=5s
           --health-retries=10
@@ -56,10 +56,10 @@ jobs:
 
       - name: Real PostgreSQL 16 concurrency & migration tests
         env:
-          SIGNAL_TEST_PG_ADMIN_URL: postgres://signal:signal-ci-password@127.0.0.1:5544/postgres
-          SIGNAL_TEST_PG_MIGRATION_URL: postgres://signal:signal-ci-password@127.0.0.1:5544/signal_mig_test
+          OWNVERO_RANK_TEST_PG_ADMIN_URL: postgres://ownvero_rank:ownvero-rank-ci-password@127.0.0.1:5544/postgres
+          OWNVERO_RANK_TEST_PG_MIGRATION_URL: postgres://ownvero_rank:ownvero-rank-ci-password@127.0.0.1:5544/ownvero_rank_mig_test
         run: |
-          docker exec "${{ job.services.postgres.id }}" psql -U signal -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE signal_mig_test;"
+          docker exec "${{ job.services.postgres.id }}" psql -U ownvero_rank -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE ownvero_rank_mig_test;"
           pnpm test:pg
           pnpm test:pg:api
 
@@ -79,29 +79,29 @@ jobs:
       - name: Validate Docker Compose configuration
         env:
           POSTGRES_PASSWORD: ci-placeholder-password
-          SIGNAL_MASTER_KEY: ci-placeholder-master-key-at-least-32-chars
-          SIGNAL_BOOTSTRAP_TOKEN: ci-placeholder-bootstrap-token
+          OWNVERO_RANK_MASTER_KEY: ci-placeholder-master-key-at-least-32-chars
+          OWNVERO_RANK_BOOTSTRAP_TOKEN: ci-placeholder-bootstrap-token
         run: docker compose config -q
 
       - name: Build production API, worker and web images without publishing
         run: |
-          docker build --target runtime --tag signal-runtime:verify .
-          docker build --target web --tag signal-web:verify .
-          docker run --rm --network none --entrypoint node signal-runtime:verify --check apps/api/dist/server.mjs
-          docker run --rm --network none --entrypoint node signal-runtime:verify --check apps/api/dist/worker.mjs
-          docker run --rm --network none --entrypoint sh signal-web:verify -ec 'test -s /usr/share/nginx/html/index.html'
+          docker build --target runtime --tag ownvero-rank-runtime:verify .
+          docker build --target web --tag ownvero-rank-web:verify .
+          docker run --rm --network none --entrypoint node ownvero-rank-runtime:verify --check apps/api/dist/server.mjs
+          docker run --rm --network none --entrypoint node ownvero-rank-runtime:verify --check apps/api/dist/worker.mjs
+          docker run --rm --network none --entrypoint sh ownvero-rank-web:verify -ec 'test -s /usr/share/nginx/html/index.html'
 
       - name: Smoke test production Compose services in a disposable CI project
         env:
-          COMPOSE_PROJECT_NAME: signal-ci
+          COMPOSE_PROJECT_NAME: ownvero-rank-ci
           POSTGRES_PASSWORD: ci-placeholder-password
-          SIGNAL_MASTER_KEY: ci-placeholder-master-key-at-least-32-chars
-          SIGNAL_BOOTSTRAP_TOKEN: ci-disposable-bootstrap-token
+          OWNVERO_RANK_MASTER_KEY: ci-placeholder-master-key-at-least-32-chars
+          OWNVERO_RANK_BOOTSTRAP_TOKEN: ci-disposable-bootstrap-token
         run: |
           trap 'docker compose down --volumes' EXIT
-          docker tag signal-runtime:verify signal-ci-api
-          docker tag signal-runtime:verify signal-ci-worker
-          docker tag signal-web:verify signal-ci-web
+          docker tag ownvero-rank-runtime:verify ownvero-rank-ci-api
+          docker tag ownvero-rank-runtime:verify ownvero-rank-ci-worker
+          docker tag ownvero-rank-web:verify ownvero-rank-ci-web
           docker compose up --no-build --wait --wait-timeout 120
           curl --fail --silent --show-error http://127.0.0.1:5173/api/health
           curl --fail --silent --show-error http://127.0.0.1:5173/healthz

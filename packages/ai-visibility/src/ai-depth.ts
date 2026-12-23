@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { detectBrandInText } from './brand-detector.js';
 import { extractCitations } from './citation-extractor.js';
-import type { VisibilityObservation } from '@signal/contracts';
+import type { VisibilityObservation } from '@ownvero-rank/contracts';
 
 export interface ApprovedCompanyFact {
   id: string;

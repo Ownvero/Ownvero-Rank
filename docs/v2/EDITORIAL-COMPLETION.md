@@ -21,7 +21,7 @@
 
 ## Operator checks
 
-1. On a disposable seeded installation, run the existing browser setup, then run `CHROME_PATH=/usr/bin/chromium python3 scripts/editorial-check.py` against the same loopback URL. Set `SIGNAL_WEB_URL` if it differs from the default. The script adds a local draft and assignment.
+1. On a disposable seeded installation, run the existing browser setup, then run `CHROME_PATH=/usr/bin/chromium python3 scripts/editorial-check.py` against the same loopback URL. Set `OWNVERO_RANK_WEB_URL` if it differs from the default. The script adds a local draft and assignment.
 2. In Content, open **Plan dates**, choose an editor and save both dates. Switch to **Editorial calendar**, filter by editor, then reload. Use **Open** to edit the draft. Use **Diff** to compare a retained version and restore only after reviewing unsaved changes.
 3. Use **Check evidence** to inspect matching records without replacing draft text. **Generate grounded draft** creates an editable outline. Project research stays separate from the user's approval notes. Saved documents can refresh the research on demand.
 4. For a page repair, start a review under Pages. Once the repair has actually been made, mark it implemented in Opportunities. Repeat the audit on the same URL, destination, source and collection method. On a manual audit review, **Verify latest audit** requires a successful HTTP response and zero remaining findings. A generated technical repair instead needs readiness to improve to at least 85/100 with no critical or high findings. A pasted HTML result records only what that import showed. Inventory changes use a separate comparison in Opportunities.

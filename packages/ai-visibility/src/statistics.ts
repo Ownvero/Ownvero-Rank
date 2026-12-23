@@ -1,1 +1,1 @@
-export * from '@signal/contracts/statistics';
+export * from '@ownvero-rank/contracts/statistics';

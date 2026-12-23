@@ -107,7 +107,7 @@ function Inventory({kind,project,filters,change,refresh}:Props & {kind:Kind}) {
   }
   async function exportFile() {
     const res = await fetch(base+'/'+encodeURIComponent(selected!)+'/export.xlsx',{
-      credentials:'same-origin',headers:{'x-signal-tenant':project.tenantId},
+      credentials:'same-origin',headers:{'x-ownvero-rank-tenant':project.tenantId},
     });
     if (!res.ok || !res.headers.get('content-type')?.includes('spreadsheetml.sheet')) throw new Error('Workbook unavailable. Check project access and export limits.');
     download(await res.blob(),kind+'-'+current!.snapshot.day+'.xlsx');

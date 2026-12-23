@@ -1,4 +1,4 @@
-import { migratePostgres } from '@signal/db';
+import { migratePostgres } from '@ownvero-rank/db';
 
 /** Applies pending migrations over the direct (unpooled) connection. Safe to run concurrently. */
 const url = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL;

@@ -1,9 +1,9 @@
 import type { FastifyInstance } from 'fastify';
-import { and, eq, jobs, sql, type SignalDb } from '@signal/db';
-import { DurableJobQueue } from '@signal/jobs';
+import { and, eq, jobs, sql, type OwnveroRankDb } from '@ownvero-rank/db';
+import { DurableJobQueue } from '@ownvero-rank/jobs';
 import { requirePermission } from './auth.js';
 
-export function registerBillingReviews(app: FastifyInstance, db: SignalDb) {
+export function registerBillingReviews(app: FastifyInstance, db: OwnveroRankDb) {
   const route = '/api/projects/:projectId/billing/reviews';
   const queue = new DurableJobQueue(db);
   app.get(route, async (req, reply) => {

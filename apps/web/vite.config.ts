@@ -18,7 +18,7 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
-        target: process.env.SIGNAL_API_URL ?? 'http://127.0.0.1:4000',
+        target: process.env.OWNVERO_RANK_API_URL ?? 'http://127.0.0.1:4000',
         changeOrigin: true,
       },
     },
@@ -28,7 +28,7 @@ export default defineConfig({
     port: 4173,
     proxy: {
       '/api': {
-        target: process.env.SIGNAL_API_URL ?? 'http://127.0.0.1:4000',
+        target: process.env.OWNVERO_RANK_API_URL ?? 'http://127.0.0.1:4000',
         changeOrigin: true,
       },
     },

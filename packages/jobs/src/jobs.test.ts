@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { createTestDatabase, eq, jobs, projects, seedDemoWorkspace, type DatabaseHandle } from '@signal/db';
+import { createTestDatabase, eq, jobs, projects, seedDemoWorkspace, type DatabaseHandle } from '@ownvero-rank/db';
 import { DurableJobQueue } from './queue.js';
 
-const usingRealPg = Boolean(process.env.SIGNAL_TEST_PG_ADMIN_URL);
+const usingRealPg = Boolean(process.env.OWNVERO_RANK_TEST_PG_ADMIN_URL);
 let handle: (DatabaseHandle & { kind: string }) | null = null;
 afterEach(async () => {
   await handle?.close();
@@ -18,7 +18,7 @@ async function setup(budgetCents = 1000, spendCents = 0) {
   return { db: handle.db, queue: new DurableJobQueue(handle.db), tenantId, projectId, project };
 }
 
-describe(`@signal/jobs durable queue (${usingRealPg ? 'PostgreSQL' : 'PGlite'})`, () => {
+describe(`@ownvero-rank/jobs durable queue (${usingRealPg ? 'PostgreSQL' : 'PGlite'})`, () => {
   it('holds the reserve on an uncertain paid dispatch through expiry, cancellation and manual reconciliation', async () => {
     const { db, queue, tenantId, projectId, project } = await setup(30);
     const input = { tenantId, projectId, type: 'ai_visibility_probe', idempotencyKey: 'held', payload: {}, estimatedCostCents: 10 };

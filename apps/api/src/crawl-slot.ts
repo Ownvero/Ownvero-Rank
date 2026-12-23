@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { sql, type SignalDb } from '@signal/db';
+import { sql, type OwnveroRankDb } from '@ownvero-rank/db';
 
 /** One database clock across jobs, tenants, protocols and ports. Never reserve future
  * slots in advance. A stalled process must compete again when it wakes. */
-export async function waitForCrawlSlot(db: SignalDb, hostname: string, delayMs: number, signal: AbortSignal) {
+export async function waitForCrawlSlot(db: OwnveroRankDb, hostname: string, delayMs: number, signal: AbortSignal) {
   const key = createHash('sha256').update(hostname.toLowerCase().replace(/\.$/, '')).digest('hex');
   const delay = Math.max(100, Math.min(2000, delayMs));
   for (;;) {

@@ -1,4 +1,4 @@
-import type { BrandDetectionResult } from '@signal/contracts';
+import type { BrandDetectionResult } from '@ownvero-rank/contracts';
 
 /**
  * High-precision deterministic Brand & Entity Detector (target: ≥98% precision).
@@ -52,7 +52,7 @@ export function detectBrandInText(
 ): BrandDetectionResult {
   let text = rawText;
 
-  // Mask explicit disambiguation exclusions before matching (e.g. "Signal Hill" or "signal-to-noise" when tracking brand "SIGNAL")
+  // Mask explicit disambiguation exclusions before matching (e.g. "Signal Hill" or "signal-to-noise" when tracking brand "Ownvero Rank")
   for (const excl of config.disambiguationExclusions ?? []) {
     if (!excl.trim()) continue;
     const re = new RegExp(`(?<![\\p{L}\\p{N}])(${escapeRegExp(excl.trim())})(?![\\p{L}\\p{N}])`, 'giu');

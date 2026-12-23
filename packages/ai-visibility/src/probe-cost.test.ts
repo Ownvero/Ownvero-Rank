@@ -3,7 +3,7 @@ import { executeVisibilityProbe, probeAvailability, probeReservationCents } from
 
 const base = {
   projectId: 'test', query: 'A buyer question', market: 'UK', language: 'en-GB',
-  brandName: 'Signal', brandAliases: [], brandDomains: ['signal.example'], competitors: [],
+  brandName: 'Signal', brandAliases: [], brandDomains: ['ownvero-rank.example'], competitors: [],
   apiKeys: { anthropic: 'test', openai: 'test', google: 'test', xai: 'test', perplexity: 'test', dataforseo: 'test' },
 };
 

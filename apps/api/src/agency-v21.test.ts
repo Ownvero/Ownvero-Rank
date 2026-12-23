@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { createTestDatabase, type DatabaseHandle } from '@signal/db';
+import { createTestDatabase, type DatabaseHandle } from '@ownvero-rank/db';
 import { buildApiServer } from './app.js';
 
 describe('V2.1 Agency Reporting Templates & Cross-Project Workload Dashboard', () => {
@@ -12,7 +12,7 @@ describe('V2.1 Agency Reporting Templates & Cross-Project Workload Dashboard', (
   let projectAId: string;
   let projectBId: string;
   const masterKey = crypto.randomBytes(32).toString('hex');
-  const hdr = (cookie = ownerCookie) => ({ cookie, 'x-signal-tenant': tenantId, 'x-requested-with': 'signal' });
+  const hdr = (cookie = ownerCookie) => ({ cookie, 'x-ownvero-rank-tenant': tenantId, 'x-requested-with': 'ownvero-rank' });
 
   beforeAll(async () => {
     handle = await createTestDatabase();

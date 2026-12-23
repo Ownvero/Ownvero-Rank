@@ -1,4 +1,4 @@
-import { assertSafeOutboundUrl } from '@signal/contracts';
+import { assertSafeOutboundUrl } from '@ownvero-rank/contracts';
 import { safeFetch } from './safe-http.js';
 
 export type EcommercePlatform = 'shopify' | 'woocommerce';

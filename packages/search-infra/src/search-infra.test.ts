@@ -7,7 +7,7 @@ import {
   detectSiteLevelDefects,
 } from './index.js';
 
-describe('@signal/search-infra', () => {
+describe('@ownvero-rank/search-infra', () => {
   it('detects seeded technical SEO and content-readiness defects deterministically', () => {
     const brokenHtml = `<!doctype html>
       <html>

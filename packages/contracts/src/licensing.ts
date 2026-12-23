@@ -98,7 +98,7 @@ export function issueSignedPerpetualLicenseKey(tier: LicenseTier, customerCode: 
 export function issuePerpetualLicenseKey(tier: LicenseTier, customerCode: string): string {
   const cleanCode = customerCode.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8).padEnd(4, 'X');
   const payload = `SIG-PERP-${tierToCode(tier)}-${cleanCode}`;
-  const sig = fnv1aHex(`${payload}:SIGNAL-OFFLINE-V1`).slice(0, 6);
+  const sig = fnv1aHex(`${payload}:Ownvero Rank-OFFLINE-V1`).slice(0, 6);
   return `${payload}-${sig}`;
 }
 
@@ -113,7 +113,7 @@ export function evaluateLicense(
   options: EvaluateLicenseOptions = {},
 ): LicenseEntitlements {
   const key = (licenseKey ?? '').trim();
-  const publicKeyPem = options.publicKeyPem ?? process.env.SIGNAL_LICENSE_PUBLIC_KEY;
+  const publicKeyPem = options.publicKeyPem ?? process.env.OWNVERO_RANK_LICENSE_PUBLIC_KEY;
 
   // 1. Cryptographically signed Ed25519 offline perpetual license (SIG-PERP-V2-<TIER>-<CUST>-<SIG>)
   if (key.startsWith('SIG-PERP-V2-')) {
@@ -150,7 +150,7 @@ export function evaluateLicense(
       costSeparationNotice: PERPETUAL_COST_SEPARATION_NOTICE,
       reason: publicKeyPem
         ? 'Ed25519 license signature verification failed; downgraded to Starter entitlements.'
-        : 'SIGNAL_LICENSE_PUBLIC_KEY is not configured to verify V2 signed keys; running Starter entitlements.',
+        : 'OWNVERO_RANK_LICENSE_PUBLIC_KEY is not configured to verify V2 signed keys; running Starter entitlements.',
     };
   }
 
@@ -160,7 +160,7 @@ export function evaluateLicense(
     if (parts.length === 5) {
       const embeddedTier = tierFromCode(parts[2]);
       const payload = parts.slice(0, 4).join('-');
-      const expectedSig = fnv1aHex(`${payload}:SIGNAL-OFFLINE-V1`).slice(0, 6);
+      const expectedSig = fnv1aHex(`${payload}:Ownvero Rank-OFFLINE-V1`).slice(0, 6);
       if (embeddedTier && parts[4] === expectedSig) {
         return {
           tier: embeddedTier,

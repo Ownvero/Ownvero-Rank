@@ -6,7 +6,7 @@ import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Skeleton } from '@astryxdesign/core/Skeleton';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
-import { hasPermission, isRole, type Permission } from '@signal/contracts/rbac';
+import { hasPermission, isRole, type Permission } from '@ownvero-rank/contracts/rbac';
 import { ApiError, apiFetch } from '../api.js';
 
 /**

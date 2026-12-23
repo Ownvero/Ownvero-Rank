@@ -30,22 +30,22 @@ import {
   searchPerformance,
   sql,
   visibilityObservations,
-  type SignalDb,
-} from '@signal/db';
+  type OwnveroRankDb,
+} from '@ownvero-rank/db';
 import {
-  computeOvelioMultiTouchAttribution,
+  computeOwnveroCrmMultiTouchAttribution,
   dispatchSignedSiblingWebhook,
   fetchWorkforceOsTask,
   mapWorkforceOsTaskState,
   WORKFORCE_OS_MIN_SECRET_LENGTH,
   verifySignedWebhookEnvelope,
-  type OvelioAttributionModel,
-} from '@signal/content-execution';
-import { syncEcommerceCatalogue, type EcommercePlatform } from '@signal/search-infra';
+  type OwnveroCrmAttributionModel,
+} from '@ownvero-rank/content-execution';
+import { syncEcommerceCatalogue, type EcommercePlatform } from '@ownvero-rank/search-infra';
 import { httpError, requirePermission } from './auth.js';
-import { assertSafeOutboundUrl } from '@signal/contracts';
+import { assertSafeOutboundUrl } from '@ownvero-rank/contracts';
 
-const loopbackSiblingsForTests = () => process.env.SIGNAL_ALLOW_LOOPBACK_INTEGRATIONS_FOR_TESTS === '1';
+const loopbackSiblingsForTests = () => process.env.OWNVERO_RANK_ALLOW_LOOPBACK_INTEGRATIONS_FOR_TESTS === '1';
 
 /**
  * Sibling deliveries carry signatures or bearers: refuse internal or plain-HTTP destinations
@@ -110,7 +110,7 @@ const VALID_KPI_METRICS = new Set<KpiWidgetSpec['metric']>([
   'published_docs',
 ]);
 
-async function assertProjectInScope(db: SignalDb, req: FastifyRequest, projectId: string) {
+async function assertProjectInScope(db: OwnveroRankDb, req: FastifyRequest, projectId: string) {
   const [project] = await db
     .select()
     .from(projects)
@@ -120,7 +120,7 @@ async function assertProjectInScope(db: SignalDb, req: FastifyRequest, projectId
 }
 
 async function getScopedSecret(
-  db: SignalDb,
+  db: OwnveroRankDb,
   masterKey: string,
   tenantId: string,
   projectId: string,
@@ -142,7 +142,7 @@ async function getScopedSecret(
   return decryptSecret({ ciphertext: exact.ciphertext, iv: exact.iv, authTag: exact.authTag }, masterKey);
 }
 
-export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: SignalDb, masterKey: string) {
+export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: OwnveroRankDb, masterKey: string) {
   // =========================================================================
   // 1. EXECUTIVE KPI BUILDER & ANNOTATIONS
   // =========================================================================
@@ -725,7 +725,7 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
       throw httpError(400, `No encrypted ${platform} credential configured for this project in Settings.`);
     }
 
-    const allowLoopback = process.env.SIGNAL_ALLOW_LOOPBACK_INTEGRATIONS_FOR_TESTS === '1';
+    const allowLoopback = process.env.OWNVERO_RANK_ALLOW_LOOPBACK_INTEGRATIONS_FOR_TESTS === '1';
     let synced;
     try {
       synced = await syncEcommerceCatalogue({
@@ -1032,15 +1032,15 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
   // 7. SIBLING PRODUCT CONTRACTS: Ownvero CRM, Ownvero Leads & AI WORKFORCE OS
   // =========================================================================
 
-  // 7a. Ownvero CRM Multi-Touch Attribution (matched to Ownvero/OVELIO attribution.ts)
-  app.get('/api/projects/:projectId/integrations/ovelio/attribution', async (req) => {
+  // 7a. Ownvero CRM Multi-Touch Attribution (matched to Ownvero/Ownvero-CRM attribution.ts)
+  app.get('/api/projects/:projectId/integrations/ownvero-crm/attribution', async (req) => {
     requirePermission(req, 'workspace:read');
     const { projectId } = req.params as { projectId: string };
     const project = await assertProjectInScope(db, req, projectId);
     const { model = 'u_shaped' } = req.query as { model?: string };
-    const validModels: OvelioAttributionModel[] = ['first_touch', 'last_touch', 'linear', 'u_shaped'];
-    const chosen: OvelioAttributionModel = validModels.includes(model as OvelioAttributionModel)
-      ? (model as OvelioAttributionModel)
+    const validModels: OwnveroCrmAttributionModel[] = ['first_touch', 'last_touch', 'linear', 'u_shaped'];
+    const chosen: OwnveroCrmAttributionModel = validModels.includes(model as OwnveroCrmAttributionModel)
+      ? (model as OwnveroCrmAttributionModel)
       : 'u_shaped';
 
     const events = await db
@@ -1080,11 +1080,11 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
       };
     });
 
-    return computeOvelioMultiTouchAttribution(deals, chosen);
+    return computeOwnveroCrmMultiTouchAttribution(deals, chosen);
   });
 
-  // 7b. Ownvero CRM Outbound Signed Hook Sync (matched to Ownvero/OVELIO POST /api/public/hooks/:id)
-  app.post('/api/projects/:projectId/integrations/ovelio/sync-outbound', async (req, reply) => {
+  // 7b. Ownvero CRM Outbound Signed Hook Sync (matched to Ownvero/Ownvero-CRM POST /api/public/hooks/:id)
+  app.post('/api/projects/:projectId/integrations/ownvero-crm/sync-outbound', async (req, reply) => {
     requirePermission(req, 'content:approve');
     const { projectId } = req.params as { projectId: string };
     await assertProjectInScope(db, req, projectId);
@@ -1099,8 +1099,8 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
     if (!body.contact?.email) throw httpError(400, 'contact.email is required.');
 
     const secret =
-      (await getScopedSecret(db, masterKey, req.tenantCtx.tenantId, projectId, 'ovelio', `webhook_signing_secret:${projectId}`)) ??
-      (await getScopedSecret(db, masterKey, req.tenantCtx.tenantId, projectId, 'ovelio', 'webhook_secret'));
+      (await getScopedSecret(db, masterKey, req.tenantCtx.tenantId, projectId, 'ownvero_crm', `webhook_signing_secret:${projectId}`)) ??
+      (await getScopedSecret(db, masterKey, req.tenantCtx.tenantId, projectId, 'ownvero_crm', 'webhook_secret'));
     if (!secret) throw httpError(409, 'INTEGRATION_NOT_CONFIGURED: Generate an Ownvero CRM signing secret in Settings first.');
 
     const deliveryKey = (body.deliveryKey ?? `ov_${crypto.randomUUID()}`).trim().slice(0, 120);
@@ -1110,14 +1110,14 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
       last_name: body.contact.lastName ?? '',
       amount: body.contact.amount ?? 0,
       currency: (body.contact.currency ?? 'GBP').toUpperCase(),
-      source: 'signal',
+      source: 'ownvero-rank',
       project_id: projectId,
       landing_url: body.contact.landingUrl ?? null,
       source_channel: body.contact.sourceChannel ?? 'organic_search',
     };
 
     const result = await dispatchSignedSiblingWebhook({
-      provider: 'ovelio',
+      provider: 'ownvero_crm',
       endpointUrl: hookUrl,
       secret,
       deliveryKey,
@@ -1132,7 +1132,7 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
         id: receiptId,
         tenantId: req.tenantCtx.tenantId,
         projectId,
-        provider: 'ovelio',
+        provider: 'ownvero_crm',
         direction: 'outbound',
         deliveryKey,
         endpoint: hookUrl,
@@ -1148,7 +1148,7 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
   });
 
   // 7c. Ownvero Leads Human-Approved Prospect Handoff + Signed Status/Suppression Webhook
-  app.post('/api/projects/:projectId/integrations/prospectra/handoff', async (req, reply) => {
+  app.post('/api/projects/:projectId/integrations/ownvero-leads/handoff', async (req, reply) => {
     requirePermission(req, 'content:approve');
     const { projectId } = req.params as { projectId: string };
     await assertProjectInScope(db, req, projectId);
@@ -1174,8 +1174,8 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
     }
 
     const secret =
-      (await getScopedSecret(db, masterKey, req.tenantCtx.tenantId, projectId, 'prospectra', 'webhook_secret')) ??
-      (await getScopedSecret(db, masterKey, req.tenantCtx.tenantId, projectId, 'prospectra', 'api_key'));
+      (await getScopedSecret(db, masterKey, req.tenantCtx.tenantId, projectId, 'ownvero_leads', 'webhook_secret')) ??
+      (await getScopedSecret(db, masterKey, req.tenantCtx.tenantId, projectId, 'ownvero_leads', 'api_key'));
     if (!secret) throw httpError(409, 'INTEGRATION_NOT_CONFIGURED: Generate an Ownvero Leads relay signing secret in Settings first.');
 
     const deliveryKey = `prs_${prospect.id}_${Date.now()}`;
@@ -1194,7 +1194,7 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
 
     const endpointUrl = body.endpointUrl;
     const result = await dispatchSignedSiblingWebhook({
-      provider: 'prospectra',
+      provider: 'ownvero_leads',
       endpointUrl,
       secret,
       deliveryKey,
@@ -1214,7 +1214,7 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
       id: receiptId,
       tenantId: req.tenantCtx.tenantId,
       projectId,
-      provider: 'prospectra',
+      provider: 'ownvero_leads',
       direction: 'outbound',
       deliveryKey,
       endpoint: body.endpointUrl,
@@ -1229,9 +1229,9 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
   });
 
   // 7c-ii. Ownvero Leads file interchange: CSV accepted by Ownvero Leads `import-preview` / `import`
-  // (Ownvero/PROSPECTRA `contact_data.csv_rows`, verified against a483a7d). Ownvero Leads is a local-first
+  // (Ownvero/Ownvero-Leads `contact_data.csv_rows`, verified against a483a7d). Ownvero Leads is a local-first
   // desktop workspace with no network receiver, so this is the interoperable path for real installations.
-  app.get('/api/projects/:projectId/integrations/prospectra/export.csv', async (req, reply) => {
+  app.get('/api/projects/:projectId/integrations/ownvero-leads/export.csv', async (req, reply) => {
     requirePermission(req, 'content:approve');
     const { projectId } = req.params as { projectId: string };
     await assertProjectInScope(db, req, projectId);
@@ -1276,31 +1276,31 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
       id: `aud_${crypto.randomUUID()}`,
       tenantId: req.tenantCtx.tenantId,
       actorId: req.tenantCtx.userId,
-      action: 'prospectra.csv_exported',
+      action: 'ownvero_leads.csv_exported',
       resourceType: 'project',
       resourceId: projectId,
       metadata: { rows: rows.length },
     });
     return reply
       .header('content-type', 'text/csv; charset=utf-8')
-      .header('content-disposition', `attachment; filename="signal-prospectra-${projectId}.csv"`)
+      .header('content-disposition', `attachment; filename="ownvero-rank-ownvero-leads-${projectId}.csv"`)
       .header('cache-control', 'private, no-store')
       .send(lines.join('\r\n') + '\r\n');
   });
 
-  app.post('/api/webhooks/prospectra/:projectId', { config: { rateLimit: { max: 120, timeWindow: '1 minute' } } }, async (req, reply) => {
+  app.post('/api/webhooks/ownvero-leads/:projectId', { config: { rateLimit: { max: 120, timeWindow: '1 minute' } } }, async (req, reply) => {
     const { projectId } = req.params as { projectId: string };
     const [project] = await db.select().from(projects).where(eq(projects.id, projectId));
     if (!project) throw httpError(404, 'Project not found.');
-    const secret = await getScopedSecret(db, masterKey, project.tenantId, projectId, 'prospectra', 'webhook_secret');
+    const secret = await getScopedSecret(db, masterKey, project.tenantId, projectId, 'ownvero_leads', 'webhook_secret');
     if (!secret) throw httpError(401, 'Ownvero Leads webhook secret not configured.');
 
     const rawBody = req.rawBody ?? (typeof req.body === 'string' ? req.body : JSON.stringify(req.body ?? {}));
-    if (!req.headers['x-signal-timestamp']) throw httpError(401, 'Missing x-signal-timestamp header.');
+    if (!req.headers['x-ownvero-rank-timestamp']) throw httpError(401, 'Missing x-ownvero-rank-timestamp header.');
     const check = verifySignedWebhookEnvelope({
       rawBody,
-      signatureHeader: req.headers['x-signal-signature'] as string | undefined,
-      timestampHeader: req.headers['x-signal-timestamp'] as string | undefined,
+      signatureHeader: req.headers['x-ownvero-rank-signature'] as string | undefined,
+      timestampHeader: req.headers['x-ownvero-rank-timestamp'] as string | undefined,
       secret,
     });
     if (!check.ok) throw httpError(401, check.reason ?? 'Invalid signature.');
@@ -1315,17 +1315,17 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
     // Replay rejection: each delivery (explicit key, or the exact signature) is accepted once.
     const inboundKey = typeof body.deliveryKey === 'string' && body.deliveryKey.trim()
       ? body.deliveryKey.trim().slice(0, 160)
-      : `sig_${crypto.createHash('sha256').update(String(req.headers['x-signal-signature'])).digest('hex')}`;
+      : `sig_${crypto.createHash('sha256').update(String(req.headers['x-ownvero-rank-signature'])).digest('hex')}`;
     const accepted = await db
       .insert(externalIntegrationReceipts)
       .values({
         id: `rcp_${crypto.randomUUID()}`,
         tenantId: project.tenantId,
         projectId,
-        provider: 'prospectra',
+        provider: 'ownvero_leads',
         direction: 'inbound',
         deliveryKey: inboundKey,
-        endpoint: `/api/webhooks/prospectra/${projectId}`,
+        endpoint: `/api/webhooks/ownvero-leads/${projectId}`,
         status: 'accepted',
         httpStatus: 200,
         payload: body as unknown as Record<string, unknown>,
@@ -1343,7 +1343,7 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
       .update(linkProspects)
       .set({
         status: mappedStatus,
-        notes: body.outcome === 'suppressed' ? `[SUPPRESSED_BY_PROSPECTRA] ${body.note ?? ''}`.trim() : body.note ?? undefined,
+        notes: body.outcome === 'suppressed' ? `[SUPPRESSED_BY_OWNVERO_LEADS] ${body.note ?? ''}`.trim() : body.note ?? undefined,
         updatedAt: new Date(),
       })
       .where(and(eq(linkProspects.id, body.prospectId), eq(linkProspects.tenantId, project.tenantId), eq(linkProspects.projectId, projectId)));
@@ -1376,7 +1376,7 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
     if (!body.agentId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.agentId)) {
       throw httpError(400, 'agentId must be the UUID of an Ownvero Automate assignment owned by the service account.');
     }
-    const channel = (body.channel ?? 'signal').trim();
+    const channel = (body.channel ?? 'ownvero-rank').trim();
     if (!channel || channel.length > 180) throw httpError(400, 'channel must be 1–180 characters.');
     const objective = body.objective.trim().slice(0, 500);
 
@@ -1410,7 +1410,7 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
       if (prior) {
         return reply.code(200).send({
           duplicate: true,
-          taskId: (prior.payload as { input?: { signalTaskId?: string } }).input?.signalTaskId ?? null,
+          taskId: (prior.payload as { input?: { ownveroRankTaskId?: string } }).input?.ownveroRankTaskId ?? null,
           receiptId: prior.id,
           externalTaskId: (prior.response as { result?: { id?: string } } | null)?.result?.id ?? null,
           ok: prior.status === 'delegated',
@@ -1444,8 +1444,8 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
       channel,
       key: deliveryKey,
       input: {
-        source: 'signal',
-        signalTaskId: taskId,
+        source: 'ownvero-rank',
+        ownveroRankTaskId: taskId,
         projectId,
         objective,
         allowedCapabilities,
@@ -1463,7 +1463,7 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
         serviceToken,
         deliveryKey,
         payload,
-        allowLoopbackForTests: process.env.SIGNAL_ALLOW_LOOPBACK_INTEGRATIONS_FOR_TESTS === '1',
+        allowLoopbackForTests: process.env.OWNVERO_RANK_ALLOW_LOOPBACK_INTEGRATIONS_FOR_TESTS === '1',
       });
     } catch (err) {
       result = { ok: false, httpStatus: 0, deliveryKey, endpoint: endpoint.toString(), responseBody: { error: (err as Error).message } };
@@ -1526,7 +1526,7 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
           eq(externalIntegrationReceipts.provider, 'workforce_os'),
           eq(externalIntegrationReceipts.direction, 'outbound'),
           eq(externalIntegrationReceipts.status, 'delegated'),
-          sql`${externalIntegrationReceipts.payload} -> 'input' ->> 'signalTaskId' = ${taskId}`,
+          sql`${externalIntegrationReceipts.payload} -> 'input' ->> 'ownveroRankTaskId' = ${taskId}`,
         ),
       );
     if (!link?.externalTaskId || !receipt) throw httpError(409, 'This task was never acknowledged by Ownvero Automate.');
@@ -1541,7 +1541,7 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
         webhookUrl: receipt.endpoint,
         externalTaskId: link.externalTaskId,
         serviceToken,
-        allowLoopbackForTests: process.env.SIGNAL_ALLOW_LOOPBACK_INTEGRATIONS_FOR_TESTS === '1',
+        allowLoopbackForTests: process.env.OWNVERO_RANK_ALLOW_LOOPBACK_INTEGRATIONS_FOR_TESTS === '1',
       });
     } catch (err) {
       throw httpError(502, `Ownvero Automate unavailable: ${(err as Error).message}`);
@@ -1573,11 +1573,11 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
     if (!secret) throw httpError(401, 'Ownvero Automate webhook secret not configured.');
 
     const rawBody = req.rawBody ?? (typeof req.body === 'string' ? req.body : JSON.stringify(req.body ?? {}));
-    if (!req.headers['x-signal-timestamp']) throw httpError(401, 'Missing x-signal-timestamp header.');
+    if (!req.headers['x-ownvero-rank-timestamp']) throw httpError(401, 'Missing x-ownvero-rank-timestamp header.');
     const check = verifySignedWebhookEnvelope({
       rawBody,
-      signatureHeader: req.headers['x-signal-signature'] as string | undefined,
-      timestampHeader: req.headers['x-signal-timestamp'] as string | undefined,
+      signatureHeader: req.headers['x-ownvero-rank-signature'] as string | undefined,
+      timestampHeader: req.headers['x-ownvero-rank-timestamp'] as string | undefined,
       secret,
     });
     if (!check.ok) throw httpError(401, check.reason ?? 'Invalid signature.');
@@ -1595,7 +1595,7 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
     // Replay rejection: each delivery (explicit key, or the exact signature) is accepted once.
     const inboundKey = typeof body.deliveryKey === 'string' && body.deliveryKey.trim()
       ? body.deliveryKey.trim().slice(0, 160)
-      : `sig_${crypto.createHash('sha256').update(String(req.headers['x-signal-signature'])).digest('hex')}`;
+      : `sig_${crypto.createHash('sha256').update(String(req.headers['x-ownvero-rank-signature'])).digest('hex')}`;
     const accepted = await db
       .insert(externalIntegrationReceipts)
       .values({
@@ -1655,10 +1655,10 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
   app.post('/api/projects/:projectId/integrations/:provider/signing-secret', async (req, reply) => {
     requirePermission(req, 'integrations:manage');
     const { projectId, provider: providerSlug } = req.params as { projectId: string; provider: string };
-    // URL slugs follow the sibling route convention (`workforce-os`), while stored provider ids use `workforce_os`.
-    const provider = providerSlug === 'workforce-os' ? 'workforce_os' : providerSlug;
-    if (provider !== 'prospectra' && provider !== 'workforce_os') {
-      throw httpError(400, 'provider must be prospectra or workforce-os.');
+    // URL slugs follow the sibling route convention (`workforce-os`, `ownvero-leads`), while stored provider ids use underscores.
+    const provider = providerSlug.replaceAll('-', '_');
+    if (provider !== 'ownvero_leads' && provider !== 'workforce_os') {
+      throw httpError(400, 'provider must be ownvero-leads or workforce-os.');
     }
     await assertProjectInScope(db, req, projectId);
     const secret = `sig_${provider}_${crypto.randomBytes(24).toString('base64url')}`;
@@ -1687,7 +1687,7 @@ export function registerFinalWorkflowsV21Routes(app: FastifyInstance, db: Signal
     return reply.code(201).send({
       provider,
       secret,
-      webhookEndpoint: `/api/webhooks/${provider === 'workforce_os' ? 'workforce-os' : 'prospectra'}/${projectId}`,
+      webhookEndpoint: `/api/webhooks/${provider.replaceAll('_', '-')}/${projectId}`,
     });
   });
 }

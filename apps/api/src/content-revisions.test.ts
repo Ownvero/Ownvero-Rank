@@ -3,7 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   approvals, createTestDatabase, createUser, DEMO_TENANT_ID, eq, seedDemoWorkspace, upsertMembership, type DatabaseHandle,
-} from '@signal/db';
+} from '@ownvero-rank/db';
 import { buildApiServer } from './app.js';
 
 describe('Content revisions', () => {
@@ -11,7 +11,7 @@ describe('Content revisions', () => {
   let app: FastifyInstance;
   let cookie: string;
   const base = '/api/projects/proj_demo_drainage/content';
-  const headers = () => ({ cookie, 'x-signal-tenant': DEMO_TENANT_ID, 'x-requested-with': 'signal' });
+  const headers = () => ({ cookie, 'x-ownvero-rank-tenant': DEMO_TENANT_ID, 'x-requested-with': 'ownvero-rank' });
 
   beforeAll(async () => {
     handle = await createTestDatabase();

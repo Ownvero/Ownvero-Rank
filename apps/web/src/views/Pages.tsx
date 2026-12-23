@@ -16,7 +16,7 @@ import { Stack } from '@astryxdesign/core/Stack';
 import { Table, proportional, type TableColumn } from '@astryxdesign/core/Table';
 import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
-import type { PageSegment, PageRecord, PageInventory, PageInvestigation } from '@signal/contracts';
+import type { PageSegment, PageRecord, PageInventory, PageInvestigation } from '@ownvero-rank/contracts';
 import { apiFetch, type OverviewResponse } from '../api.js';
 import { evidenceSource, sources, money, dateLabel } from '../evidence.js';
 import { routeQuery, useMedia, useNavigation } from '../navigation.js';

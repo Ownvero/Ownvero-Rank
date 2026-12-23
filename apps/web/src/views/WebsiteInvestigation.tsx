@@ -15,7 +15,7 @@ import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Token } from '@astryxdesign/core/Token';
 import { apiFetch, type OverviewResponse } from '../api.js';
-import { OriginToken } from '../components/SignalPrimitives.js';
+import { OriginToken } from '../components/RankPrimitives.js';
 import { SectionTabs } from '../components/SectionTabs.js';
 import { useMedia, useNavigation } from '../navigation.js';
 import { changes, compareFindings, groupFindings, uniquePages, type Audit, type Investigation,

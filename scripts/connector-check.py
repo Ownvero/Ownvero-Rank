@@ -6,19 +6,19 @@ from urllib.parse import urlparse
 
 from playwright.sync_api import sync_playwright
 
-base = os.getenv('SIGNAL_WEB_URL', 'http://127.0.0.1:4197')
+base = os.getenv('OWNVERO_RANK_WEB_URL', 'http://127.0.0.1:4197')
 parsed = urlparse(base)
 if parsed.scheme != 'http' or parsed.hostname not in ('127.0.0.1', 'localhost', '::1') or any(
     [parsed.path, parsed.username, parsed.password, parsed.query, parsed.fragment]
 ):
     raise SystemExit('Use the local demo origin only.')
-out = Path(os.getenv('SIGNAL_VISUAL_DIR', 'test-results/connectors'))
+out = Path(os.getenv('OWNVERO_RANK_VISUAL_DIR', 'test-results/connectors'))
 out.mkdir(parents=True, exist_ok=True)
 project = 'proj_demo_drainage'
-headers = {'x-signal-tenant': 'tenant_demo', 'x-requested-with': 'signal'}
+headers = {'x-ownvero-rank-tenant': 'tenant_demo', 'x-requested-with': 'ownvero-rank'}
 settings = base + '/?tenant=tenant_demo&project=' + project + '&section=settings'
 api = base + '/api/projects/' + project
-endpoint = 'https://example.invalid/signal-fixture'
+endpoint = 'https://example.invalid/ownvero-rank-fixture'
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv('CHROME_PATH') or None)
@@ -29,7 +29,7 @@ with sync_playwright() as pw:
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
     login = page.request.post(base + '/api/auth/login', headers=headers, max_redirects=0, data={
-        'email': 'qa@signal.test', 'password': 'signal-qa-password-2026',
+        'email': 'qa@ownvero-rank.test', 'password': 'ownvero-rank-qa-password-2026',
     })
     assert login.ok, 'Run the owner bootstrap journey first'
     def status(pid):
@@ -55,7 +55,7 @@ with sync_playwright() as pw:
     page.get_by_role('button', name='Revoke', exact=True).click()
     page.get_by_text('Revoked encrypted credential for wordpress', exact=False).first.wait_for()
     assert not status(project)['configured']
-    page.evaluate("localStorage.setItem('signal.appearance','dark')")
+    page.evaluate("localStorage.setItem('ownvero-rank.appearance','dark')")
     page.set_viewport_size({'width': 390, 'height': 844})
     page.goto(settings, wait_until='networkidle')
     page.get_by_text('Encrypted BYOK credential vault', exact=False).first.wait_for()

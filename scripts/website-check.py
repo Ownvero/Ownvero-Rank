@@ -7,7 +7,7 @@ from uuid import uuid4
 
 from playwright.sync_api import expect, sync_playwright
 
-base = os.getenv("SIGNAL_WEB_URL", "http://127.0.0.1:4197").rstrip("/")
+base = os.getenv("OWNVERO_RANK_WEB_URL", "http://127.0.0.1:4197").rstrip("/")
 origin = urlparse(base)
 if (origin.scheme not in ("http", "https") or origin.hostname not in ("localhost", "127.0.0.1", "::1")
         or origin.username or origin.password or origin.path or origin.query or origin.fragment):
@@ -21,9 +21,9 @@ fixtures = [
     "<main>Page for a technical inspection.</main>",
     "<title>Drainage survey guide for property owners</title><main><h1>Drainage survey</h1>Page for a technical inspection.</main>",
 ]
-headers = {"x-requested-with": "signal", "x-signal-tenant": tenant}
+headers = {"x-requested-with": "ownvero-rank", "x-ownvero-rank-tenant": tenant}
 seen, errors = [], []
-out = Path(os.getenv("SIGNAL_SCREENSHOT_DIR", "test-results/screenshots_v3"))
+out = Path(os.getenv("OWNVERO_RANK_SCREENSHOT_DIR", "test-results/screenshots_v3"))
 out.mkdir(parents=True, exist_ok=True)
 
 
@@ -32,7 +32,7 @@ def local_only(route):
     if request.url.startswith(base + "/") and request.method == "GET":
         route.continue_()
     elif (request.url == endpoint and request.method == "POST"
-          and request.headers.get("x-signal-tenant") == tenant and len(seen) < len(fixtures)
+          and request.headers.get("x-ownvero-rank-tenant") == tenant and len(seen) < len(fixtures)
           and request.post_data_json == {"url": target, "html": fixtures[len(seen)]}):
         seen.append("import")
         route.continue_()
@@ -49,7 +49,7 @@ with sync_playwright() as playwright:
     page.route("**/*", local_only)
     try:
         login = page.request.post(base + "/api/auth/login", data={
-            "email": "qa@signal.test", "password": "signal-qa-password-2026",
+            "email": "qa@ownvero-rank.test", "password": "ownvero-rank-qa-password-2026",
         }, headers=headers, max_redirects=0)
         assert login.ok, "Run the loopback owner bootstrap journey first."
         projects = page.request.get(base + "/api/projects", headers=headers, max_redirects=0)

@@ -9,13 +9,13 @@ from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 from playwright.sync_api import expect, sync_playwright
 
-base = os.getenv("SIGNAL_WEB_URL", "http://127.0.0.1:4197").rstrip("/")
+base = os.getenv("OWNVERO_RANK_WEB_URL", "http://127.0.0.1:4197").rstrip("/")
 if urlparse(base).hostname not in ("localhost", "127.0.0.1", "::1"):
     raise SystemExit("This journey mutates a disposable local demo only.")
-out = Path(os.environ.get("SIGNAL_SCREENSHOT_DIR", "test-results/screenshots_v3"))
+out = Path(os.environ.get("OWNVERO_RANK_SCREENSHOT_DIR", "test-results/screenshots_v3"))
 out.mkdir(parents=True, exist_ok=True)
 suffix = uuid.uuid4().hex[:8]
-headers = {"x-requested-with": "signal", "x-signal-tenant": "tenant_demo"}
+headers = {"x-requested-with": "ownvero-rank", "x-ownvero-rank-tenant": "tenant_demo"}
 errors, checks = [], []
 
 
@@ -34,7 +34,7 @@ def download_rows(button):
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROME_PATH") or None)
     page = browser.new_page(viewport={"width": 1440, "height": 900})
-    page.set_default_timeout(int(os.getenv("SIGNAL_BROWSER_TIMEOUT_MS", "7000")))
+    page.set_default_timeout(int(os.getenv("OWNVERO_RANK_BROWSER_TIMEOUT_MS", "7000")))
     page.on("pageerror", lambda err: errors.append(str(err)))
     page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
     nav = page.get_by_role("navigation", name="Side navigation")
@@ -53,7 +53,7 @@ with sync_playwright() as pw:
 
     try:
         response = page.request.post(base+"/api/auth/login", data={
-            "email": "qa@signal.test", "password": "signal-qa-password-2026"
+            "email": "qa@ownvero-rank.test", "password": "ownvero-rank-qa-password-2026"
         }, headers=headers)
         assert response.ok, response.status
         page.goto(base+"/?tenant=tenant_demo&project=proj_demo_drainage&section=overview", wait_until="networkidle")
@@ -181,7 +181,7 @@ with sync_playwright() as pw:
         page.set_viewport_size({"width":390, "height":844})
         page.reload(wait_until="networkidle")
         item.wait_for()
-        assert page.evaluate("localStorage.getItem('signal.appearance')") == "dark"
+        assert page.evaluate("localStorage.getItem('ownvero-rank.appearance')") == "dark"
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         passed("mobile approval history and dark preference after reload")
         print(json.dumps({"checks":len(checks), "errors":errors}))

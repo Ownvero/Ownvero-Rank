@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { sql, type SignalDb } from '@signal/db';
+import { sql, type OwnveroRankDb } from '@ownvero-rank/db';
 
 /**
  * Project scope for routes that are not keyed by `:projectId`.
@@ -45,7 +45,7 @@ const TENANT_WIDE_ROUTES = new Set([
 const DENIED = 'FORBIDDEN: Your account is not authorised for this project.';
 const TENANT_DENIED = 'FORBIDDEN: Project-scoped accounts cannot use workspace-wide controls.';
 
-export function registerProjectScopeGuard(app: FastifyInstance, db: SignalDb) {
+export function registerProjectScopeGuard(app: FastifyInstance, db: OwnveroRankDb) {
   app.addHook('preHandler', async (req: FastifyRequest, reply: FastifyReply) => {
     const ctx = req.tenantCtx;
     const allowed = ctx?.allowedProjectIds;

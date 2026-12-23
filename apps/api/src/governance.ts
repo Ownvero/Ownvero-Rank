@@ -13,9 +13,9 @@ import {
   upsertMembership,
   upsertProjectMembership,
   getMembershipRole,
-  type SignalDb,
-} from '@signal/db';
-import { canGrantRole, canManageMember, hasPermission, isRole } from '@signal/contracts';
+  type OwnveroRankDb,
+} from '@ownvero-rank/db';
+import { canGrantRole, canManageMember, hasPermission, isRole } from '@ownvero-rank/contracts';
 import { httpError, requirePermission } from './auth.js';
 
 export interface TenantGovernanceState {
@@ -26,7 +26,7 @@ export interface TenantGovernanceState {
   requireDualApproval: boolean;
 }
 
-export async function getTenantGovernance(db: SignalDb, tenantId: string): Promise<TenantGovernanceState> {
+export async function getTenantGovernance(db: OwnveroRankDb, tenantId: string): Promise<TenantGovernanceState> {
   const [row] = await db
     .select({
       emergencySuspendedAt: tenants.emergencySuspendedAt,
@@ -45,7 +45,7 @@ export async function getTenantGovernance(db: SignalDb, tenantId: string): Promi
   };
 }
 
-export async function isTenantSuspended(db: SignalDb, tenantId: string): Promise<boolean> {
+export async function isTenantSuspended(db: OwnveroRankDb, tenantId: string): Promise<boolean> {
   const [row] = await db
     .select({ suspendedAt: tenants.emergencySuspendedAt })
     .from(tenants)
@@ -54,7 +54,7 @@ export async function isTenantSuspended(db: SignalDb, tenantId: string): Promise
 }
 
 /** Fails closed (HTTP 423 Locked) whenever a workspace is under emergency suspension. */
-export async function assertTenantNotSuspended(db: SignalDb, tenantId: string): Promise<void> {
+export async function assertTenantNotSuspended(db: OwnveroRankDb, tenantId: string): Promise<void> {
   const [row] = await db
     .select({ suspendedAt: tenants.emergencySuspendedAt, reason: tenants.emergencySuspendReason })
     .from(tenants)
@@ -82,8 +82,8 @@ const SUSPENDED_BLOCKED_ROUTES = new Set([
   'POST /api/projects/:projectId/integrations/:provider/refresh-oauth',
   'POST /api/projects/:projectId/integrations/:provider/oauth/initiate',
   'POST /api/projects/:projectId/integrations/:provider/oauth/callback',
-  'POST /api/projects/:projectId/integrations/ovelio/sync-outbound',
-  'POST /api/projects/:projectId/integrations/prospectra/handoff',
+  'POST /api/projects/:projectId/integrations/ownvero-crm/sync-outbound',
+  'POST /api/projects/:projectId/integrations/ownvero-leads/handoff',
   'POST /api/projects/:projectId/integrations/workforce-os/delegate',
   'POST /api/projects/:projectId/ecommerce/sync-catalogue',
   'POST /api/projects/:projectId/content/:docId/schedule-approved-dispatch',
@@ -94,7 +94,7 @@ const SUSPENDED_BLOCKED_ROUTES = new Set([
   'POST /api/projects/:projectId/intelligence/run-loop',
 ]);
 
-export function registerGovernanceRoutes(app: FastifyInstance, db: SignalDb) {
+export function registerGovernanceRoutes(app: FastifyInstance, db: OwnveroRankDb) {
   app.addHook('preHandler', async (req) => {
     if (!req.tenantCtx) return;
     const routeKey = `${req.method} ${req.routeOptions.url ?? ''}`;

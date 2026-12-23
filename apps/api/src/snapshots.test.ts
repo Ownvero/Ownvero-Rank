@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { createTestDatabase, DEMO_TENANT_ID, seedDemoWorkspace, upsertMembership, type DatabaseHandle } from '@signal/db';
+import { createTestDatabase, DEMO_TENANT_ID, seedDemoWorkspace, upsertMembership, type DatabaseHandle } from '@ownvero-rank/db';
 import { buildApiServer } from './app.js';
 
 describe('Authorised research snapshots', () => {
@@ -10,7 +10,7 @@ describe('Authorised research snapshots', () => {
   let cookie: string;
   let other: string;
   const base = '/api/projects/proj_demo_drainage/research/snapshots';
-  const headers = (tenant = DEMO_TENANT_ID) => ({ cookie, 'x-requested-with': 'signal', 'x-signal-tenant': tenant });
+  const headers = (tenant = DEMO_TENANT_ID) => ({ cookie, 'x-requested-with': 'ownvero-rank', 'x-ownvero-rank-tenant': tenant });
   const links = 'source_url,target_url,anchor,rel,http_status\n';
   const a = 'https://ref.test/a,https://target.test/a,=SUM(1),nofollow,404';
   const b = 'https://ref.test/b,https://target.test/b,B,follow,200';

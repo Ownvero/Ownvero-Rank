@@ -2,7 +2,7 @@ import dns from 'node:dns';
 import http from 'node:http';
 import https from 'node:https';
 import net from 'node:net';
-import { assertSafeOutboundUrl, isBlockedIpAddress } from '@signal/contracts';
+import { assertSafeOutboundUrl, isBlockedIpAddress } from '@ownvero-rank/contracts';
 
 /**
  * SSRF-safe HTTP GET for user-supplied URLs.
@@ -35,8 +35,8 @@ export interface SafeFetchOptions {
   isBlockedAddress?: (ip: string) => boolean;
 }
 
-export const CRAWLER_TOKEN = 'SIGNAL-SearchAuditBot';
-const DEFAULT_UA = `${CRAWLER_TOKEN}/2.0 (+https://github.com/Ownvero/Seo-Signal)`;
+export const CRAWLER_TOKEN = 'Ownvero Rank-SearchAuditBot';
+const DEFAULT_UA = `${CRAWLER_TOKEN}/2.0 (+https://github.com/Ownvero/Ownvero-Rank)`;
 
 export class SsrfBlockedError extends Error {
   readonly code = 'SSRF_BLOCKED';
@@ -184,7 +184,7 @@ export async function guardedHttps(
     throw new Error('Disallowed connector headers');
   }
   headers.set('accept-encoding', 'identity');
-  headers.set('user-agent', headers.get('user-agent') ?? 'SIGNAL-Connector/2.0');
+  headers.set('user-agent', headers.get('user-agent') ?? 'Ownvero Rank-Connector/2.0');
   headers.set('accept', headers.get('accept') ?? 'application/json');
   const deadline = AbortSignal.timeout(25_000);
   const signal = init.signal ? AbortSignal.any([init.signal, deadline]) : deadline;

@@ -1,4 +1,4 @@
-import type { CitationFailureDiagnosis, EngineId, OptimisationStage } from '@signal/contracts';
+import type { CitationFailureDiagnosis, EngineId, OptimisationStage } from '@ownvero-rank/contracts';
 import { simulateContentIntervention, type SimulationDocument, type RetrievalSimulationResult } from './simulation-engine.js';
 
 /**

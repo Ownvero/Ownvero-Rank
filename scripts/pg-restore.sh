@@ -5,7 +5,7 @@ set -euo pipefail
 # Usage: ./scripts/pg-restore.sh <backup-file.sql.gz>
 BACKUP_FILE="${1:-}"
 if [[ -z "$BACKUP_FILE" || ! -f "$BACKUP_FILE" ]]; then
-  echo "Usage: $0 <path/to/signal-pg-TIMESTAMP.sql.gz>" >&2
+  echo "Usage: $0 <path/to/ownvero-rank-pg-TIMESTAMP.sql.gz>" >&2
   exit 1
 fi
 
@@ -27,7 +27,7 @@ gzip -t -- "$BACKUP_FILE"
 if [[ -n "${DATABASE_URL:-}" ]]; then
   gzip -dc -- "$BACKUP_FILE" | psql -X --single-transaction -v ON_ERROR_STOP=1 -f - "$DATABASE_URL"
 else
-  gzip -dc -- "$BACKUP_FILE" | docker compose exec -T postgres psql -X --single-transaction -v ON_ERROR_STOP=1 -f - -U signal -d signal
+  gzip -dc -- "$BACKUP_FILE" | docker compose exec -T postgres psql -X --single-transaction -v ON_ERROR_STOP=1 -f - -U ownvero_rank -d signal
 fi
 
 echo "Restore completed from ${BACKUP_FILE}"

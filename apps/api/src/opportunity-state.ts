@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { and, auditLogs, desc, eq, opportunities, pageAudits, type SignalDb } from '@signal/db';
-import type { PageRecord, TenantContext } from '@signal/contracts';
+import { and, auditLogs, desc, eq, opportunities, pageAudits, type OwnveroRankDb } from '@ownvero-rank/db';
+import type { PageRecord, TenantContext } from '@ownvero-rank/contracts';
 import { httpError } from './auth.js';
 
 type Opportunity = typeof opportunities.$inferSelect;
 const statuses = new Set(['open', 'in_progress', 'approved', 'implemented', 'verified', 'dismissed']);
 
-async function verifyReview(db: Pick<SignalDb, 'select'>, item: Opportunity, when: Date) {
+async function verifyReview(db: Pick<OwnveroRankDb, 'select'>, item: Opportunity, when: Date) {
   if (item.category === 'inventory_review') throw httpError(409, 'Verify the follow-up inventory in its original workspace.');
   const capture = item.evidenceRefs.find(ref => ref.type === 'page_review');
   const generated = item.category === 'technical_seo' && item.evidenceRefs.find(ref => ref.type === 'audit_baseline');
@@ -63,7 +63,7 @@ async function verifyReview(db: Pick<SignalDb, 'select'>, item: Opportunity, whe
   ].join(' · ') };
 }
 
-export async function updateOpportunity(db: SignalDb, actor: TenantContext, projectId: string, opportunityId: string,
+export async function updateOpportunity(db: OwnveroRankDb, actor: TenantContext, projectId: string, opportunityId: string,
   input: unknown) {
   const body = input as { status?: string; priorityScore?: number; assignedTo?: string; outcomeNote?: string };
   if (!body || typeof body !== 'object' || Array.isArray(body) ||

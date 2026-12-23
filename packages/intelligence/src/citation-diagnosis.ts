@@ -4,7 +4,7 @@ import type {
   EngineId,
   PageAuditResult,
   VisibilityObservation,
-} from '@signal/contracts';
+} from '@ownvero-rank/contracts';
 
 /**
  * Observable Citation Failure Diagnosis.

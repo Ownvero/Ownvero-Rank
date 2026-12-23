@@ -5,17 +5,17 @@ from urllib.parse import parse_qs, urlparse
 
 from playwright.sync_api import expect, sync_playwright
 
-base = os.getenv("SIGNAL_WEB_URL", "http://127.0.0.1:4197").rstrip("/")
+base = os.getenv("OWNVERO_RANK_WEB_URL", "http://127.0.0.1:4197").rstrip("/")
 if urlparse(base).hostname not in ("localhost", "127.0.0.1", "::1"):
     raise SystemExit("Use an isolated local demo without provider credentials.")
-out = Path(os.getenv("SIGNAL_SCREENSHOT_DIR", "test-results/visibility"))
+out = Path(os.getenv("OWNVERO_RANK_SCREENSHOT_DIR", "test-results/visibility"))
 out.mkdir(parents=True, exist_ok=True)
 url = base + "/?tenant=tenant_demo&project=proj_demo_drainage&section=visibility&range=all&source=demo_seed"
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROME_PATH") or None)
     page = browser.new_page(viewport={"width": 1440, "height": 900})
-    page.set_default_timeout(int(os.getenv("SIGNAL_BROWSER_TIMEOUT_MS", "15000")))
+    page.set_default_timeout(int(os.getenv("OWNVERO_RANK_BROWSER_TIMEOUT_MS", "15000")))
     expect.set_options(timeout=12000)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -46,8 +46,8 @@ with sync_playwright() as pw:
 
     try:
         login = page.request.post(base + "/api/auth/login", data={
-            "email": "qa@signal.test", "password": "signal-qa-password-2026",
-        }, headers={"x-requested-with": "signal"})
+            "email": "qa@ownvero-rank.test", "password": "ownvero-rank-qa-password-2026",
+        }, headers={"x-requested-with": "ownvero-rank"})
         assert login.ok, login.status
         page.goto(url)
         visible("Raw evidence inspector")
@@ -85,7 +85,7 @@ with sync_playwright() as pw:
         print("PASS competitor and domain drilldowns")
 
         page.set_viewport_size({"width": 390, "height": 844})
-        page.evaluate("localStorage.setItem('signal.appearance', 'dark')")
+        page.evaluate("localStorage.setItem('ownvero-rank.appearance', 'dark')")
         page.goto(url)
         button("Compare answers").click()
         visible("0 shared URLs")

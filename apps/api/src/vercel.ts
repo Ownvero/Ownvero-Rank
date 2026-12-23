@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { FastifyInstance } from 'fastify';
-import { createDatabase } from '@signal/db';
+import { createDatabase } from '@ownvero-rank/db';
 import { buildApiServer } from './app.js';
 
 /**
@@ -11,8 +11,8 @@ import { buildApiServer } from './app.js';
 let appPromise: Promise<FastifyInstance> | null = null;
 
 async function getApp(): Promise<FastifyInstance> {
-  const masterKey = process.env.SIGNAL_MASTER_KEY;
-  if (!masterKey || masterKey.length < 32) throw new Error('SIGNAL_MASTER_KEY (>= 32 chars) is required');
+  const masterKey = process.env.OWNVERO_RANK_MASTER_KEY;
+  if (!masterKey || masterKey.length < 32) throw new Error('OWNVERO_RANK_MASTER_KEY (>= 32 chars) is required');
   const dbUrl = process.env.DATABASE_URL ?? '';
   if (!dbUrl.startsWith('postgres://') && !dbUrl.startsWith('postgresql://')) {
     throw new Error('DATABASE_URL must be a postgres:// or postgresql:// connection string');
@@ -20,16 +20,16 @@ async function getApp(): Promise<FastifyInstance> {
   const { db } = await createDatabase({
     databaseUrl: process.env.DATABASE_URL,
     runMigrations: false,
-    poolMax: Number(process.env.SIGNAL_PG_POOL_MAX ?? 3),
+    poolMax: Number(process.env.OWNVERO_RANK_PG_POOL_MAX ?? 3),
   });
   const app = await buildApiServer({
     db,
     masterKey,
     secureCookies: true,
     requireBootstrapToken: true,
-    bootstrapToken: process.env.SIGNAL_BOOTSTRAP_TOKEN || undefined,
+    bootstrapToken: process.env.OWNVERO_RANK_BOOTSTRAP_TOKEN || undefined,
     cronSecret: process.env.CRON_SECRET || undefined,
-    allowedOrigins: (process.env.SIGNAL_ALLOWED_ORIGINS ?? '').split(',').map((o) => o.trim()).filter(Boolean),
+    allowedOrigins: (process.env.OWNVERO_RANK_ALLOWED_ORIGINS ?? '').split(',').map((o) => o.trim()).filter(Boolean),
   });
   await app.ready();
   return app;

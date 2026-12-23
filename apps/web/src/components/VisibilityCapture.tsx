@@ -9,7 +9,7 @@ import { Stack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
-import { signalApi, type IntegrationStatusItem, type OverviewResponse } from '../api.js';
+import { ownveroRankApi, type IntegrationStatusItem, type OverviewResponse } from '../api.js';
 import { useNavigation } from '../navigation.js';
 import { surface } from '../visibility.js';
 
@@ -48,7 +48,7 @@ export function VisibilityCapture({ initial, data, integrations, close, onSettin
     try {
       // The server treats an empty replayText as a live request. Never submit
       // that field unless the user supplied real non-whitespace evidence.
-      const result = await signalApi.runVisibilityProbe(data.project.id, {
+      const result = await ownveroRankApi.runVisibilityProbe(data.project.id, {
         query: query.trim(), engine, ...(manual ? { replayText: replay, replayFormat: supportsJson && json ? 'json' : 'text' } : {}),
       }) as { observation?: { id: string; dataOrigin: string } | null; deduplicated: boolean; job?: { status: string } };
       if (!result.observation) {

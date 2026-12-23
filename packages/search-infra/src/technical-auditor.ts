@@ -7,7 +7,7 @@ import {
   type DataOrigin,
   type PageAuditResult,
   type TechnicalDefect,
-} from '@signal/contracts';
+} from '@ownvero-rank/contracts';
 
 export interface AuditHtmlInput {
   url: string;

@@ -1,10 +1,10 @@
 # Ownvero Rank V2 competitive evidence and engineering decisions
 
-Research date 12 December 2026 · [Comparison baseline dd54b17](https://github.com/Ownvero/Seo-Signal/tree/dd54b17dcb0600b6901db580063e6196ec676a7f) · 10 requested products plus SearchPilot
+Research date 12 December 2026 · [Comparison baseline dd54b17](https://github.com/Ownvero/Ownvero-Rank/tree/dd54b17dcb0600b6901db580063e6196ec676a7f) · 10 requested products plus SearchPilot
 
 **Start with measurement accuracy, searchable evidence and a verifiable next action for each finding.** The most consequential baseline issues are mixed observation origins in reports, incompatible domain and gap response shapes, and model versions that have changed since the adapters were written. These can affect real decisions even when a fixture test passes.
 
-This is a point-in-time review of public first-party documentation and the source at the baseline commit. Vendor descriptions establish documented capabilities. They provide no independent measure of dataset coverage, accuracy, execution speed or availability on a particular subscription. Ownvero Rank's [V1 audit](https://github.com/Ownvero/Seo-Signal/blob/dd54b17dcb0600b6901db580063e6196ec676a7f/docs/CAPABILITY_AUDIT.md) records earlier verification. The V2 release ledger and run logs govern current verification. Each acceptance check below is a proposed test unless the ledger records a run.
+This is a point-in-time review of public first-party documentation and the source at the baseline commit. Vendor descriptions establish documented capabilities. They provide no independent measure of dataset coverage, accuracy, execution speed or availability on a particular subscription. Ownvero Rank's [V1 audit](https://github.com/Ownvero/Ownvero-Rank/blob/dd54b17dcb0600b6901db580063e6196ec676a7f/docs/CAPABILITY_AUDIT.md) records earlier verification. The V2 release ledger and run logs govern current verification. Each acceptance check below is a proposed test unless the ledger records a run.
 
 - **Existing** identifies a V1 capability with historical local verification and a source or test reference. **Partial** identifies a narrower implementation or contract gap. **Missing** identifies a workflow absent from this baseline.
 - **External** requires authorised data or infrastructure beyond the installation. **Differentiator** identifies a useful Ownvero Rank design choice without implying uniqueness. **Simulated** identifies a proxy or synthetic input.

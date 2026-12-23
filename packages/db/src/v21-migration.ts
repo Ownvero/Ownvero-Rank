@@ -21,11 +21,11 @@ export const v21ScaleAndGovernanceMigration = {
   id: '0015_v21_scale_and_governance',
   sql: `
     -- 1. Single-page citation & opportunity lookup indexes (avoids full scans on GET /pages/:key)
-    CREATE OR REPLACE FUNCTION signal_brand_citation_keys(jsonb) RETURNS text[]
+    CREATE OR REPLACE FUNCTION ownvero_rank_brand_citation_keys(jsonb) RETURNS text[]
       LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE AS $fn$
         SELECT COALESCE(
           ARRAY(
-            SELECT DISTINCT signal_page_key(c->>'url')
+            SELECT DISTINCT ownvero_rank_page_key(c->>'url')
             FROM jsonb_array_elements($1) AS c
             WHERE c->>'belongsToBrand' = 'true' AND c->>'url' IS NOT NULL
           ),
@@ -34,14 +34,14 @@ export const v21ScaleAndGovernanceMigration = {
       $fn$;
 
     CREATE INDEX IF NOT EXISTS page_lookup_citation_gin
-      ON visibility_observations USING gin (signal_brand_citation_keys(citations));
+      ON visibility_observations USING gin (ownvero_rank_brand_citation_keys(citations));
 
     CREATE INDEX IF NOT EXISTS page_lookup_opportunity
-      ON opportunities(tenant_id, project_id, signal_page_key(target_url))
+      ON opportunities(tenant_id, project_id, ownvero_rank_page_key(target_url))
       WHERE target_url IS NOT NULL;
 
     CREATE INDEX IF NOT EXISTS page_audits_scope_key_idx
-      ON page_audits(tenant_id, project_id, data_origin, signal_page_key(url), fetched_at DESC, id DESC);
+      ON page_audits(tenant_id, project_id, data_origin, ownvero_rank_page_key(url), fetched_at DESC, id DESC);
 
     CREATE INDEX IF NOT EXISTS search_perf_scope_day_idx
       ON search_performance(tenant_id, project_id, source, day DESC);
@@ -52,7 +52,7 @@ export const v21ScaleAndGovernanceMigration = {
       epoch BIGINT NOT NULL DEFAULT 0
     );
 
-    CREATE OR REPLACE FUNCTION signal_bump_page_epoch_new() RETURNS trigger
+    CREATE OR REPLACE FUNCTION ownvero_rank_bump_page_epoch_new() RETURNS trigger
       LANGUAGE plpgsql AS $trg$
       BEGIN
         INSERT INTO page_evidence_epochs (tenant_id, epoch)
@@ -62,7 +62,7 @@ export const v21ScaleAndGovernanceMigration = {
       END;
       $trg$;
 
-    CREATE OR REPLACE FUNCTION signal_bump_page_epoch_old() RETURNS trigger
+    CREATE OR REPLACE FUNCTION ownvero_rank_bump_page_epoch_old() RETURNS trigger
       LANGUAGE plpgsql AS $trg$
       BEGIN
         INSERT INTO page_evidence_epochs (tenant_id, epoch)
@@ -72,7 +72,7 @@ export const v21ScaleAndGovernanceMigration = {
       END;
       $trg$;
 
-    CREATE OR REPLACE FUNCTION signal_bump_page_epoch_all() RETURNS trigger
+    CREATE OR REPLACE FUNCTION ownvero_rank_bump_page_epoch_all() RETURNS trigger
       LANGUAGE plpgsql AS $trg$
       BEGIN
         UPDATE page_evidence_epochs SET epoch = epoch + 1;
@@ -81,40 +81,40 @@ export const v21ScaleAndGovernanceMigration = {
       $trg$;
 
     -- Attach statement-level triggers to all seven page-intelligence source tables
-    CREATE TRIGGER page_audits_epoch_ins AFTER INSERT ON page_audits REFERENCING NEW TABLE AS nt FOR EACH STATEMENT EXECUTE FUNCTION signal_bump_page_epoch_new();
-    CREATE TRIGGER page_audits_epoch_upd AFTER UPDATE ON page_audits REFERENCING NEW TABLE AS nt FOR EACH STATEMENT EXECUTE FUNCTION signal_bump_page_epoch_new();
-    CREATE TRIGGER page_audits_epoch_del AFTER DELETE ON page_audits REFERENCING OLD TABLE AS ot FOR EACH STATEMENT EXECUTE FUNCTION signal_bump_page_epoch_old();
-    CREATE TRIGGER page_audits_epoch_trn AFTER TRUNCATE ON page_audits FOR EACH STATEMENT EXECUTE FUNCTION signal_bump_page_epoch_all();
+    CREATE TRIGGER page_audits_epoch_ins AFTER INSERT ON page_audits REFERENCING NEW TABLE AS nt FOR EACH STATEMENT EXECUTE FUNCTION ownvero_rank_bump_page_epoch_new();
+    CREATE TRIGGER page_audits_epoch_upd AFTER UPDATE ON page_audits REFERENCING NEW TABLE AS nt FOR EACH STATEMENT EXECUTE FUNCTION ownvero_rank_bump_page_epoch_new();
+    CREATE TRIGGER page_audits_epoch_del AFTER DELETE ON page_audits REFERENCING OLD TABLE AS ot FOR EACH STATEMENT EXECUTE FUNCTION ownvero_rank_bump_page_epoch_old();
+    CREATE TRIGGER page_audits_epoch_trn AFTER TRUNCATE ON page_audits FOR EACH STATEMENT EXECUTE FUNCTION ownvero_rank_bump_page_epoch_all();
 
-    CREATE TRIGGER keywords_epoch_ins AFTER INSERT ON keywords REFERENCING NEW TABLE AS nt FOR EACH STATEMENT EXECUTE FUNCTION signal_bump_page_epoch_new();
-    CREATE TRIGGER keywords_epoch_upd AFTER UPDATE ON keywords REFERENCING NEW TABLE AS nt FOR EACH STATEMENT EXECUTE FUNCTION signal_bump_page_epoch_new();
-    CREATE TRIGGER keywords_epoch_del AFTER DELETE ON keywords REFERENCING OLD TABLE AS ot FOR EACH STATEMENT EXECUTE FUNCTION signal_bump_page_epoch_old();
-    CREATE TRIGGER keywords_epoch_trn AFTER TRUNCATE ON keywords FOR EACH STATEMENT EXECUTE FUNCTION signal_bump_page_epoch_all();
+    CREATE TRIGGER keywords_epoch_ins AFTER INSERT ON keywords REFERENCING NEW TABLE AS nt FOR EACH STATEMENT EXECUTE FUNCTION ownvero_rank_bump_page_epoch_new();
+    CREATE TRIGGER keywords_epoch_upd AFTER UPDATE ON keywords REFERENCING NEW TABLE AS nt FOR EACH STATEMENT EXECUTE FUNCTION ownvero_rank_bump_page_epoch_new();
+    CREATE TRIGGER keywords_epoch_del AFTER DELETE ON keywords REFERENCING OLD TABLE AS ot FOR EACH STATEMENT EXECUTE FUNCTION ownvero_rank_bump_page_epoch_old();
+    CREATE TRIGGER keywords_epoch_trn AFTER TRUNCATE ON keywords FOR EACH STATEMENT EXECUTE FUNCTION ownvero_rank_bump_page_epoch_all();
 
-    CREATE TRIGGER search_perf_epoch_ins AFTER INSERT ON search_performance REFERENCING NEW TABLE AS nt FOR EACH STATEMENT EXECUTE FUNCTION signal_bump_page_epoch_new();
-    CREATE TRIGGER search_perf_epoch_upd AFTER UPDATE ON search_performance REFERENCING NEW TABLE AS nt FOR EACH STATEMENT EXECUTE FUNCTION signal_bump_page_epoch_new();
-    CREATE TRIGGER search_perf_epoch_del AFTER DELETE ON search_performance REFERENCING OLD TABLE AS ot FOR EACH STATEMENT EXECUTE FUNCTION signal_bump_page_epoch_old();
-    CREATE TRIGGER search_perf_epoch_trn AFTER TRUNCATE ON search_performance FOR EACH STATEMENT EXECUTE FUNCTION signal_bump_page_epoch_all();
+    CREATE TRIGGER search_perf_epoch_ins AFTER INSERT ON search_performance REFERENCING NEW TABLE AS nt FOR EACH STATEMENT EXECUTE FUNCTION ownvero_rank_bump_page_epoch_new();
+    CREATE TRIGGER search_perf_epoch_upd AFTER UPDATE ON search_performance REFERENCING NEW TABLE AS nt FOR EACH STATEMENT EXECUTE FUNCTION ownvero_rank_bump_page_epoch_new();
+    CREATE TRIGGER search_perf_epoch_del AFTER DELETE ON search_performance REFERENCING OLD TABLE AS ot FOR EACH STATEMENT EXECUTE FUNCTION ownvero_rank_bump_page_epoch_old();
+    CREATE TRIGGER search_perf_epoch_trn AFTER TRUNCATE ON search_performance FOR EACH STATEMENT EXECUTE FUNCTION ownvero_rank_bump_page_epoch_all();
 
-    CREATE TRIGGER vis_obs_epoch_ins AFTER INSERT ON visibility_observations REFERENCING NEW TABLE AS nt FOR EACH STATEMENT EXECUTE FUNCTION signal_bump_page_epoch_new();
-    CREATE TRIGGER vis_obs_epoch_upd AFTER UPDATE ON visibility_observations REFERENCING NEW TABLE AS nt FOR EACH STATEMENT EXECUTE FUNCTION signal_bump_page_epoch_new();
-    CREATE TRIGGER vis_obs_epoch_del AFTER DELETE ON visibility_observations REFERENCING OLD TABLE AS ot FOR EACH STATEMENT EXECUTE FUNCTION signal_bump_page_epoch_old();
-    CREATE TRIGGER vis_obs_epoch_trn AFTER TRUNCATE ON visibility_observations FOR EACH STATEMENT EXECUTE FUNCTION signal_bump_page_epoch_all();
+    CREATE TRIGGER vis_obs_epoch_ins AFTER INSERT ON visibility_observations REFERENCING NEW TABLE AS nt FOR EACH STATEMENT EXECUTE FUNCTION ownvero_rank_bump_page_epoch_new();
+    CREATE TRIGGER vis_obs_epoch_upd AFTER UPDATE ON visibility_observations REFERENCING NEW TABLE AS nt FOR EACH STATEMENT EXECUTE FUNCTION ownvero_rank_bump_page_epoch_new();
+    CREATE TRIGGER vis_obs_epoch_del AFTER DELETE ON visibility_observations REFERENCING OLD TABLE AS ot FOR EACH STATEMENT EXECUTE FUNCTION ownvero_rank_bump_page_epoch_old();
+    CREATE TRIGGER vis_obs_epoch_trn AFTER TRUNCATE ON visibility_observations FOR EACH STATEMENT EXECUTE FUNCTION ownvero_rank_bump_page_epoch_all();
 
-    CREATE TRIGGER backlinks_epoch_ins AFTER INSERT ON backlinks REFERENCING NEW TABLE AS nt FOR EACH STATEMENT EXECUTE FUNCTION signal_bump_page_epoch_new();
-    CREATE TRIGGER backlinks_epoch_upd AFTER UPDATE ON backlinks REFERENCING NEW TABLE AS nt FOR EACH STATEMENT EXECUTE FUNCTION signal_bump_page_epoch_new();
-    CREATE TRIGGER backlinks_epoch_del AFTER DELETE ON backlinks REFERENCING OLD TABLE AS ot FOR EACH STATEMENT EXECUTE FUNCTION signal_bump_page_epoch_old();
-    CREATE TRIGGER backlinks_epoch_trn AFTER TRUNCATE ON backlinks FOR EACH STATEMENT EXECUTE FUNCTION signal_bump_page_epoch_all();
+    CREATE TRIGGER backlinks_epoch_ins AFTER INSERT ON backlinks REFERENCING NEW TABLE AS nt FOR EACH STATEMENT EXECUTE FUNCTION ownvero_rank_bump_page_epoch_new();
+    CREATE TRIGGER backlinks_epoch_upd AFTER UPDATE ON backlinks REFERENCING NEW TABLE AS nt FOR EACH STATEMENT EXECUTE FUNCTION ownvero_rank_bump_page_epoch_new();
+    CREATE TRIGGER backlinks_epoch_del AFTER DELETE ON backlinks REFERENCING OLD TABLE AS ot FOR EACH STATEMENT EXECUTE FUNCTION ownvero_rank_bump_page_epoch_old();
+    CREATE TRIGGER backlinks_epoch_trn AFTER TRUNCATE ON backlinks FOR EACH STATEMENT EXECUTE FUNCTION ownvero_rank_bump_page_epoch_all();
 
-    CREATE TRIGGER revenue_epoch_ins AFTER INSERT ON revenue_events REFERENCING NEW TABLE AS nt FOR EACH STATEMENT EXECUTE FUNCTION signal_bump_page_epoch_new();
-    CREATE TRIGGER revenue_epoch_upd AFTER UPDATE ON revenue_events REFERENCING NEW TABLE AS nt FOR EACH STATEMENT EXECUTE FUNCTION signal_bump_page_epoch_new();
-    CREATE TRIGGER revenue_epoch_del AFTER DELETE ON revenue_events REFERENCING OLD TABLE AS ot FOR EACH STATEMENT EXECUTE FUNCTION signal_bump_page_epoch_old();
-    CREATE TRIGGER revenue_epoch_trn AFTER TRUNCATE ON revenue_events FOR EACH STATEMENT EXECUTE FUNCTION signal_bump_page_epoch_all();
+    CREATE TRIGGER revenue_epoch_ins AFTER INSERT ON revenue_events REFERENCING NEW TABLE AS nt FOR EACH STATEMENT EXECUTE FUNCTION ownvero_rank_bump_page_epoch_new();
+    CREATE TRIGGER revenue_epoch_upd AFTER UPDATE ON revenue_events REFERENCING NEW TABLE AS nt FOR EACH STATEMENT EXECUTE FUNCTION ownvero_rank_bump_page_epoch_new();
+    CREATE TRIGGER revenue_epoch_del AFTER DELETE ON revenue_events REFERENCING OLD TABLE AS ot FOR EACH STATEMENT EXECUTE FUNCTION ownvero_rank_bump_page_epoch_old();
+    CREATE TRIGGER revenue_epoch_trn AFTER TRUNCATE ON revenue_events FOR EACH STATEMENT EXECUTE FUNCTION ownvero_rank_bump_page_epoch_all();
 
-    CREATE TRIGGER opportunities_epoch_ins AFTER INSERT ON opportunities REFERENCING NEW TABLE AS nt FOR EACH STATEMENT EXECUTE FUNCTION signal_bump_page_epoch_new();
-    CREATE TRIGGER opportunities_epoch_upd AFTER UPDATE ON opportunities REFERENCING NEW TABLE AS nt FOR EACH STATEMENT EXECUTE FUNCTION signal_bump_page_epoch_new();
-    CREATE TRIGGER opportunities_epoch_del AFTER DELETE ON opportunities REFERENCING OLD TABLE AS ot FOR EACH STATEMENT EXECUTE FUNCTION signal_bump_page_epoch_old();
-    CREATE TRIGGER opportunities_epoch_trn AFTER TRUNCATE ON opportunities FOR EACH STATEMENT EXECUTE FUNCTION signal_bump_page_epoch_all();
+    CREATE TRIGGER opportunities_epoch_ins AFTER INSERT ON opportunities REFERENCING NEW TABLE AS nt FOR EACH STATEMENT EXECUTE FUNCTION ownvero_rank_bump_page_epoch_new();
+    CREATE TRIGGER opportunities_epoch_upd AFTER UPDATE ON opportunities REFERENCING NEW TABLE AS nt FOR EACH STATEMENT EXECUTE FUNCTION ownvero_rank_bump_page_epoch_new();
+    CREATE TRIGGER opportunities_epoch_del AFTER DELETE ON opportunities REFERENCING OLD TABLE AS ot FOR EACH STATEMENT EXECUTE FUNCTION ownvero_rank_bump_page_epoch_old();
+    CREATE TRIGGER opportunities_epoch_trn AFTER TRUNCATE ON opportunities FOR EACH STATEMENT EXECUTE FUNCTION ownvero_rank_bump_page_epoch_all();
 
     CREATE TABLE IF NOT EXISTS page_inventory_snapshots (
       tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
@@ -493,7 +493,7 @@ export const v21FinalWorkflowsMigration = {
       id TEXT PRIMARY KEY,
       tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
       project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
-      provider TEXT NOT NULL CHECK (provider IN ('ovelio','prospectra','workforce_os')),
+      provider TEXT NOT NULL CHECK (provider IN ('ownvero_crm','ownvero_leads','workforce_os')),
       direction TEXT NOT NULL CHECK (direction IN ('outbound','inbound')),
       delivery_key TEXT NOT NULL,
       endpoint TEXT NOT NULL,

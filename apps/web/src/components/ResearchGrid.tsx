@@ -18,7 +18,7 @@ import { Table, proportional, useTableSelection, useTableSelectionState, type Ta
 import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { apiFetch, type OverviewResponse } from '../api.js';
-import { OriginToken } from './SignalPrimitives.js';
+import { OriginToken } from './RankPrimitives.js';
 
 type Row = OverviewResponse['keywords'][number] & { source: string | null; updatedAt: string; cpcCurrency: string | null };
 type Result = { rows: Row[]; total: number; size: number; page: number; canEdit: boolean };
@@ -210,7 +210,7 @@ export function ResearchGrid({ data, filters, onChange, onRefresh, onSerp }: Pro
     try {
       const res = await fetch(base + '/export', {
         method: 'POST', credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', 'x-requested-with': 'signal', 'x-signal-tenant': data.project.tenantId },
+        headers: { 'Content-Type': 'application/json', 'x-requested-with': 'ownvero-rank', 'x-ownvero-rank-tenant': data.project.tenantId },
         body: JSON.stringify({ ...query, ids: onlySelection ? [...selected] : undefined }),
       });
       if (!res.ok || !res.headers.get('content-type')?.startsWith('text/csv')) throw new Error('Unable to download CSV (' + res.status + ').');

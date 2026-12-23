@@ -1,4 +1,4 @@
-import { MODEL_PRICING_REGISTRY, RETIRED_TARIFFS } from '@signal/contracts';
+import { MODEL_PRICING_REGISTRY, RETIRED_TARIFFS } from '@ownvero-rank/contracts';
 
 /**
  * Difference in differences on citation rates. The unit of inference is a

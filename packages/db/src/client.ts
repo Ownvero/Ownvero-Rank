@@ -5,10 +5,10 @@ import pg from 'pg';
 import { runMigrations } from './migrations.js';
 import * as schema from './schema.js';
 
-export type SignalDb = PgliteDatabase<typeof schema> | NodePgDatabase<typeof schema>;
+export type OwnveroRankDb = PgliteDatabase<typeof schema> | NodePgDatabase<typeof schema>;
 
 export interface DatabaseHandle {
-  db: SignalDb;
+  db: OwnveroRankDb;
   driver: 'pglite' | 'postgres';
   execRaw: (sqlText: string) => Promise<void>;
   close: () => Promise<void>;
@@ -54,7 +54,7 @@ export async function createDatabase(options: CreateDatabaseOptions = {}): Promi
     if (shouldMigrate) await migratePostgres(migrationUrl);
     const pool = new pg.Pool({
       connectionString: url,
-      max: options.poolMax ?? Number(process.env.SIGNAL_PG_POOL_MAX ?? 10),
+      max: options.poolMax ?? Number(process.env.OWNVERO_RANK_PG_POOL_MAX ?? 10),
       idleTimeoutMillis: 10_000,
       connectionTimeoutMillis: 10_000,
     });
@@ -78,7 +78,7 @@ export async function createDatabase(options: CreateDatabaseOptions = {}): Promi
     );
   }
 
-  const dataDir = options.pglitePath ?? process.env.SIGNAL_PGLITE_PATH ?? 'memory://';
+  const dataDir = options.pglitePath ?? process.env.OWNVERO_RANK_PGLITE_PATH ?? 'memory://';
   if (dataDir !== 'memory://') {
     fs.mkdirSync(dataDir, { recursive: true });
   }

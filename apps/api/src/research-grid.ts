@@ -2,8 +2,8 @@ import { registerSnapshots } from './snapshots.js';
 import crypto from 'node:crypto';
 import { Readable } from 'node:stream';
 import type { FastifyInstance } from 'fastify';
-import { and, asc, auditLogs, desc, eq, gt, inArray, keywords, projects, rankSnapshots, sql, type SignalDb } from '@signal/db';
-import { hasPermission } from '@signal/contracts';
+import { and, asc, auditLogs, desc, eq, gt, inArray, keywords, projects, rankSnapshots, sql, type OwnveroRankDb } from '@ownvero-rank/db';
+import { hasPermission } from '@ownvero-rank/contracts';
 import { httpError, requirePermission } from './auth.js';
 
 const movements = {
@@ -76,7 +76,7 @@ function csvCell(value: string | number | null) {
   return '"' + safe.replaceAll('"', '""') + '"';
 }
 
-async function* exportKeywords(db: SignalDb, where: ReturnType<typeof predicate>) {
+async function* exportKeywords(db: OwnveroRankDb, where: ReturnType<typeof predicate>) {
   // Walk stable IDs in bounded batches independent of the interactive sort and current page.
   yield 'term,cluster,intent,market,monthly_volume,difficulty,cpc_minor_units,cpc_currency,current_rank,previous_rank,target_url,ai_overview_detected,origin,source,updated_at\r\n';
   let last: string | undefined;
@@ -95,7 +95,7 @@ async function* exportKeywords(db: SignalDb, where: ReturnType<typeof predicate>
 }
 
 const prefix = '/api/projects/:projectId/research';
-export function registerResearchGrid(app: FastifyInstance, db: SignalDb) {
+export function registerResearchGrid(app: FastifyInstance, db: OwnveroRankDb) {
   registerSnapshots(app, db);
   async function scope(tenantId: string, projectId: string) {
     const [project] = await db.select({ id: projects.id }).from(projects)

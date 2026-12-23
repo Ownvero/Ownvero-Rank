@@ -28,11 +28,11 @@ import {
   upsertMembership,
   verifyLogin,
   type AuthenticatedUser,
-  type SignalDb,
-} from '@signal/db';
-import { canGrantRole, canManageMember, evaluateLicense, hasPermission, isRole, type Permission, type TenantContext } from '@signal/contracts';
+  type OwnveroRankDb,
+} from '@ownvero-rank/db';
+import { canGrantRole, canManageMember, evaluateLicense, hasPermission, isRole, type Permission, type TenantContext } from '@ownvero-rank/contracts';
 
-export const SESSION_COOKIE = 'signal_session';
+export const SESSION_COOKIE = 'ownvero_rank_session';
 export const CSRF_HEADER = 'x-requested-with';
 const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
@@ -43,8 +43,8 @@ const PUBLIC_ROUTES = new Set([
   'GET /api/auth/status',
   'POST /api/auth/bootstrap',
   'POST /api/auth/login',
-  'POST /api/webhooks/ovelio/:projectId',
-  'POST /api/webhooks/prospectra/:projectId',
+  'POST /api/webhooks/ownvero-crm/:projectId',
+  'POST /api/webhooks/ownvero-leads/:projectId',
   'POST /api/webhooks/workforce-os/:projectId',
   'GET /api/cron/tick', // authenticated by CRON_SECRET inside the handler
 ]);
@@ -58,7 +58,7 @@ declare module 'fastify' {
 }
 
 export interface AuthOptions {
-  db: SignalDb;
+  db: OwnveroRankDb;
   secureCookies: boolean;
   /** Required in production to stop a race to claim a freshly deployed instance. */
   bootstrapToken?: string;
@@ -117,7 +117,7 @@ function bearer(req: FastifyRequest): string | undefined {
 }
 
 function tenantSelector(req: FastifyRequest): string | undefined {
-  const raw = req.headers['x-signal-tenant'];
+  const raw = req.headers['x-ownvero-rank-tenant'];
   return typeof raw === 'string' && raw ? raw : undefined;
 }
 
@@ -187,7 +187,7 @@ export async function registerAuth(app: FastifyInstance, options: AuthOptions): 
     const user = sessionToken ? await resolveSessionUser(db, sessionToken) : null;
     if (!user) return reply.code(401).send({ error: 'Sign in required' });
     // Cookie auth is ambient, so unsafe requests must carry a header a cross-site form cannot set.
-    if (UNSAFE_METHODS.has(req.method) && req.headers[CSRF_HEADER] !== 'signal') {
+    if (UNSAFE_METHODS.has(req.method) && req.headers[CSRF_HEADER] !== 'ownvero-rank') {
       return reply.code(403).send({ error: 'Missing CSRF header' });
     }
     req.authUser = user;
@@ -217,7 +217,7 @@ export async function registerAuth(app: FastifyInstance, options: AuthOptions): 
   app.post('/api/auth/bootstrap', authLimit, async (req, reply) => {
     const body = (req.body ?? {}) as { email?: string; name?: string; password?: string; workspaceName?: string; bootstrapToken?: string };
     if (setupBlocked) {
-      return reply.code(503).send({ error: 'Setup is locked: SIGNAL_BOOTSTRAP_TOKEN is not configured on the server', code: 'SETUP_LOCKED' });
+      return reply.code(503).send({ error: 'Setup is locked: OWNVERO_RANK_BOOTSTRAP_TOKEN is not configured on the server', code: 'SETUP_LOCKED' });
     }
     if (options.bootstrapToken && !timingSafeStringEqual(String(body.bootstrapToken ?? ''), options.bootstrapToken)) {
       return reply.code(403).send({ error: 'A valid setup token is required to initialise this deployment' });
@@ -342,7 +342,7 @@ export async function registerAuth(app: FastifyInstance, options: AuthOptions): 
     const projectScoped = body.role === 'client' ? true : Boolean(body.projectScoped || (body.projectIds && body.projectIds.length > 0));
     await upsertMembership(db, req.tenantCtx.tenantId, user.id, body.role, { projectScoped });
     if (Array.isArray(body.projectIds) && body.projectIds.length > 0) {
-      const { upsertProjectMembership } = await import('@signal/db');
+      const { upsertProjectMembership } = await import('@ownvero-rank/db');
       for (const pid of body.projectIds) {
         await upsertProjectMembership(db, {
           tenantId: req.tenantCtx.tenantId,

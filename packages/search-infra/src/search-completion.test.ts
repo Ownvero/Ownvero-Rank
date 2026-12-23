@@ -22,7 +22,7 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
-describe('@signal/search-infra completion adapters & multi-page crawler', () => {
+describe('@ownvero-rank/search-infra completion adapters & multi-page crawler', () => {
   it('DataForSEO client fails honestly without credentials and parses Keyword/SERP/Domain/Backlinks fixtures cleanly', async () => {
     expect(() => new DataForSeoClient(undefined)).toThrow(SearchProviderUnavailableError);
 

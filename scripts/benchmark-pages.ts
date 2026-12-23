@@ -5,19 +5,19 @@ import { readFileSync } from 'node:fs';
 import { arch, cpus, platform, release, totalmem } from 'node:os';
 import { performance } from 'node:perf_hooks';
 import { buildApiServer } from '../apps/api/src/app.js';
-import { createTestDatabase, projects, sql, type SignalDb } from '../packages/db/src/index.js';
+import { createTestDatabase, projects, sql, type OwnveroRankDb } from '../packages/db/src/index.js';
 import type { PageInventory, PageInvestigation } from '../packages/contracts/src/pages.js';
 
 const hash = (value: string | Buffer) => createHash('sha256').update(value).digest('hex');
 const codeHash = hash(readFileSync(new URL('../apps/api/src/page-intelligence.ts', import.meta.url)));
-const snapshotOptions = { waitMs: Number(process.env.SIGNAL_PAGE_SNAPSHOT_WAIT_MS ?? 600), maxStaleSeconds: Number(process.env.SIGNAL_PAGE_SNAPSHOT_MAX_STALE_SECONDS ?? 900) };
+const snapshotOptions = { waitMs: Number(process.env.OWNVERO_RANK_PAGE_SNAPSHOT_WAIT_MS ?? 600), maxStaleSeconds: Number(process.env.OWNVERO_RANK_PAGE_SNAPSHOT_MAX_STALE_SECONDS ?? 900) };
 const round = (x: number) => Math.round(x * 100) / 100;
 const mib = (x: number) => round(x / 2 ** 20);
 const urlFor = (i: number) => 'https://inventory.example/group-' + (i % 10) + '/page-' + i;
 const tables = { page_audits: 100000, keywords: 100000, search_performance: 100000,
   visibility_observations: 10000, backlinks: 50000, revenue_events: 10000, opportunities: 1000 };
 
-async function populate(db: SignalDb, tenant: string) {
+async function populate(db: OwnveroRankDb, tenant: string) {
   await db.insert(projects).values({ id: 'bench', tenantId: tenant, name: 'Synthetic benchmark',
     primaryDomain: 'inventory.example', slug: 'bench', dataOrigin: 'imported' });
   const start = performance.now();
@@ -60,8 +60,8 @@ async function populate(db: SignalDb, tenant: string) {
   return { tables, loadMs, storageMiB: mib(bytes) };
 }
 
-async function run(db: SignalDb) {
-  const server = (await db.execute(sql`SELECT current_database() ~ '^signal_t_[0-9a-f]{10}$' AS disposable,
+async function run(db: OwnveroRankDb) {
+  const server = (await db.execute(sql`SELECT current_database() ~ '^ownvero_rank_t_[0-9a-f]{10}$' AS disposable,
     current_setting('server_version') AS version,current_setting('shared_buffers') AS buffers,
     current_setting('work_mem') AS work_mem,current_setting('fsync') AS fsync,
     current_setting('synchronous_commit') AS synchronous_commit,
@@ -74,7 +74,7 @@ async function run(db: SignalDb) {
     } });
     assert.equal(boot.statusCode, 201);
     const tenant = String(boot.json().memberships[0].tenantId);
-    const headers = { cookie: String(boot.headers['set-cookie']).split(';')[0]!, 'x-signal-tenant': tenant };
+    const headers = { cookie: String(boot.headers['set-cookie']).split(';')[0]!, 'x-ownvero-rank-tenant': tenant };
     const data = await populate(db, tenant);
     console.error('Loaded', data.storageMiB, 'MiB in', data.loadMs, 'ms');
     async function measure(name: string, path: (i: number) => string, check: (body: string, i: number) => void) {
@@ -191,9 +191,9 @@ async function run(db: SignalDb) {
   } finally { await app.close(); }
 }
 
-const admin = new URL(process.env.SIGNAL_TEST_PG_ADMIN_URL ?? 'about:blank');
+const admin = new URL(process.env.OWNVERO_RANK_TEST_PG_ADMIN_URL ?? 'about:blank');
 assert(['postgres:', 'postgresql:'].includes(admin.protocol) && ['127.0.0.1', '[::1]', 'localhost'].includes(admin.hostname)
-  && !admin.search && !admin.hash, 'Use a loopback SIGNAL_TEST_PG_ADMIN_URL without query or fragment.');
+  && !admin.search && !admin.hash, 'Use a loopback OWNVERO_RANK_TEST_PG_ADMIN_URL without query or fragment.');
 delete process.env.DATABASE_URL;
 delete process.env.DATABASE_URL_UNPOOLED;
 const host = { platform: platform(), release: release(), arch: arch(), cpu: cpus()[0]?.model,

@@ -17,7 +17,7 @@ import {
   verifyLogin,
 } from './index.js';
 
-describe('@signal/db auth', () => {
+describe('@ownvero-rank/db auth', () => {
   it('bootstraps exactly one first owner and derives tenant/role from memberships only', async () => {
     const { db, close } = await createDatabase({ pglitePath: 'memory://' });
     const { user, tenantId } = await bootstrapFirstOwner(db, {

@@ -525,7 +525,7 @@ function CrawlArchitecture({ projectId, crawls }: { projectId: string; crawls: N
   const state = useV21Load<Architecture>(crawlId ? `${pid(projectId)}/crawls/${encodeURIComponent(crawlId)}/architecture` : null);
   const { busy, notice, setNotice, run } = useAction();
   const exportIssues = (format: 'csv' | 'xlsx') =>
-    run(() => downloadProtected(`${pid(projectId)}/crawls/${encodeURIComponent(crawlId)}/issues/export?format=${format}`, `signal-crawl-issues.${format}`), `Issue export (${format.toUpperCase()}) downloaded.`);
+    run(() => downloadProtected(`${pid(projectId)}/crawls/${encodeURIComponent(crawlId)}/issues/export?format=${format}`, `ownvero-rank-crawl-issues.${format}`), `Issue export (${format.toUpperCase()}) downloaded.`);
   const d = state.data;
   return (
     <PanelCard

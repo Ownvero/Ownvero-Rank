@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { createTestDatabase, decryptSecret, encryptedSecrets, and, eq, sql, type DatabaseHandle } from '@signal/db';
+import { createTestDatabase, decryptSecret, encryptedSecrets, and, eq, sql, type DatabaseHandle } from '@ownvero-rank/db';
 import { buildApiServer } from './app.js';
 
 describe('V2.1 Search Intelligence: cannibalisation, multi-dimensional ranks, durable GA4/GBP series & OAuth renewal', () => {
@@ -13,7 +13,7 @@ describe('V2.1 Search Intelligence: cannibalisation, multi-dimensional ranks, du
   let oauthCalls = 0;
   const masterKey = crypto.randomBytes(32).toString('hex');
 
-  const hdr = () => ({ cookie, 'x-signal-tenant': tenantId, 'x-requested-with': 'signal' });
+  const hdr = () => ({ cookie, 'x-ownvero-rank-tenant': tenantId, 'x-requested-with': 'ownvero-rank' });
 
   beforeAll(async () => {
     handle = await createTestDatabase();

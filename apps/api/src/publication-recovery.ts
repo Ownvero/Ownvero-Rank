@@ -1,11 +1,11 @@
 import crypto from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
-import { and, approvals, auditLogs, contentDocuments, eq, type SignalDb } from '@signal/db';
+import { and, approvals, auditLogs, contentDocuments, eq, type OwnveroRankDb } from '@ownvero-rank/db';
 import { httpError, requirePermission } from './auth.js';
 
 /** Retire an uncertain operation only after the owner independently confirms
  * that the destination is back in its original state. Never issue another write. */
-export function registerPublicationRecovery(app: FastifyInstance, db: SignalDb) {
+export function registerPublicationRecovery(app: FastifyInstance, db: OwnveroRankDb) {
   app.post('/api/approvals/:approvalId/reconcile', async request => {
     requirePermission(request, 'tenant:admin');
     if (request.authKind !== 'session') throw httpError(403, 'An owner session is required.');

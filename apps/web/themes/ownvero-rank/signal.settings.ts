@@ -4,10 +4,10 @@
 // Built with signal.theme.ts 5c9da119b749b70c.
 // Change it with `astryx experimental theme editor set signal ...`; your own changes go in signal.theme.ts.
 import {defineTheme} from '@astryxdesign/core/theme';
-import {signalPaletteRefs as palette} from './tokens/signal.palette-refs';
+import {ownveroRankPaletteRefs as palette} from './tokens/signal.palette-refs';
 
-export const signalSettings = defineTheme({
-  "name": "signal-settings",
+export const ownveroRankSettings = defineTheme({
+  "name": "ownvero-rank-settings",
   "tokens": {
     "--color-background-body": [
       palette.neutral.light[95],

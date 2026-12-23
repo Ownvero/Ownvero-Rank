@@ -12,7 +12,7 @@ import {
   upsertMembership,
   visibilityObservations,
   type DatabaseHandle,
-} from '@signal/db';
+} from '@ownvero-rank/db';
 import { buildApiServer } from './app.js';
 
 describe('Page intelligence snapshot invalidation, multi-tenant isolation & mixed concurrency', () => {
@@ -32,10 +32,10 @@ describe('Page intelligence snapshot invalidation, multi-tenant isolation & mixe
     const boot = await app.inject({
       method: 'POST',
       url: '/api/auth/bootstrap',
-      headers: { 'x-requested-with': 'signal' },
+      headers: { 'x-requested-with': 'ownvero-rank' },
       payload: {
-        email: 'snap-owner@signal.test',
-        password: 'signal-snap-password-2026',
+        email: 'snap-owner@ownvero-rank.test',
+        password: 'ownvero-rank-snap-password-2026',
         name: 'Snap Owner',
         workspaceName: 'Snap Workspace A',
       },
@@ -66,8 +66,8 @@ describe('Page intelligence snapshot invalidation, multi-tenant isolation & mixe
 
   const headersFor = (tenantId: string) => ({
     cookie: ownerCookie,
-    'x-signal-tenant': tenantId,
-    'x-requested-with': 'signal',
+    'x-ownvero-rank-tenant': tenantId,
+    'x-requested-with': 'ownvero-rank',
   });
 
   it('invalidates cached snapshots immediately on writes to every evidence table without leaking across tenants', async () => {

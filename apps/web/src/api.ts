@@ -340,8 +340,8 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
     headers: {
       'Content-Type': 'application/json',
       // Required by the API for cookie-authenticated writes (CSRF defence).
-      'x-requested-with': 'signal',
-      ...(activeTenantId ? { 'x-signal-tenant': activeTenantId } : {}),
+      'x-requested-with': 'ownvero-rank',
+      ...(activeTenantId ? { 'x-ownvero-rank-tenant': activeTenantId } : {}),
       ...(init?.headers ?? {}),
     },
   });
@@ -362,8 +362,8 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
 
 /** Downloads a protected file with the session cookie and active tenant header (never a bare link). */
 export async function downloadProtected(path: string, fallbackName: string): Promise<void> {
-  const headers: Record<string, string> = { 'x-requested-with': 'signal' };
-  if (activeTenantId) headers['x-signal-tenant'] = activeTenantId;
+  const headers: Record<string, string> = { 'x-requested-with': 'ownvero-rank' };
+  if (activeTenantId) headers['x-ownvero-rank-tenant'] = activeTenantId;
   const res = await fetch(path, { credentials: 'same-origin', headers });
   if (!res.ok) {
     let message = `Download failed (HTTP ${res.status})`;
@@ -485,7 +485,7 @@ export type ScheduleRecord = {
   lastEnqueuedAt: string | null;
 };
 
-export const signalApi = {
+export const ownveroRankApi = {
   discoverSite: (url: string, language: string) =>
     apiFetch<{ discovery: SiteDiscovery }>('/api/onboarding/discover', { method: 'POST', body: JSON.stringify({ url, language }) }),
   completeOnboarding: (payload: OnboardingPayload) =>
@@ -753,9 +753,9 @@ export const signalApi = {
       `/api/projects/${projectId}/reports/generate`,
       { method: 'POST', body: JSON.stringify(payload) },
     ),
-  downloadReport: async (reportId: string, fallbackName = 'signal-report') => {
+  downloadReport: async (reportId: string, fallbackName = 'ownvero-rank-report') => {
     const headers: Record<string, string> = {};
-    if (activeTenantId) headers['x-signal-tenant'] = activeTenantId;
+    if (activeTenantId) headers['x-ownvero-rank-tenant'] = activeTenantId;
     const res = await fetch(`/api/reports/${reportId}/download`, { credentials: 'include', headers });
     if (!res.ok) throw new Error(`Report download failed (HTTP ${res.status})`);
     const blob = await res.blob();
@@ -774,10 +774,10 @@ export const signalApi = {
       '/api/reports/prospect-audit',
       { method: 'POST', body: JSON.stringify(payload) },
     ),
-  ingestOvelioEvent: (
+  ingestOwnveroCrmEvent: (
     projectId: string,
     payload: { externalRef: string; eventType: 'referral' | 'enquiry' | 'qualified_lead' | 'conversion'; referrer: string; landingUrl: string; valuePence: number },
-  ) => apiFetch(`/api/projects/${projectId}/integrations/ovelio/events`, { method: 'POST', body: JSON.stringify(payload) }),
+  ) => apiFetch(`/api/projects/${projectId}/integrations/ownvero-crm/events`, { method: 'POST', body: JSON.stringify(payload) }),
 
   // Saved Views, Secrets, Licensing, Backups & Audit Trail
   listSavedViews: () => apiFetch<{ savedViews: SavedViewRecord[] }>('/api/saved-views'),

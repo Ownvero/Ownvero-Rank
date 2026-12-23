@@ -2,11 +2,11 @@
 // The checked settings live in signal.settings.json and the generated signal.settings.ts;
 // change them with `astryx experimental theme editor set signal ...`. Add your own changes below: they win over the settings.
 import {defineTheme} from '@astryxdesign/core/theme';
-import {signalSettings} from './signal.settings';
+import {ownveroRankSettings} from './ownvero-rank.settings';
 
-export const signalTheme = defineTheme({
-  extends: signalSettings,
-  name: 'signal',
+export const ownveroRankTheme = defineTheme({
+  extends: ownveroRankSettings,
+  name: 'ownvero-rank',
   // Light and dark are independent surfaces. Keep chart marks distinguishable
   // from navigation tint and retain visible focus on both canvases.
   tokens: {

@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
-import { assertSafeOutboundUrl } from '@signal/contracts';
-import { guardedHttps, type SafeFetchOptions } from '@signal/search-infra';
+import { assertSafeOutboundUrl } from '@ownvero-rank/contracts';
+import { guardedHttps, type SafeFetchOptions } from '@ownvero-rank/search-infra';
 
 type SiblingResolver = SafeFetchOptions['resolver'];
 const LOOPBACK_HOSTS = ['127.0.0.1', 'localhost', '::1', '[::1]'];
@@ -25,27 +25,27 @@ async function siblingRequest(url: string, init: { method: 'GET' | 'POST'; heade
 /**
  * Ownvero sibling product integration contracts:
  *
- * 1. Ownvero CRM (matched directly to Ownvero/OVELIO `src/server/journeys/hooks.ts` &
+ * 1. Ownvero CRM (matched directly to Ownvero/Ownvero-CRM `src/server/journeys/hooks.ts` &
  *    `src/server/insights/attribution.ts`):
- *    - Outbound signed POST to `/api/public/hooks/:hookId` with `X-OVELIO-Signature: sha256=<hex>`
+ *    - Outbound signed POST to `/api/public/hooks/:hookId` with `X-Ownvero-CRM-Signature: sha256=<hex>`
  *      and `X-Delivery-Id` idempotency key.
  *    - Multi-touch attribution (`first_touch`, `last_touch`, `linear`, `u_shaped`) with exact
  *      largest-remainder minor-unit allocation summing identically to won revenue.
  *
  * 2. Ownvero Leads (optional scoped outreach contract):
- *    - Human-approved outreach prospect handoff signed with `X-Signal-Signature: sha256=<hex>`,
- *      `X-Signal-Timestamp`, and `X-Delivery-Id`.
+ *    - Human-approved outreach prospect handoff signed with `X-Ownvero-Rank-Signature: sha256=<hex>`,
+ *      `X-Ownvero-Rank-Timestamp`, and `X-Delivery-Id`.
  *    - Inbound signed webhook verification for outreach status & mandatory suppression enforcement.
  *
  * 3. Ownvero Automate (optional scoped external agent delegation contract):
- *    - Scoped capability-bounded task delegation signed with `X-Signal-Signature: sha256=<hex>`,
+ *    - Scoped capability-bounded task delegation signed with `X-Ownvero-Rank-Signature: sha256=<hex>`,
  *      explicit `projectId`, `allowedCapabilities`, and `budgetCeilingCents`.
  *    - Inbound signed callback receipt verification.
  */
 
-export type OvelioAttributionModel = 'first_touch' | 'last_touch' | 'linear' | 'u_shaped';
+export type OwnveroCrmAttributionModel = 'first_touch' | 'last_touch' | 'linear' | 'u_shaped';
 
-export function ovelioModelWeights(count: number, model: OvelioAttributionModel): number[] {
+export function ownveroCrmModelWeights(count: number, model: OwnveroCrmAttributionModel): number[] {
   if (count <= 0) return [];
   if (count === 1) return [1];
   const weights = new Array<number>(count).fill(0);
@@ -61,7 +61,7 @@ export function ovelioModelWeights(count: number, model: OvelioAttributionModel)
   return weights;
 }
 
-/** Largest-remainder integer allocation matching Ownvero/OVELIO `allocate()`. */
+/** Largest-remainder integer allocation matching Ownvero/Ownvero-CRM `allocate()`. */
 export function allocateMinorUnits(total: number, weights: number[]): number[] {
   if (!weights.length) return [];
   const sum = weights.reduce((a, b) => a + b, 0);
@@ -94,11 +94,11 @@ export interface AttributionSummaryRow {
   touchpointCount: number;
 }
 
-export function computeOvelioMultiTouchAttribution(
+export function computeOwnveroCrmMultiTouchAttribution(
   deals: readonly AttributionDealInput[],
-  model: OvelioAttributionModel,
+  model: OwnveroCrmAttributionModel,
 ): {
-  model: OvelioAttributionModel;
+  model: OwnveroCrmAttributionModel;
   rows: AttributionSummaryRow[];
   unattributedCentsByCurrency: Record<string, number>;
   totalWonCentsByCurrency: Record<string, number>;
@@ -118,7 +118,7 @@ export function computeOvelioMultiTouchAttribution(
     }
 
     const ordered = [...deal.touchpoints].sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
-    const shares = allocateMinorUnits(total, ovelioModelWeights(ordered.length, model));
+    const shares = allocateMinorUnits(total, ownveroCrmModelWeights(ordered.length, model));
     const seenDealChannel = new Set<string>();
 
     ordered.forEach((tp, idx) => {
@@ -230,7 +230,7 @@ export interface SignedDispatchResult {
 }
 
 export async function dispatchSignedSiblingWebhook(params: {
-  provider: 'ovelio' | 'prospectra' | 'workforce_os';
+  provider: 'ownvero_crm' | 'ownvero_leads' | 'workforce_os';
   endpointUrl: string;
   secret: string;
   deliveryKey: string;
@@ -248,12 +248,12 @@ export async function dispatchSignedSiblingWebhook(params: {
     'content-type': 'application/json',
     'x-delivery-id': deliveryKey,
     'idempotency-key': deliveryKey,
-    'user-agent': 'SIGNAL-Integration/2.1',
+    'user-agent': 'Ownvero Rank-Integration/2.1',
   };
 
-  if (provider === 'ovelio') {
-    // Matches Ownvero/OVELIO `verifyHookRequest()` in `src/server/journeys/hooks.ts`
-    headers['x-ovelio-signature'] = `sha256=${signHmacSha256Hex(rawBody, secret)}`;
+  if (provider === 'ownvero_crm') {
+    // Matches Ownvero/Ownvero-CRM `verifyHookRequest()` in `src/server/journeys/hooks.ts`
+    headers['x-ownvero-crm-signature'] = `sha256=${signHmacSha256Hex(rawBody, secret)}`;
   } else if (provider === 'workforce_os') {
     // Matches Ownvero/AI-WORKFORCE-OPERATING-SYSTEM `verifyWebhook()` in `app/api/[...path]/route.ts`:
     // service bearer, 10-digit Unix seconds in `x-ov-timestamp`, and lowercase hex
@@ -261,8 +261,8 @@ export async function dispatchSignedSiblingWebhook(params: {
     const sig = buildWorkforceOsSignatureHeaders(rawBody, secret, serviceToken, ts);
     Object.assign(headers, sig);
   } else {
-    headers['x-signal-timestamp'] = ts;
-    headers['x-signal-signature'] = `sha256=${signHmacSha256Hex(`${ts}.${rawBody}`, secret)}`;
+    headers['x-ownvero-rank-timestamp'] = ts;
+    headers['x-ownvero-rank-signature'] = `sha256=${signHmacSha256Hex(`${ts}.${rawBody}`, secret)}`;
   }
 
   const res = await siblingRequest(endpointUrl, { method: 'POST', headers, body: rawBody }, allowLoopbackForTests, resolver);
@@ -299,7 +299,7 @@ export async function fetchWorkforceOsTask(params: {
   const target = new URL(`/api/tasks/${externalTaskId}`, webhookUrl).toString();
   const res = await siblingRequest(target, {
     method: 'GET',
-    headers: { authorization: `Bearer ${serviceToken}`, accept: 'application/json', 'user-agent': 'SIGNAL-Integration/2.1' },
+    headers: { authorization: `Bearer ${serviceToken}`, accept: 'application/json', 'user-agent': 'Ownvero Rank-Integration/2.1' },
   }, allowLoopbackForTests, params.resolver);
   const text = await res.text();
   let body: unknown = text;

@@ -1,11 +1,11 @@
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
-import { and, crawlRuns, createDatabase, desc, eq, opportunities, projects, resolveApiToken } from '@signal/db';
-import { hasPermission } from '@signal/contracts';
-import { analyzeServerLogs, auditHtmlDocument } from '@signal/search-infra';
-import { detectBrandInText, extractCitations } from '@signal/ai-visibility';
-import { evaluateFactualFidelity, runAdaptiveVsFixedBenchmark, simulateContentIntervention } from '@signal/intelligence';
+import { and, crawlRuns, createDatabase, desc, eq, opportunities, projects, resolveApiToken } from '@ownvero-rank/db';
+import { hasPermission } from '@ownvero-rank/contracts';
+import { analyzeServerLogs, auditHtmlDocument } from '@ownvero-rank/search-infra';
+import { detectBrandInText, extractCitations } from '@ownvero-rank/ai-visibility';
+import { evaluateFactualFidelity, runAdaptiveVsFixedBenchmark, simulateContentIntervention } from '@ownvero-rank/intelligence';
 
 /**
  * Ownvero Rank Model Context Protocol (MCP) Server.
@@ -15,29 +15,29 @@ import { evaluateFactualFidelity, runAdaptiveVsFixedBenchmark, simulateContentIn
 async function main() {
   const dbHandle = await createDatabase({
     databaseUrl: process.env.DATABASE_URL,
-    pglitePath: process.env.SIGNAL_PGLITE_PATH ?? '.signal-data/pglite',
+    pglitePath: process.env.OWNVERO_RANK_PGLITE_PATH ?? '.ownvero-rank-data/pglite',
   });
   // The MCP server acts with exactly one tenant-bound API token (create one in Settings → API tokens).
   // Verified at boot AND re-checked live on every tool call so revocations and role changes apply immediately.
-  const token = process.env.SIGNAL_API_TOKEN;
-  if (!token) throw new Error('SIGNAL_API_TOKEN is required (a tenant-bound Ownvero Rank API token)');
+  const token = process.env.OWNVERO_RANK_API_TOKEN;
+  if (!token) throw new Error('OWNVERO_RANK_API_TOKEN is required (a tenant-bound Ownvero Rank API token)');
   const bootCtx = await resolveApiToken(dbHandle.db, token);
-  if (!bootCtx) throw new Error('SIGNAL_API_TOKEN is invalid, expired or revoked');
+  if (!bootCtx) throw new Error('OWNVERO_RANK_API_TOKEN is invalid, expired or revoked');
 
   const server = new Server(
-    { name: 'signal-search-intelligence', version: '1.0.0' },
+    { name: 'ownvero-rank', version: '1.0.0' },
     { capabilities: { tools: {} } },
   );
 
   server.setRequestHandler(ListToolsRequestSchema, async () => ({
     tools: [
       {
-        name: 'signal_list_projects',
+        name: 'ownvero_rank_list_projects',
         description: 'List Ownvero Rank projects in the workspace bound to this server\'s API token, with domain, budget, and provenance status.',
         inputSchema: { type: 'object', properties: {} },
       },
       {
-        name: 'signal_list_opportunities',
+        name: 'ownvero_rank_list_opportunities',
         description: 'List prioritised search & AI visibility opportunities for a tenant-scoped project.',
         inputSchema: {
           type: 'object',
@@ -46,7 +46,7 @@ async function main() {
         },
       },
       {
-        name: 'signal_get_crawl_summary',
+        name: 'ownvero_rank_get_crawl_summary',
         description: 'Fetch recent multi-page crawl summaries, grouped issues, and robots AI crawler policies for a tenant-scoped project.',
         inputSchema: {
           type: 'object',
@@ -55,7 +55,7 @@ async function main() {
         },
       },
       {
-        name: 'signal_audit_html',
+        name: 'ownvero_rank_audit_html',
         description: 'Run Ownvero Rank deterministic technical SEO & content-readiness audit on an HTML document.',
         inputSchema: {
           type: 'object',
@@ -68,7 +68,7 @@ async function main() {
         },
       },
       {
-        name: 'signal_analyze_ai_response',
+        name: 'ownvero_rank_analyze_ai_response',
         description: 'Run high-precision brand mention detection and citation extraction on an AI engine answer.',
         inputSchema: {
           type: 'object',
@@ -82,7 +82,7 @@ async function main() {
         },
       },
       {
-        name: 'signal_simulate_and_validate',
+        name: 'ownvero_rank_simulate_and_validate',
         description: 'Run local retrieval simulation (BM25 + extractability) and Factual Fidelity Gate before proposing content changes.',
         inputSchema: {
           type: 'object',
@@ -98,7 +98,7 @@ async function main() {
         },
       },
       {
-        name: 'signal_analyze_crawler_logs',
+        name: 'ownvero_rank_analyze_crawler_logs',
         description: 'Parse web server access logs to classify AI search crawlers, training bots, and AI referral visits.',
         inputSchema: {
           type: 'object',
@@ -107,7 +107,7 @@ async function main() {
         },
       },
       {
-        name: 'signal_run_adaptive_benchmark',
+        name: 'ownvero_rank_run_adaptive_benchmark',
         description: 'Run the deterministic adaptive contextual-bandit vs fixed-rule strategy benchmark.',
         inputSchema: {
           type: 'object',
@@ -119,7 +119,7 @@ async function main() {
 
   server.setRequestHandler(CallToolRequestSchema, async (request) => {
     const ctx = await resolveApiToken(dbHandle.db, token);
-    if (!ctx) throw new Error('UNAUTHENTICATED: SIGNAL_API_TOKEN has been revoked, expired, or membership removed');
+    if (!ctx) throw new Error('UNAUTHENTICATED: OWNVERO_RANK_API_TOKEN has been revoked, expired, or membership removed');
 
     const { name, arguments: args = {} } = request.params;
     const a = args as Record<string, unknown>;
@@ -131,7 +131,7 @@ async function main() {
       }
     };
 
-    if (name === 'signal_list_projects') {
+    if (name === 'ownvero_rank_list_projects') {
       if (!hasPermission(ctx.role, 'workspace:read')) throw new Error('FORBIDDEN');
       const rows = await dbHandle.db.select().from(projects).where(eq(projects.tenantId, ctx.tenantId));
       const filtered = allowedProjects === null || allowedProjects === undefined
@@ -140,7 +140,7 @@ async function main() {
       return { content: [{ type: 'text', text: JSON.stringify(filtered, null, 2) }] };
     }
 
-    if (name === 'signal_list_opportunities') {
+    if (name === 'ownvero_rank_list_opportunities') {
       if (!hasPermission(ctx.role, 'workspace:read')) throw new Error('FORBIDDEN');
       const pid = String(a.projectId);
       assertMcpProject(pid);
@@ -152,7 +152,7 @@ async function main() {
       return { content: [{ type: 'text', text: JSON.stringify(rows, null, 2) }] };
     }
 
-    if (name === 'signal_get_crawl_summary') {
+    if (name === 'ownvero_rank_get_crawl_summary') {
       if (!hasPermission(ctx.role, 'workspace:read')) throw new Error('FORBIDDEN');
       const pid = String(a.projectId);
       assertMcpProject(pid);
@@ -165,7 +165,7 @@ async function main() {
       return { content: [{ type: 'text', text: JSON.stringify(rows, null, 2) }] };
     }
 
-    if (name === 'signal_audit_html') {
+    if (name === 'ownvero_rank_audit_html') {
       if (!hasPermission(ctx.role, 'research:run')) throw new Error('FORBIDDEN');
       const result = auditHtmlDocument({
         url: String(a.url),
@@ -176,7 +176,7 @@ async function main() {
       return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
     }
 
-    if (name === 'signal_analyze_ai_response') {
+    if (name === 'ownvero_rank_analyze_ai_response') {
       if (!hasPermission(ctx.role, 'workspace:read')) throw new Error('FORBIDDEN');
       const text = String(a.text);
       const brandName = String(a.brandName);
@@ -187,7 +187,7 @@ async function main() {
       return { content: [{ type: 'text', text: JSON.stringify({ brand, citations }, null, 2) }] };
     }
 
-    if (name === 'signal_simulate_and_validate') {
+    if (name === 'ownvero_rank_simulate_and_validate') {
       if (!hasPermission(ctx.role, 'research:run')) throw new Error('FORBIDDEN');
       const simulation = simulateContentIntervention({
         query: String(a.query),
@@ -215,13 +215,13 @@ async function main() {
       return { content: [{ type: 'text', text: JSON.stringify({ simulation, factualGate }, null, 2) }] };
     }
 
-    if (name === 'signal_analyze_crawler_logs') {
+    if (name === 'ownvero_rank_analyze_crawler_logs') {
       if (!hasPermission(ctx.role, 'research:run')) throw new Error('FORBIDDEN');
       const summary = analyzeServerLogs(String(a.rawLogs));
       return { content: [{ type: 'text', text: JSON.stringify(summary, null, 2) }] };
     }
 
-    if (name === 'signal_run_adaptive_benchmark') {
+    if (name === 'ownvero_rank_run_adaptive_benchmark') {
       if (!hasPermission(ctx.role, 'research:run')) throw new Error('FORBIDDEN');
       const report = runAdaptiveVsFixedBenchmark(Math.min(200, Math.max(12, Number(a.rounds ?? 48))));
       return { content: [{ type: 'text', text: JSON.stringify(report, null, 2) }] };

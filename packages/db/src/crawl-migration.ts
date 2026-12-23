@@ -13,9 +13,9 @@ export const crawlMigration = { id: '0010_crawl_frontier', sql: `
     state text NOT NULL DEFAULT 'pending' CHECK (state IN ('pending', 'checked', 'blocked', 'skipped', 'loop')),
     audit jsonb
   );
-  CREATE UNIQUE INDEX crawl_frontier_url ON crawl_frontier(job_id, kind, signal_page_key(url));
+  CREATE UNIQUE INDEX crawl_frontier_url ON crawl_frontier(job_id, kind, ownvero_rank_page_key(url));
   CREATE INDEX crawl_frontier_pending ON crawl_frontier(job_id, kind, position) WHERE state = 'pending';
-  CREATE INDEX page_audits_crawl_member ON page_audits(tenant_id, project_id, crawl_run_id, signal_page_key(url))
+  CREATE INDEX page_audits_crawl_member ON page_audits(tenant_id, project_id, crawl_run_id, ownvero_rank_page_key(url))
     WHERE crawl_run_id IS NOT NULL;
 
   -- Covers cancellation, terminal retries and expired final leases as well as success.

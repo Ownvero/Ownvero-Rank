@@ -13,14 +13,14 @@ from pathlib import Path
 from urllib.parse import urlparse
 from playwright.sync_api import expect, sync_playwright
 
-base = os.getenv("SIGNAL_WEB_URL", "http://127.0.0.1:4199").rstrip("/")
+base = os.getenv("OWNVERO_RANK_WEB_URL", "http://127.0.0.1:4199").rstrip("/")
 if urlparse(base).hostname not in ("localhost", "127.0.0.1", "::1"):
     raise SystemExit("This journey mutates a disposable local demo only.")
-out = Path(os.environ.get("SIGNAL_SCREENSHOT_DIR", "test-results/screenshots_v21"))
+out = Path(os.environ.get("OWNVERO_RANK_SCREENSHOT_DIR", "test-results/screenshots_v21"))
 out.mkdir(parents=True, exist_ok=True)
 axe_path = os.getenv("AXE_PATH")
 suffix = uuid.uuid4().hex[:6]
-headers = {"x-requested-with": "signal", "x-signal-tenant": "tenant_demo"}
+headers = {"x-requested-with": "ownvero-rank", "x-ownvero-rank-tenant": "tenant_demo"}
 errors, checks, axe_results = [], [], {}
 PROJECT = "proj_demo_drainage"
 
@@ -34,7 +34,7 @@ with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROME_PATH") or None)
     context = browser.new_context(viewport={"width": 1440, "height": 900}, accept_downloads=True)
     page = context.new_page()
-    page.set_default_timeout(int(os.getenv("SIGNAL_BROWSER_TIMEOUT_MS", "15000")))
+    page.set_default_timeout(int(os.getenv("OWNVERO_RANK_BROWSER_TIMEOUT_MS", "15000")))
     page.on("pageerror", lambda err: errors.append("pageerror: " + str(err)))
 
     def on_console(msg):
@@ -83,7 +83,7 @@ with sync_playwright() as pw:
         page.screenshot(path=str(out / (name + ".png")), full_page=True)
 
     try:
-        response = page.request.post(base + "/api/auth/login", data={"email": "qa@signal.test", "password": "signal-qa-password-2026"}, headers=headers)
+        response = page.request.post(base + "/api/auth/login", data={"email": "qa@ownvero-rank.test", "password": "ownvero-rank-qa-password-2026"}, headers=headers)
         assert response.ok, response.status
 
         # Overview: KPI boards, knowledge graph and portfolio margins behind a deep-linkable panel.

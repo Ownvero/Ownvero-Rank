@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
-import { computeLineDiff } from '@signal/contracts/editorial';
+import { computeLineDiff } from '@ownvero-rank/contracts/editorial';
 
 type Snapshot = { title: string; bodyMarkdown: string };
 

@@ -1,5 +1,5 @@
-import { guardedHttps } from '@signal/search-infra';
-import { assertSafeOutboundUrl } from '@signal/contracts';
+import { guardedHttps } from '@ownvero-rank/search-infra';
+import { assertSafeOutboundUrl } from '@ownvero-rank/contracts';
 
 /**
  * Genuine integration connection tester across all 13 supported providers.
@@ -97,7 +97,7 @@ export async function testProviderConnection(params: {
       }
       url = 'https://api.dataforseo.com/v3/appendix/user_data';
       headers.Authorization = authHeader;
-    } else if (provider === 'ovelio') {
+    } else if (provider === 'ownvero_crm') {
       const validFormat = secret.length >= 16;
       return {
         provider,
@@ -122,7 +122,7 @@ export async function testProviderConnection(params: {
     } else if (provider === 'github') {
       url = 'https://api.github.com/user';
       headers.Authorization = `Bearer ${secret}`;
-      headers['User-Agent'] = 'SIGNAL-Search-Intelligence';
+      headers['User-Agent'] = 'Ownvero Rank-Search-Intelligence';
     } else if (provider === 'wordpress') {
       if (!endpointUrl) {
         return {

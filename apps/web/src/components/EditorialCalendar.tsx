@@ -12,11 +12,11 @@ import { Stack } from '@astryxdesign/core/Stack';
 import { Table, pixel, proportional, type TableColumn } from '@astryxdesign/core/Table';
 import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
-import type { Editors, EditorialPlan, PlanFields } from '@signal/contracts/editorial';
-import { apiFetch, type signalApi } from '../api.js';
+import type { Editors, EditorialPlan, PlanFields } from '@ownvero-rank/contracts/editorial';
+import { apiFetch, type ownveroRankApi } from '../api.js';
 import { useMedia, useNavigation } from '../navigation.js';
 
-type Doc = Awaited<ReturnType<typeof signalApi.listContent>>['documents'][number];
+type Doc = Awaited<ReturnType<typeof ownveroRankApi.listContent>>['documents'][number];
 export const getPlan = (doc: Doc) => (doc.briefJson as { editorialPlan?: EditorialPlan } | null)?.editorialPlan;
 const printDate = (value?: string | null) => value
   ? new Date(value).toLocaleDateString('en-GB', { dateStyle: 'medium', timeZone: 'UTC' }) : 'Unscheduled';

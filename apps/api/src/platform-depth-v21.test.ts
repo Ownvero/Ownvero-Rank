@@ -1,8 +1,8 @@
 import crypto from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { createTestDatabase, type DatabaseHandle } from '@signal/db';
-import { publishViaConnector, rollbackViaConnector } from '@signal/content-execution';
+import { createTestDatabase, type DatabaseHandle } from '@ownvero-rank/db';
+import { publishViaConnector, rollbackViaConnector } from '@ownvero-rank/content-execution';
 import { buildApiServer } from './app.js';
 
 describe('V2.1 Platform Depth: Ghost/Webflow/Shopify connectors, editorial comments/coverage, link intersect, NAP, review inbox & commerce reconciliation', () => {
@@ -12,7 +12,7 @@ describe('V2.1 Platform Depth: Ghost/Webflow/Shopify connectors, editorial comme
   let tenantId: string;
   let projectId: string;
   const masterKey = crypto.randomBytes(32).toString('hex');
-  const hdr = () => ({ cookie, 'x-signal-tenant': tenantId, 'x-requested-with': 'signal' });
+  const hdr = () => ({ cookie, 'x-ownvero-rank-tenant': tenantId, 'x-requested-with': 'ownvero-rank' });
 
   beforeAll(async () => {
     handle = await createTestDatabase();

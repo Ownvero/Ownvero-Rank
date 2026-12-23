@@ -55,7 +55,7 @@ export async function refreshOAuthAccessToken(params: {
     const endpoint = params.tokenEndpoint?.trim() || DEFAULT_TOKEN_ENDPOINTS[params.provider];
     const parsed = new URL(endpoint);
     const allowLoopback =
-      process.env.SIGNAL_ALLOW_LOOPBACK_INTEGRATIONS_FOR_TESTS === '1' &&
+      process.env.OWNVERO_RANK_ALLOW_LOOPBACK_INTEGRATIONS_FOR_TESTS === '1' &&
       ['127.0.0.1', 'localhost', '::1'].includes(parsed.hostname);
     if (parsed.protocol !== 'https:' && !allowLoopback) {
       throw new Error('OAUTH_INSECURE_ENDPOINT: OAuth token endpoint must use HTTPS.');

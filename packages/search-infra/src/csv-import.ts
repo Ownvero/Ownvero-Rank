@@ -1,4 +1,4 @@
-import { normalizeHostname } from '@signal/contracts';
+import { normalizeHostname } from '@ownvero-rank/contracts';
 import { classifyKeywordIntent, type SearchIntent } from './seo-adapters.js';
 
 /**

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createTestDatabase, seedDemoWorkspace, createTenant, DEMO_TENANT_ID } from '@signal/db';
+import { createTestDatabase, seedDemoWorkspace, createTenant, DEMO_TENANT_ID } from '@ownvero-rank/db';
 import { readPortfolio } from './portfolio.js';
 
 describe('period and source isolation', () => {

@@ -1,5 +1,5 @@
 {
-  "name": "@signal/content-execution",
+  "name": "@ownvero-rank/content-execution",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -8,9 +8,9 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@signal/contracts": "workspace:*",
-    "@signal/search-infra": "workspace:*",
-    "@signal/intelligence": "workspace:*",
+    "@ownvero-rank/contracts": "workspace:*",
+    "@ownvero-rank/search-infra": "workspace:*",
+    "@ownvero-rank/intelligence": "workspace:*",
     "cheerio": "^1.0.0"
   },
   "main": "./src/index.ts",

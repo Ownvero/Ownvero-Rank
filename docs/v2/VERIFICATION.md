@@ -39,14 +39,14 @@ The original workbench was tested separately at dfc788c7. The combined applicati
 
 ## Ownvero Rank V2.1 Verification Addendum (15 December 2026)
 
-Verified on branch `completion/signal-v2.1` through code commit `80bb925` (Linux x86-64, Node v22.23.5, pnpm 12.21.0, PostgreSQL 16.16, Google Chrome 158). Full details in [V2.1-COMPLETION.md](V2.1-COMPLETION.md).
+Verified on branch `completion/ownvero-rank-v2.1` through code commit `80bb925` (Linux x86-64, Node v22.23.5, pnpm 12.21.0, PostgreSQL 16.16, Google Chrome 158). Full details in [V2.1-COMPLETION.md](V2.1-COMPLETION.md).
 
 | Scope | Classification and evidence |
 | --- | --- |
 | Full test suite (PostgreSQL 16.16) | **VERIFIED**. `50/50` test files, `224/224` tests passed, `0` skipped, `0` failed (including concurrent migration & tamper checks through `0016_v21_seo_platform_capabilities`). |
 | Full test suite (PGlite default) | **VERIFIED**. `49` passed / `1` skipped (`50` files), `222` passed / `2` PG-only skipped (`224` tests). |
-| Upgrade rehearsal `0014` → `0016` | **VERIFIED** on disposable PostgreSQL 16.16 (`signal_upgrade_0014`): seeded pre-upgrade rows preserved, `0015` and `0016` applied cleanly, idempotent re-run applied `[]`. |
-| Typecheck, build, bundles & Astryx | **VERIFIED**. `pnpm typecheck` and `pnpm build` passed across all 11 packages; `pnpm --filter @signal/api bundle` built all 4 production bundles; `pnpm --dir apps/web exec astryx doctor --built .` passed **27 pass, 0 warn, 0 fail** (0 purity findings). |
+| Upgrade rehearsal `0014` → `0016` | **VERIFIED** on disposable PostgreSQL 16.16 (`ownvero_rank_upgrade_0014`): seeded pre-upgrade rows preserved, `0015` and `0016` applied cleanly, idempotent re-run applied `[]`. |
+| Typecheck, build, bundles & Astryx | **VERIFIED**. `pnpm typecheck` and `pnpm build` passed across all 11 packages; `pnpm --filter @ownvero-rank/api bundle` built all 4 production bundles; `pnpm --dir apps/web exec astryx doctor --built .` passed **27 pass, 0 warn, 0 fail** (0 purity findings). |
 | Security audit, Python & benchmarks | **VERIFIED**. `pnpm audit --prod` returned 0 vulnerabilities (unchanged lockfile SHA-256 `4d9ab999c8238768831c0cfe7a13d847113fff625ca7c2b84a3dd2c35f41129e`); `pnpm test:python` passed 3/3; `pnpm test:benchmarks` passed (`allTargetsMet: true`). |
 | Browser E2E (Chrome 158 + PG 16.16) | **VERIFIED**. `e2e_browser_check.py` (12/12), `v2_browser_check.py` (11/11), `pages-check.py` (1440/768/390, keyboard, reload), `inventory-check.py` (import, workbook, phone, review), and V2.1 UI smoke (Settings project-scoped access, Automation emergency suspension, pure-Astryx `LocalRankGridMap`, Opportunities drawer) all passed with 0 errors and 0 horizontal overflow. |
 | External & hardware gates | **EXTERNALLY BLOCKED** for live paid provider accounts/invoices, customer properties, native ARM64 hardware Compose boot/rollback, third-party pentest, and legal commercial distribution clearance. |

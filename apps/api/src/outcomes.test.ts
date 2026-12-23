@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import {
   auditLogs, createTestDatabase, eq, experiments, projects, strategyMemory, visibilityObservations,
-} from '@signal/db';
+} from '@ownvero-rank/db';
 import { buildApiServer } from './app.js';
 import { MEASUREMENT_WINDOW_MS, measureExperimentOutcome, type ObservationPoint } from './outcomes.js';
 
@@ -91,7 +91,7 @@ describe('controlled outcomes', () => {
       } });
       expect(boot.statusCode).toBe(201);
       const tenantId = String(boot.json().memberships[0].tenantId);
-      const headers = { cookie: String(boot.headers['set-cookie']).split(';')[0]!, 'x-requested-with': 'signal', 'x-signal-tenant': tenantId };
+      const headers = { cookie: String(boot.headers['set-cookie']).split(';')[0]!, 'x-requested-with': 'ownvero-rank', 'x-ownvero-rank-tenant': tenantId };
       const projectId = 'trial-project';
       await db.insert(projects).values({ id: projectId, tenantId, slug: 'trial', name: 'Test', primaryDomain: 'trial.example' });
       await db.insert(strategyMemory).values({

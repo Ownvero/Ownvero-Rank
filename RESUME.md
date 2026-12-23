@@ -1,6 +1,6 @@
 # Ownvero Rank V2.1 resume ledger
 
-**Branch:** `completion/signal-v2.1`, mirrored to `claude/brave-maxwell-e5uan4`. Do not modify `main`.
+**Branch:** `completion/ownvero-rank-v2.1`, mirrored to `claude/brave-maxwell-e5uan4`. Do not modify `main`.
 **Updated:** 15 December 2026
 **Decision:** [READY_FOR_INTERNAL_TESTING](RELEASE_DECISION.md) · [Requirements register](REQUIREMENTS-REGISTER.md)
 
@@ -24,23 +24,23 @@ The verification host had no services running at the start. To rebuild it:
 
 ```bash
 # PostgreSQL 16 for the test suite (disposable)
-docker run -d --rm --name signal-pg16 -e POSTGRES_USER=signal -e POSTGRES_HOST_AUTH_METHOD=trust \
+docker run -d --rm --name ownvero-rank-pg16 -e POSTGRES_USER=ownvero_rank -e POSTGRES_HOST_AUTH_METHOD=trust \
   -p 127.0.0.1:5544:5432 postgres:16-alpine
 
 pnpm install --frozen-lockfile
 pnpm typecheck
-SIGNAL_TEST_PG_ADMIN_URL=postgres://signal@127.0.0.1:5544/postgres \
-SIGNAL_TEST_PG_MIGRATION_URL=postgres://signal@127.0.0.1:5544/<new empty database> \
-SIGNAL_ALLOW_LOOPBACK_INTEGRATIONS_FOR_TESTS=1 pnpm exec vitest run
+OWNVERO_RANK_TEST_PG_ADMIN_URL=postgres://ownvero_rank@127.0.0.1:5544/postgres \
+OWNVERO_RANK_TEST_PG_MIGRATION_URL=postgres://ownvero_rank@127.0.0.1:5544/<new empty database> \
+OWNVERO_RANK_ALLOW_LOOPBACK_INTEGRATIONS_FOR_TESTS=1 pnpm exec vitest run
 ```
 
-`SIGNAL_TEST_PG_MIGRATION_URL` must name a **new, empty** database, because the migration test applies every migration from scratch.
+`OWNVERO_RANK_TEST_PG_MIGRATION_URL` must name a **new, empty** database, because the migration test applies every migration from scratch.
 
 Images and rehearsal:
 
 ```bash
-docker build --target runtime -t signal-runtime:amd64 .
-docker build --target web -t signal-web:amd64 .
+docker build --target runtime -t ownvero-rank-runtime:amd64 .
+docker build --target web -t ownvero-rank-web:amd64 .
 OLD_TAG=<V2 image tag> NEW_TAG=amd64 OLD_SRC=<checkout of 06bad11> bash scripts/release-rehearsal.sh /tmp/rehearsal
 ```
 
@@ -50,7 +50,7 @@ Notes for this cloud environment:
 * Builds need `--secret id=build_ca,src=/root/.ccr/ca-bundle.crt` because the egress proxy inspects TLS.
 * ARM64 emulation needs `mount -t binfmt_misc binfmt_misc /proc/sys/fs/binfmt_misc` and then `docker run --privileged --rm tonistiigi/binfmt --install arm64`.
 
-Browser journeys run in sequence against one API, because e2e bootstraps the QA owner that the others sign in as: `e2e_browser_check.py`, `v2_browser_check.py`, `v21-ui-check.py`, `pages-check.py`. Use an API with `SIGNAL_SEED_DEMO=true` and `SIGNAL_PGLITE_PATH=memory://`, behind `vite preview` with `SIGNAL_API_URL`.
+Browser journeys run in sequence against one API, because e2e bootstraps the QA owner that the others sign in as: `e2e_browser_check.py`, `v2_browser_check.py`, `v21-ui-check.py`, `pages-check.py`. Use an API with `OWNVERO_RANK_SEED_DEMO=true` and `OWNVERO_RANK_PGLITE_PATH=memory://`, behind `vite preview` with `OWNVERO_RANK_API_URL`.
 
 ## Next actions (outside this environment)
 

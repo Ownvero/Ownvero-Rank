@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import type { WindowKey } from '@signal/contracts';
+import type { WindowKey } from '@ownvero-rank/contracts';
 
 export const sections = {
   overview: 'Overview', research: 'Research', pages: 'Pages', visibility: 'Visibility', website: 'Website',
@@ -29,10 +29,10 @@ export function validRange(value: unknown): WindowKey {
   return value === '7d' || value === '90d' || value === 'all' ? value : '30d';
 }
 export function readSetting(key: string) {
-  try { return localStorage.getItem('signal.' + key) ?? ''; } catch { return ''; }
+  try { return localStorage.getItem('ownvero-rank.' + key) ?? ''; } catch { return ''; }
 }
 export function saveSetting(key: string, value: string) {
-  try { localStorage.setItem('signal.' + key, value); } catch { /* Session-only preference. */ }
+  try { localStorage.setItem('ownvero-rank.' + key, value); } catch { /* Session-only preference. */ }
 }
 export function parseRoute(search: string, memberships: string[], fallbackProject = '', fallbackTenant = ''): Route {
   const params = new URLSearchParams(search);

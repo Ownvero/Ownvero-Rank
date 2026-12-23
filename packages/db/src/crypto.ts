@@ -16,7 +16,7 @@ function deriveKey(masterSecret: string): Buffer {
 
 export function encryptSecret(plaintext: string, masterSecret: string): EncryptedPayload {
   if (!masterSecret || masterSecret.length < 16) {
-    throw new Error('SIGNAL_MASTER_KEY must be at least 16 characters');
+    throw new Error('OWNVERO_RANK_MASTER_KEY must be at least 16 characters');
   }
   const key = deriveKey(masterSecret);
   const iv = crypto.randomBytes(12);

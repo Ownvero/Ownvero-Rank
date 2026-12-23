@@ -11,20 +11,20 @@ import {
   seedDemoWorkspace,
   upsertMembership,
   type DatabaseHandle,
-} from '@signal/db';
+} from '@ownvero-rank/db';
 import { buildApiServer } from './app.js';
 
 const MASTER_KEY = crypto.randomBytes(48).toString('base64');
 const PASSWORD = 'integration-test-password';
 
-describe('@signal/api integration & security', () => {
+describe('@ownvero-rank/api integration & security', () => {
   let dbHandle: DatabaseHandle;
   let app: FastifyInstance;
   let tenantId: string;
   let projectId: string;
   let ownerCookie: string;
 
-  const owner = (extra: Record<string, string> = {}) => ({ cookie: ownerCookie, 'x-requested-with': 'signal', ...extra });
+  const owner = (extra: Record<string, string> = {}) => ({ cookie: ownerCookie, 'x-requested-with': 'ownvero-rank', ...extra });
 
   async function login(email: string): Promise<string> {
     const res = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { email, password: PASSWORD } });
@@ -59,11 +59,11 @@ describe('@signal/api integration & security', () => {
   });
 
   it('refuses to start without a strong master key', async () => {
-    await expect(buildApiServer({ db: dbHandle.db, masterKey: 'short' })).rejects.toThrow(/SIGNAL_MASTER_KEY/);
+    await expect(buildApiServer({ db: dbHandle.db, masterKey: 'short' })).rejects.toThrow(/OWNVERO_RANK_MASTER_KEY/);
   });
 
   it('requires authentication and ignores client-supplied identity/role headers', async () => {
-    const anon = await app.inject({ method: 'GET', url: '/api/projects', headers: { 'x-signal-tenant': tenantId, 'x-signal-role': 'owner', 'x-signal-user': 'user_owner_1' } });
+    const anon = await app.inject({ method: 'GET', url: '/api/projects', headers: { 'x-ownvero-rank-tenant': tenantId, 'x-ownvero-rank-role': 'owner', 'x-ownvero-rank-user': 'user_owner_1' } });
     expect(anon.statusCode).toBe(401);
     expect((await app.inject({ method: 'GET', url: '/api/health' })).statusCode).toBe(200);
     expect((await app.inject({ method: 'GET', url: '/api/auth/status' })).json().needsBootstrap).toBe(false);
@@ -79,18 +79,18 @@ describe('@signal/api integration & security', () => {
   });
 
   it('enforces tenant isolation from memberships, CSRF on cookie writes, and server-side RBAC', async () => {
-    const overview = await app.inject({ method: 'GET', url: `/api/projects/${projectId}/overview`, headers: owner({ 'x-signal-tenant': tenantId }) });
+    const overview = await app.inject({ method: 'GET', url: `/api/projects/${projectId}/overview`, headers: owner({ 'x-ownvero-rank-tenant': tenantId }) });
     expect(overview.statusCode).toBe(200);
     expect(overview.json().project.slug).toBe('harbourline-demo');
     expect(overview.json().knowledgeGraph.stats.nodeCount).toBeGreaterThan(5);
 
     // A workspace the owner does not belong to is unreachable even if named explicitly.
     const foreign = await createTenant(dbHandle.db, { name: 'Foreign Agency' });
-    const crossTenant = await app.inject({ method: 'GET', url: `/api/projects/${projectId}/overview`, headers: owner({ 'x-signal-tenant': foreign.id }) });
+    const crossTenant = await app.inject({ method: 'GET', url: `/api/projects/${projectId}/overview`, headers: owner({ 'x-ownvero-rank-tenant': foreign.id }) });
     expect(crossTenant.statusCode).toBe(403);
 
     // Cookie-authenticated write without the CSRF header is refused.
-    const csrf = await app.inject({ method: 'POST', url: '/api/projects', headers: { cookie: ownerCookie, 'x-signal-tenant': tenantId }, payload: { name: 'X', primaryDomain: 'x.example' } });
+    const csrf = await app.inject({ method: 'POST', url: '/api/projects', headers: { cookie: ownerCookie, 'x-ownvero-rank-tenant': tenantId }, payload: { name: 'X', primaryDomain: 'x.example' } });
     expect(csrf.statusCode).toBe(403);
 
     // Viewer role comes from the membership; a forged role header changes nothing.
@@ -99,21 +99,21 @@ describe('@signal/api integration & security', () => {
     const viewerCookie = await login('viewer@example.com');
     const viewerWrite = await app.inject({
       method: 'POST', url: '/api/projects',
-      headers: { cookie: viewerCookie, 'x-requested-with': 'signal', 'x-signal-tenant': tenantId, 'x-signal-role': 'owner' },
+      headers: { cookie: viewerCookie, 'x-requested-with': 'ownvero-rank', 'x-ownvero-rank-tenant': tenantId, 'x-ownvero-rank-role': 'owner' },
       payload: { name: 'Blocked', primaryDomain: 'blocked.example' },
     });
     expect(viewerWrite.statusCode).toBe(403);
-    const viewerBackup = await app.inject({ method: 'GET', url: '/api/admin/backup', headers: { cookie: viewerCookie, 'x-signal-tenant': tenantId } });
+    const viewerBackup = await app.inject({ method: 'GET', url: '/api/admin/backup', headers: { cookie: viewerCookie, 'x-ownvero-rank-tenant': tenantId } });
     expect(viewerBackup.statusCode).toBe(403);
 
     // SSRF protection on live audit endpoint.
-    const ssrf = await app.inject({ method: 'POST', url: `/api/projects/${projectId}/audits`, headers: owner({ 'x-signal-tenant': tenantId }), payload: { url: 'http://169.254.169.254/latest/meta-data/' } });
+    const ssrf = await app.inject({ method: 'POST', url: `/api/projects/${projectId}/audits`, headers: owner({ 'x-ownvero-rank-tenant': tenantId }), payload: { url: 'http://169.254.169.254/latest/meta-data/' } });
     expect(ssrf.statusCode).toBe(400);
     expect(ssrf.json().error).toContain('SSRF_BLOCKED');
   });
 
   it('issues tenant-bound API tokens capped by role, and revokes them', async () => {
-    const created = await app.inject({ method: 'POST', url: '/api/auth/tokens', headers: owner({ 'x-signal-tenant': tenantId }), payload: { name: 'mcp', role: 'analyst' } });
+    const created = await app.inject({ method: 'POST', url: '/api/auth/tokens', headers: owner({ 'x-ownvero-rank-tenant': tenantId }), payload: { name: 'mcp', role: 'analyst' } });
     expect(created.statusCode).toBe(201);
     const { token, id } = created.json();
     const auth = { authorization: `Bearer ${token}` };
@@ -122,41 +122,41 @@ describe('@signal/api integration & security', () => {
     expect((await app.inject({ method: 'POST', url: '/api/auth/tokens', headers: auth, payload: { name: 'x' } })).statusCode).toBe(403);
     const list = await app.inject({ method: 'GET', url: '/api/auth/tokens', headers: auth });
     expect(JSON.stringify(list.json())).not.toContain(token);
-    await app.inject({ method: 'DELETE', url: `/api/auth/tokens/${id}`, headers: owner({ 'x-signal-tenant': tenantId }) });
+    await app.inject({ method: 'DELETE', url: `/api/auth/tokens/${id}`, headers: owner({ 'x-ownvero-rank-tenant': tenantId }) });
     expect((await app.inject({ method: 'GET', url: '/api/projects', headers: auth })).statusCode).toBe(401);
   });
 
   it('refuses restoring a backup into a different workspace', async () => {
-    const backup = await app.inject({ method: 'GET', url: '/api/admin/backup', headers: owner({ 'x-signal-tenant': tenantId }) });
+    const backup = await app.inject({ method: 'GET', url: '/api/admin/backup', headers: owner({ 'x-ownvero-rank-tenant': tenantId }) });
     expect(backup.statusCode).toBe(200);
     const bundle = backup.json();
     const me = await app.inject({ method: 'GET', url: '/api/auth/me', headers: owner() });
     const ownTenant = me.json().memberships.find((m: { tenantId: string }) => m.tenantId !== tenantId).tenantId;
-    const res = await app.inject({ method: 'POST', url: '/api/admin/restore', headers: owner({ 'x-signal-tenant': ownTenant }), payload: bundle });
+    const res = await app.inject({ method: 'POST', url: '/api/admin/restore', headers: owner({ 'x-ownvero-rank-tenant': ownTenant }), payload: bundle });
     expect(res.statusCode).toBe(400);
     expect(res.json().error).toMatch(/BACKUP_TENANT_MISMATCH/);
   });
 
   it('accepts only correctly signed, fresh Ownvero CRM webhooks and deduplicates by externalRef', async () => {
-    const rot = await app.inject({ method: 'POST', url: `/api/projects/${projectId}/integrations/ovelio/webhook-secret`, headers: owner({ 'x-signal-tenant': tenantId }) });
+    const rot = await app.inject({ method: 'POST', url: `/api/projects/${projectId}/integrations/ownvero-crm/webhook-secret`, headers: owner({ 'x-ownvero-rank-tenant': tenantId }) });
     expect(rot.statusCode).toBe(201);
     const secret: string = rot.json().signingSecret;
     const payload = JSON.stringify({ externalRef: 'OVL-WH-1', eventType: 'conversion', referrer: 'https://chatgpt.com/', landingUrl: 'https://harbourline.example/x', valuePence: 1000 });
     const sign = (ts: number, body: string, key = secret) => `sha256=${crypto.createHmac('sha256', key).update(`${ts}.${body}`).digest('hex')}`;
     const send = (headers: Record<string, string>, body = payload) =>
-      app.inject({ method: 'POST', url: `/api/webhooks/ovelio/${projectId}`, headers: { 'content-type': 'application/json', ...headers }, payload: body });
+      app.inject({ method: 'POST', url: `/api/webhooks/ownvero-crm/${projectId}`, headers: { 'content-type': 'application/json', ...headers }, payload: body });
 
     const now = Date.now();
-    expect((await send({ 'x-signal-timestamp': String(now), 'x-signal-signature': sign(now, payload, 'whsec_wrong') })).statusCode).toBe(401);
+    expect((await send({ 'x-ownvero-rank-timestamp': String(now), 'x-ownvero-rank-signature': sign(now, payload, 'whsec_wrong') })).statusCode).toBe(401);
     const stale = now - 10 * 60 * 1000;
-    expect((await send({ 'x-signal-timestamp': String(stale), 'x-signal-signature': sign(stale, payload) })).statusCode).toBe(401);
+    expect((await send({ 'x-ownvero-rank-timestamp': String(stale), 'x-ownvero-rank-signature': sign(stale, payload) })).statusCode).toBe(401);
     const tampered = payload.replace('1000', '999999');
-    expect((await send({ 'x-signal-timestamp': String(now), 'x-signal-signature': sign(now, payload) }, tampered)).statusCode).toBe(401);
-    const ok = await send({ 'x-signal-timestamp': String(now), 'x-signal-signature': sign(now, payload) });
+    expect((await send({ 'x-ownvero-rank-timestamp': String(now), 'x-ownvero-rank-signature': sign(now, payload) }, tampered)).statusCode).toBe(401);
+    const ok = await send({ 'x-ownvero-rank-timestamp': String(now), 'x-ownvero-rank-signature': sign(now, payload) });
     expect(ok.statusCode).toBe(201);
     const [received] = await dbHandle.db.select().from(revenueEvents).where(eq(revenueEvents.id, ok.json().id));
     expect(received?.dataOrigin).toBe('live_observed');
-    const again = await send({ 'x-signal-timestamp': String(now), 'x-signal-signature': sign(now, payload) });
+    const again = await send({ 'x-ownvero-rank-timestamp': String(now), 'x-ownvero-rank-signature': sign(now, payload) });
     expect(again.statusCode).toBe(200);
     expect(again.json().duplicate).toBe(true);
   });
@@ -173,7 +173,7 @@ describe('@signal/api integration & security', () => {
   });
 
   it('never simulates silently, labels pasted answers as imported, and uses vault keys without double execution', async () => {
-    const h = owner({ 'x-signal-tenant': tenantId });
+    const h = owner({ 'x-ownvero-rank-tenant': tenantId });
     const url = `/api/projects/${projectId}/visibility/probe`;
     const noKey = await app.inject({ method: 'POST', url, headers: h, payload: { query: 'best drain survey', engine: 'perplexity' } });
     expect(noKey.statusCode).toBe(409);
@@ -233,7 +233,7 @@ describe('@signal/api integration & security', () => {
   });
 
   it('holds uncertain supplier charges, prevents duplicate dispatch and allows one owner reconciliation', async () => {
-    const headers = owner({ 'x-signal-tenant': tenantId });
+    const headers = owner({ 'x-ownvero-rank-tenant': tenantId });
     const url = `/api/projects/${projectId}/visibility/probe`;
     const payload = { query: 'Timeout demonstration', engine: 'claude', idempotencyKey: 'hold-probe' };
     await app.inject({ method: 'POST', url: '/api/secrets', headers, payload: { provider: 'anthropic', keyName: 'api_key', value: 'fixture' } });
@@ -264,7 +264,7 @@ describe('@signal/api integration & security', () => {
   });
 
   it('refuses caller-supplied lift and learns only from measured experiments', async () => {
-    const h = owner({ 'x-signal-tenant': tenantId });
+    const h = owner({ 'x-ownvero-rank-tenant': tenantId });
     const overview = (await app.inject({ method: 'GET', url: `/api/projects/${projectId}/overview`, headers: h })).json();
     const exp = overview.experiments[0];
     const strategy = overview.strategies?.find((s: { strategyKey: string }) => s.strategyKey === exp.strategyKey) ?? overview.strategyMemory?.find((s: { strategyKey: string }) => s.strategyKey === exp.strategyKey);
@@ -281,7 +281,7 @@ describe('@signal/api integration & security', () => {
   });
 
   it('previews recurring spend without writes and requires a provider before scheduling rank checks', async () => {
-    const headers = owner({ 'x-signal-tenant': tenantId });
+    const headers = owner({ 'x-ownvero-rank-tenant': tenantId });
     const url = `/api/projects/${projectId}/schedules`;
     const post = (payload: Record<string, unknown>) => app.inject({ method: 'POST', url, headers, payload });
     const existing = async () => (await app.inject({ method: 'GET', url, headers })).json().schedules.length;
@@ -299,7 +299,7 @@ describe('@signal/api integration & security', () => {
   });
 
   it('runs scheduled work only through an authenticated, bounded cron tick', async () => {
-    const h = owner({ 'x-signal-tenant': tenantId });
+    const h = owner({ 'x-ownvero-rank-tenant': tenantId });
     const sched = await app.inject({ method: 'POST', url: `/api/projects/${projectId}/schedules`, headers: h, payload: { type: 'site_audit', payload: { url: 'http://10.0.0.1/' }, intervalMinutes: 60 } });
     expect(sched.statusCode).toBe(400); // SSRF validated at schedule creation
     const ok = await app.inject({ method: 'POST', url: `/api/projects/${projectId}/schedules`, headers: h, payload: { type: 'site_audit', payload: { url: 'https://harbourline.example/' }, intervalMinutes: 60 } });
@@ -326,7 +326,7 @@ describe('@signal/api integration & security', () => {
 
 
   it('completes onboarding with confirmed facts, metric-free portfolios and capability-aware monitoring', async () => {
-    const h = owner({ 'x-signal-tenant': tenantId });
+    const h = owner({ 'x-ownvero-rank-tenant': tenantId });
     const draft = await app.inject({ method: 'POST', url: '/api/onboarding/complete', headers: h, payload: {
       url: 'https://trial.example', name: 'Trial', mode: 'professional', prompts: ['Demo question'],
     } });
@@ -361,7 +361,7 @@ describe('@signal/api integration & security', () => {
     const auditRes = await app.inject({
       method: 'POST',
       url: `/api/projects/${projectId}/audits`,
-      headers: owner({ 'x-signal-tenant': tenantId }),
+      headers: owner({ 'x-ownvero-rank-tenant': tenantId }),
       payload: {
         url: 'https://harbourline.example/test-page',
         html: '<html lang="en-GB"><head><meta name="viewport" content="width=device-width"><title>Test Drain Page Harbourline</title><script type="application/ld+json">{"@context":"https://schema.org","@type":"Service","offers":{"@type":"Offer","price":"180"}}</script></head><body><h1>Drain Service</h1><p>From £180.</p><a href="/quote">Get Quote</a></body></html>',
@@ -374,7 +374,7 @@ describe('@signal/api integration & security', () => {
     const loopRes = await app.inject({
       method: 'POST',
       url: `/api/projects/${projectId}/intelligence/run-loop`,
-      headers: owner({ 'x-signal-tenant': tenantId }),
+      headers: owner({ 'x-ownvero-rank-tenant': tenantId }),
       payload: {
         query: 'how much does a CCTV drain survey cost in the UK',
         engine: 'perplexity',
@@ -394,7 +394,7 @@ describe('@signal/api integration & security', () => {
     const approveRes = await app.inject({
       method: 'POST',
       url: '/api/approvals/appr_drain_1/decide',
-      headers: owner({ 'x-signal-tenant': tenantId }),
+      headers: owner({ 'x-ownvero-rank-tenant': tenantId }),
       payload: { decision: 'approved', notes: 'Verified pricing matches 2026 rate card' },
     });
     expect(approveRes.statusCode).toBe(200);
@@ -405,7 +405,7 @@ describe('@signal/api integration & security', () => {
     const rollbackRes = await app.inject({
       method: 'POST',
       url: '/api/approvals/appr_drain_1/decide',
-      headers: owner({ 'x-signal-tenant': tenantId }),
+      headers: owner({ 'x-ownvero-rank-tenant': tenantId }),
       payload: { decision: 'rolled_back', notes: 'Reverting for seasonal pricing update' },
     });
     expect(rollbackRes.statusCode).toBe(200);
@@ -415,22 +415,22 @@ describe('@signal/api integration & security', () => {
     const storeSec = await app.inject({
       method: 'POST',
       url: '/api/secrets',
-      headers: owner({ 'x-signal-tenant': tenantId }),
+      headers: owner({ 'x-ownvero-rank-tenant': tenantId }),
       payload: { provider: 'openai', keyName: 'api_key', value: 'sk-super-secret-value-999' },
     });
     expect(storeSec.statusCode).toBe(201);
     const listSec = await app.inject({
       method: 'GET',
       url: '/api/secrets',
-      headers: owner({ 'x-signal-tenant': tenantId }),
+      headers: owner({ 'x-ownvero-rank-tenant': tenantId }),
     });
     expect(JSON.stringify(listSec.json())).not.toContain('sk-super-secret-value-999');
 
     // 5. Ownvero CRM revenue attribution webhook
     const revRes = await app.inject({
       method: 'POST',
-      url: `/api/projects/${projectId}/integrations/ovelio/events`,
-      headers: owner({ 'x-signal-tenant': tenantId }),
+      url: `/api/projects/${projectId}/integrations/ownvero-crm/events`,
+      headers: owner({ 'x-ownvero-rank-tenant': tenantId }),
       payload: {
         externalRef: 'OVL-LIVE-001',
         eventType: 'conversion',

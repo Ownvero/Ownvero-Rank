@@ -1,5 +1,5 @@
 {
-  "name": "signal-search-intelligence",
+  "name": "ownvero-rank",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -9,10 +9,10 @@
     "node": ">=22.0.0"
   },
   "scripts": {
-    "dev": "pnpm --parallel --filter @signal/api --filter @signal/web dev",
-    "dev:api": "pnpm --filter @signal/api dev",
-    "dev:web": "pnpm --filter @signal/web dev",
-    "dev:mcp": "pnpm --filter @signal/mcp dev",
+    "dev": "pnpm --parallel --filter @ownvero-rank/api --filter @ownvero-rank/web dev",
+    "dev:api": "pnpm --filter @ownvero-rank/api dev",
+    "dev:web": "pnpm --filter @ownvero-rank/web dev",
+    "dev:mcp": "pnpm --filter @ownvero-rank/mcp dev",
     "build": "pnpm -r --workspace-concurrency=2 build",
     "typecheck": "pnpm -r --workspace-concurrency=2 typecheck",
     "test": "vitest run",
@@ -24,11 +24,11 @@
     "test:python": "python3 -m unittest discover -s workers/python-research/tests -v",
     "check": "pnpm typecheck && pnpm test && pnpm test:benchmarks && pnpm test:python",
     "db:seed": "tsx packages/db/src/seed.ts",
-    "db:migrate": "pnpm --filter @signal/api migrate",
-    "worker": "pnpm --filter @signal/api exec tsx src/worker.ts",
+    "db:migrate": "pnpm --filter @ownvero-rank/api migrate",
+    "worker": "pnpm --filter @ownvero-rank/api exec tsx src/worker.ts",
     "build:vercel": "node scripts/build-vercel.mjs",
-    "test:pg:api": "SIGNAL_TEST_PG_ADMIN_URL=${SIGNAL_TEST_PG_ADMIN_URL:-postgres://signal@localhost:5544/postgres} vitest run apps/api/src",
-    "test:pg": "SIGNAL_TEST_PG_ADMIN_URL=${SIGNAL_TEST_PG_ADMIN_URL:-postgres://signal@localhost:5544/postgres} vitest run packages/jobs packages/db",
+    "test:pg:api": "OWNVERO_RANK_TEST_PG_ADMIN_URL=${OWNVERO_RANK_TEST_PG_ADMIN_URL:-postgres://ownvero_rank@localhost:5544/postgres} vitest run apps/api/src",
+    "test:pg": "OWNVERO_RANK_TEST_PG_ADMIN_URL=${OWNVERO_RANK_TEST_PG_ADMIN_URL:-postgres://ownvero_rank@localhost:5544/postgres} vitest run packages/jobs packages/db",
     "test:e2e:v21": "python3 scripts/v21-ui-check.py"
   },
   "devDependencies": {

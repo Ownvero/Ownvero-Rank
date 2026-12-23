@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { approvals, automationTasks, createTestDatabase, eq, jobs, reportTemplates, schedules, type DatabaseHandle } from '@signal/db';
+import { approvals, automationTasks, createTestDatabase, eq, jobs, reportTemplates, schedules, type DatabaseHandle } from '@ownvero-rank/db';
 import { buildApiServer } from './app.js';
 
 /** Resource-ID routes honour project scope for staff sessions and the API tokens they mint. */
@@ -15,7 +15,7 @@ describe('project scope on routes keyed by resource IDs', () => {
   let ownerId = '';
   let projectA = '';
   let projectB = '';
-  const hdr = (cookie: string) => ({ cookie, 'x-signal-tenant': tenantId, 'x-requested-with': 'signal' });
+  const hdr = (cookie: string) => ({ cookie, 'x-ownvero-rank-tenant': tenantId, 'x-requested-with': 'ownvero-rank' });
   const bearer = () => ({ authorization: `Bearer ${staffToken}` });
   const ids = (p: 'a' | 'b') => ({ approval: `apr_${p}`, job: `job_${p}`, schedule: `sch_${p}`, task: `tsk_${p}`, template: `tpl_${p}` });
 

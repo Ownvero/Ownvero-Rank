@@ -32,7 +32,7 @@ RUN --mount=type=bind,source=apps,target=/source/apps \
     --mount=type=bind,source=packages,target=/source/packages \
     --mount=type=bind,source=workers,target=/source/workers \
     cp -R /source/packages /source/apps /source/workers . && \
-    pnpm --filter @signal/web build && pnpm --filter @signal/api bundle && \
+    pnpm --filter @ownvero-rank/web build && pnpm --filter @ownvero-rank/api bundle && \
     mkdir -p /runtime/apps/api /runtime/apps/web && \
     cp -R package.json pnpm-workspace.yaml workers /runtime/ && \
     cp -R apps/api/dist /runtime/apps/api/ && cp -R apps/web/dist /runtime/apps/web/

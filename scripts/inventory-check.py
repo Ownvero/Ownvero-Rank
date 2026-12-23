@@ -8,12 +8,12 @@ from zipfile import ZipFile
 
 from playwright.sync_api import expect, sync_playwright
 
-base = os.getenv("SIGNAL_WEB_URL", "http://127.0.0.1:4197")
+base = os.getenv("OWNVERO_RANK_WEB_URL", "http://127.0.0.1:4197")
 if urlparse(base).hostname not in ("localhost", "127.0.0.1", "::1"):
     raise SystemExit("Use an isolated local demo.")
-out = Path(os.getenv("SIGNAL_SCREENSHOT_DIR", "test-results/inventories"))
+out = Path(os.getenv("OWNVERO_RANK_SCREENSHOT_DIR", "test-results/inventories"))
 out.mkdir(parents=True, exist_ok=True)
-headers = {"x-signal-tenant": "tenant_demo", "x-requested-with": "signal"}
+headers = {"x-ownvero-rank-tenant": "tenant_demo", "x-requested-with": "ownvero-rank"}
 start = base + "/?tenant=tenant_demo&project=proj_demo_drainage&section=research&tab=snapshots"
 scope = "Inventory test " + uuid4().hex[:8]
 columns = "source_url,target_url,anchor,rel,http_status"
@@ -26,7 +26,7 @@ with sync_playwright() as pw:
     expect.set_options(timeout=60000)
     page.on("pageerror", lambda e: errors.append(str(e)))
     login = page.request.post(base+"/api/auth/login", data={
-        "email": "qa@signal.test", "password": "signal-qa-password-2026"}, headers=headers)
+        "email": "qa@ownvero-rank.test", "password": "ownvero-rank-qa-password-2026"}, headers=headers)
     assert login.ok
 
     def button(name):

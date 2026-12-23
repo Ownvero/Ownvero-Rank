@@ -2,7 +2,7 @@
 
 **Release Date**: 2026-11-30  
 **Branch**: `main` (consolidated from `claude/gifted-wright-4gjea2` with full V1.0 commercial hardening)  
-**Historical Branches Preserved**: `feat/signal-v1`, `claude/gifted-wright-4gjea2`, `preview/signal-v1-readonly`
+**Historical Branches Preserved**: `feat/signal-v1`, `claude/gifted-wright-4gjea2`, `preview/ownvero-rank-v1-readonly`
 
 ## Highlights
 
@@ -18,7 +18,7 @@
 
 ### 3. Security, Tenant Isolation, Commercial Self-Hosting & Offline Perpetual Licensing
 - **Fail-Closed Production PostgreSQL**: `createDatabase()` forbids ephemeral PGlite storage whenever `NODE_ENV=production`.
-- **Security & RBAC Hardening**: Helmet CSP + `X-Frame-Options: DENY` + `Referrer-Policy` on API and Vercel Build Output API v3; strict `canManageMember` (non-owner admins cannot modify peer admins); live per-call `SIGNAL_API_TOKEN` re-verification + RBAC on every MCP tool; path-segment validation & `redirect: 'error'` on publishing connectors; atomic lease-expiry budget release; full-tenant SHA-256 JSON backup/restore across all 21 tables; project deletion (`DELETE /api/projects/:projectId`) and confirmed tenant erasure (`DELETE /api/admin/tenant`).
+- **Security & RBAC Hardening**: Helmet CSP + `X-Frame-Options: DENY` + `Referrer-Policy` on API and Vercel Build Output API v3; strict `canManageMember` (non-owner admins cannot modify peer admins); live per-call `OWNVERO_RANK_API_TOKEN` re-verification + RBAC on every MCP tool; path-segment validation & `redirect: 'error'` on publishing connectors; atomic lease-expiry budget release; full-tenant SHA-256 JSON backup/restore across all 21 tables; project deletion (`DELETE /api/projects/:projectId`) and confirmed tenant erasure (`DELETE /api/admin/tenant`).
 - **Offline Ed25519 Perpetual Licensing**: Supports cryptographically signed `SIG-PERP-V2-*` Ed25519 keys verified completely offline (zero vendor phone-home), `POST /api/admin/license` activation, `maxProjects`/`maxMembers` enforcement, and explicit separation of perpetual software license rights from customer-borne hosting, search-data, and AI inference costs.
 - **Production Docker & CI Release Gates**: Non-root Node.js 22 runtime image, dedicated Nginx `web` image with `/api/` reverse proxy and security headers, localhost-only bindings, container healthchecks, PostgreSQL backup/restore scripts (`scripts/pg-backup.sh`, `scripts/pg-restore.sh`), and repeatable GitHub Actions CI (`.github/workflows/release-gates.yml`).
 - **Dependency Remediation**: Removed unused `@fastify/static` and upgraded `drizzle-orm` to `^0.45.2` (reducing `pnpm audit --prod` from 8 advisories to 1 upstream transitive `zod <4.6.6` advisory pinned by `@modelcontextprotocol/sdk`).

@@ -15,14 +15,14 @@ import {
   projects,
   rankSnapshots,
   sql,
-  type SignalDb,
-} from '@signal/db';
+  type OwnveroRankDb,
+} from '@ownvero-rank/db';
 import {
   classifyBuyerJourneyStage,
   isOAuthTokenExpiring,
   refreshOAuthAccessToken,
   type OAuthProviderId,
-} from '@signal/search-infra';
+} from '@ownvero-rank/search-infra';
 import { httpError, requirePermission } from './auth.js';
 import { credentialScope } from './credential-scope.js';
 
@@ -58,7 +58,7 @@ const VALID_OAUTH_PROVIDERS = new Set<OAuthProviderId>([
 
 export function registerSearchIntelligenceV21(
   app: FastifyInstance,
-  deps: { db: SignalDb; masterKey: string; fetchImpl?: typeof fetch },
+  deps: { db: OwnveroRankDb; masterKey: string; fetchImpl?: typeof fetch },
 ) {
   const { db, masterKey, fetchImpl } = deps;
 

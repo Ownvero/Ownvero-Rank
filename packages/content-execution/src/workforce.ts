@@ -15,7 +15,7 @@ export interface WorkforceAgentDefinition {
   status: 'active' | 'paused';
 }
 
-export const SIGNAL_WORKFORCE_AGENTS: readonly WorkforceAgentDefinition[] = [
+export const OWNVERO_RANK_WORKFORCE_AGENTS: readonly WorkforceAgentDefinition[] = [
   {
     id: 'agent_technical_auditor',
     name: 'Technical Crawl & Schema Auditor',

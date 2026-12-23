@@ -1,7 +1,7 @@
-import { guardedHttps } from '@signal/search-infra';
+import { guardedHttps } from '@ownvero-rank/search-infra';
 import crypto from 'node:crypto';
 import { connectorDestination, publicationDestination } from './destination.js';
-import { evaluateFactualFidelity, type FactualFidelityReport } from '@signal/intelligence';
+import { evaluateFactualFidelity, type FactualFidelityReport } from '@ownvero-rank/intelligence';
 
 /**
  * Genuine External Publishing Connectors with Version-Bound Approvals,
@@ -188,7 +188,7 @@ export async function publishViaConnector(params: {
       Authorization: `Bearer ${params.credential.trim()}`,
       Accept: 'application/vnd.github+json',
       'Content-Type': 'application/json',
-      'User-Agent': 'SIGNAL-Publisher/1.0',
+      'User-Agent': 'Ownvero Rank-Publisher/1.0',
     };
 
     // 1. Get base ref SHA
@@ -316,7 +316,7 @@ export async function publishViaConnector(params: {
     const endpoint = itemId
       ? `https://api.webflow.com/v2/collections/${collectionId}/items/${itemId}`
       : `https://api.webflow.com/v2/collections/${collectionId}/items`;
-    const slug = params.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'signal-post';
+    const slug = params.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'ownvero-rank-post';
     const resp = await fetchFn(endpoint, {
       method: itemId ? 'PATCH' : 'POST',
       redirect: 'error',
@@ -386,7 +386,7 @@ export async function publishViaConnector(params: {
   if (!params.connector.endpointUrl) throw new Error('Webhook connector requires endpointUrl');
   const safeUrl = destination;
   const payloadStr = JSON.stringify({
-    event: 'signal.content.publish',
+    event: 'ownvero-rank.content.publish',
     version: params.documentVersion,
     title: params.title,
     markdownBody: params.markdownBody,
@@ -400,8 +400,8 @@ export async function publishViaConnector(params: {
     signal: AbortSignal.timeout(20_000),
     headers: {
       'Content-Type': 'application/json',
-      'x-signal-timestamp': now,
-      'x-signal-signature': `sha256=${sig}`,
+      'x-ownvero-rank-timestamp': now,
+      'x-ownvero-rank-signature': `sha256=${sig}`,
     },
     body: payloadStr,
   });
@@ -485,7 +485,7 @@ export async function rollbackViaConnector(params: {
         Authorization: `Bearer ${params.credential.trim()}`,
         Accept: 'application/vnd.github+json',
         'Content-Type': 'application/json',
-        'User-Agent': 'SIGNAL-Publisher/1.0',
+        'User-Agent': 'Ownvero Rank-Publisher/1.0',
       },
       body: JSON.stringify({ state: 'closed' }),
     });
@@ -575,7 +575,7 @@ export async function rollbackViaConnector(params: {
 
   const endpointUrl = publicationDestination('webhook', params.rollbackMetadata.endpointUrl);
   const body = JSON.stringify({
-    event: 'signal.content.rollback',
+    event: 'ownvero-rank.content.rollback',
     previousMarkdown: params.previousMarkdown,
     receiptId: params.rollbackMetadata.receiptId,
     timestamp: now,
@@ -586,8 +586,8 @@ export async function rollbackViaConnector(params: {
     redirect: 'error',
     headers: {
       'Content-Type': 'application/json',
-      'x-signal-timestamp': now,
-      'x-signal-signature': `sha256=${sig}`,
+      'x-ownvero-rank-timestamp': now,
+      'x-ownvero-rank-signature': `sha256=${sig}`,
     },
     body,
   });

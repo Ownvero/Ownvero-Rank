@@ -18,13 +18,13 @@ import {
   revenueEvents,
   tenants,
   visibilityObservations,
-  type SignalDb,
-} from '@signal/db';
-import { assertStandardSerpQuery, dataForSeoLocation, type EngineId, type PageAuditResult, type VisibilityObservation } from '@signal/contracts';
-import { DurableJobQueue, type JobRow } from '@signal/jobs';
-import { ENGINE_CAPABILITIES, executeVisibilityProbe, probeAvailability, probeReservationCents, validateProbeTarget, ProviderUnavailableError } from '@signal/ai-visibility';
-import { type CrawlCheckpoint, CrawlPolicyError, RedirectLoopError, crawlLiveUrl, DataForSeoClient, runMultiPageSiteCrawl, SearchProviderUnavailableError } from '@signal/search-infra';
-import { buildWhiteLabelHtmlReport } from '@signal/content-execution';
+  type OwnveroRankDb,
+} from '@ownvero-rank/db';
+import { assertStandardSerpQuery, dataForSeoLocation, type EngineId, type PageAuditResult, type VisibilityObservation } from '@ownvero-rank/contracts';
+import { DurableJobQueue, type JobRow } from '@ownvero-rank/jobs';
+import { ENGINE_CAPABILITIES, executeVisibilityProbe, probeAvailability, probeReservationCents, validateProbeTarget, ProviderUnavailableError } from '@ownvero-rank/ai-visibility';
+import { type CrawlCheckpoint, CrawlPolicyError, RedirectLoopError, crawlLiveUrl, DataForSeoClient, runMultiPageSiteCrawl, SearchProviderUnavailableError } from '@ownvero-rank/search-infra';
+import { buildWhiteLabelHtmlReport } from '@ownvero-rank/content-execution';
 import { computeExecutiveSummarySql } from './executive-summary.js';
 import { synthesizeAndPersistOpportunities } from './workforce-runtime.js';
 
@@ -33,7 +33,7 @@ export type ProviderKeyName = (typeof PROVIDER_KEY_NAMES)[number];
 export type ProviderKeys = Partial<Record<ProviderKeyName, string>>;
 
 /** Decrypts the workspace's BYOK provider keys (keyName `api_key`). Plaintext never leaves the process. */
-export async function resolveProviderKeys(db: SignalDb, masterKey: string, tenantId: string, projectId?: string): Promise<ProviderKeys> {
+export async function resolveProviderKeys(db: OwnveroRankDb, masterKey: string, tenantId: string, projectId?: string): Promise<ProviderKeys> {
   const rows = await db
     .select()
     .from(encryptedSecrets)
@@ -60,7 +60,7 @@ export async function resolveProviderKeys(db: SignalDb, masterKey: string, tenan
 /** Upper-bound cost of one grounded probe, used for the budget reservation. */
 export const estimateProbeCostCents = probeReservationCents;
 
-export async function persistObservation(db: SignalDb, tenantId: string, projectId: string, obs: VisibilityObservation) {
+export async function persistObservation(db: OwnveroRankDb, tenantId: string, projectId: string, obs: VisibilityObservation) {
   const [saved] = await db
     .insert(visibilityObservations)
     .values({
@@ -92,7 +92,7 @@ export async function persistObservation(db: SignalDb, tenantId: string, project
 }
 
 export async function persistAudit(
-  db: SignalDb,
+  db: OwnveroRankDb,
   tenantId: string,
   projectId: string,
   result: PageAuditResult,
@@ -143,7 +143,7 @@ export async function persistAudit(
 class PermanentJobError extends Error {}
 
 interface HandlerContext {
-  db: SignalDb;
+  db: OwnveroRankDb;
   masterKey: string;
   job: JobRow;
   deadlineMs?: number;
@@ -151,10 +151,10 @@ interface HandlerContext {
 type Handler = (ctx: HandlerContext) => Promise<{
   result: Record<string, unknown>;
   actualCostCents: number;
-  persist?: (tx: SignalDb) => Promise<Record<string, unknown>>;
+  persist?: (tx: OwnveroRankDb) => Promise<Record<string, unknown>>;
 }>;
 
-async function loadProject(db: SignalDb, job: JobRow) {
+async function loadProject(db: OwnveroRankDb, job: JobRow) {
   // Tenant comes from the job row, which was written by an authorised request; never from payload.
   const [project] = await db.select().from(projects).where(and(eq(projects.id, job.projectId), eq(projects.tenantId, job.tenantId)));
   if (!project) throw new PermanentJobError('Project no longer exists');
@@ -259,7 +259,7 @@ export const JOB_HANDLERS: Record<string, Handler> = {
     return {
       actualCostCents: 0,
       result: { crawlRunId: runId, pagesCrawled: crawl.pagesCrawled, groupedIssues: crawl.groupedIssues.length },
-      async persist(tx: SignalDb) {
+      async persist(tx: OwnveroRankDb) {
         const prior = await tx
           .selectDistinctOn([pageAudits.url], { url: pageAudits.url, hash: pageAudits.contentHash })
           .from(pageAudits)
@@ -381,7 +381,7 @@ function isPermanent(err: unknown): boolean {
 }
 
 /** Runs a job this worker has already claimed, then settles it exactly once. */
-export async function runClaimedJob(db: SignalDb, queue: DurableJobQueue, masterKey: string, job: JobRow, workerId: string, deadlineMs?: number): Promise<JobRow | null> {
+export async function runClaimedJob(db: OwnveroRankDb, queue: DurableJobQueue, masterKey: string, job: JobRow, workerId: string, deadlineMs?: number): Promise<JobRow | null> {
   if (workerId !== job.leaseOwner) return null;
   const handler = JOB_HANDLERS[job.type];
   if (!handler) return queue.fail(job.id, `No handler for job type ${job.type}`, { workerId, retryable: false });
@@ -419,7 +419,7 @@ export async function runClaimedJob(db: SignalDb, queue: DurableJobQueue, master
  * Safe to run concurrently from many workers / cron invocations.
  */
 export async function drainQueue(opts: {
-  db: SignalDb;
+  db: OwnveroRankDb;
   masterKey: string;
   workerId: string;
   deadlineMs: number;

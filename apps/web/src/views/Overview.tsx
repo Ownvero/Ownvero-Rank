@@ -12,16 +12,16 @@ import { Skeleton } from '@astryxdesign/core/Skeleton';
 import { Stack, StackItem } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import { ArrowUpRight, ArrowRight, X, Activity, Globe, CircleDollarSign, MessageCircle, Clock3 } from 'lucide-react';
-import type { PeriodMetrics, Portfolio, WindowKey } from '@signal/contracts';
-import { wilsonConfidenceInterval } from '@signal/contracts/statistics';
-import { apiFetch, signalApi, type ProjectRecord, type OverviewResponse } from '../api.js';
+import type { PeriodMetrics, Portfolio, WindowKey } from '@ownvero-rank/contracts';
+import { wilsonConfidenceInterval } from '@ownvero-rank/contracts/statistics';
+import { apiFetch, ownveroRankApi, type ProjectRecord, type OverviewResponse } from '../api.js';
 import { PageHighlights } from './Pages.js';
 import { V21OverviewPanels } from '../components/V21OverviewPanels.js';
 import { SearchPortfolio } from '../components/SearchPortfolio.js';
 import { PerformancePulse } from '../components/PerformancePulse.js';
 import { PageReviewEvidence } from '../components/PageReviewEvidence.js';
 import { ownerOf, worklist } from '../worklist.js';
-import { KnowledgeGraphPanel, OriginToken } from '../components/SignalPrimitives.js';
+import { KnowledgeGraphPanel, OriginToken } from '../components/RankPrimitives.js';
 import { useNavigation, useMedia } from '../navigation.js';
 import { dateLabel, selectAnswers, money, percentage, evidenceSource, sources } from '../evidence.js';
 
@@ -72,7 +72,7 @@ export function OverviewSection({ viewer, data, dateRange, projects, onDraftOppo
   async function generate() {
     setBusy(true); setError(''); setNotice('');
     try {
-      const { generated } = await signalApi.generateOpportunities(data.project.id);
+      const { generated } = await ownveroRankApi.generateOpportunities(data.project.id);
       setNotice(`Updated priorities from project evidence · ${generated.length} generated`);
       await onRefresh();
     } catch (err) { setError(err instanceof Error ? err.message : 'Unable to generate opportunities'); }

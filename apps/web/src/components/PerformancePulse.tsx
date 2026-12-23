@@ -8,14 +8,14 @@ import { Selector } from '@astryxdesign/core/Selector';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import { Theme } from '@astryxdesign/core/theme';
-import type { EvidenceSource } from '@signal/contracts';
-import { summarizeVisibilityObservations } from '@signal/contracts/statistics';
+import type { EvidenceSource } from '@ownvero-rank/contracts';
+import { summarizeVisibilityObservations } from '@ownvero-rank/contracts/statistics';
 import { themes, defaultThemeSlug } from '../astryx-themes';
 import { apiFetch, type OverviewResponse } from '../api.js';
 import { answerSeries, calendar } from '../pulse.js';
 import { dateLabel } from '../evidence.js';
 import { useNavigation } from '../navigation.js';
-import { EngineVisibilityChart } from './SignalPrimitives.js';
+import { EngineVisibilityChart } from './RankPrimitives.js';
 import type { SearchPerformanceSummary } from './SearchPerformance.js';
 
 type Answers = OverviewResponse['observations'];

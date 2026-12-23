@@ -1,7 +1,7 @@
 .git
 **/node_modules
 **/.env*
-**/.signal-data
+**/.ownvero-rank-data
 **/dist
 **/.vercel
 **/coverage

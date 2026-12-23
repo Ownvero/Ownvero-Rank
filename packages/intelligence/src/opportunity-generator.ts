@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
-import type { DiagnosisStage, EngineId, Opportunity, PageAuditResult, VisibilityObservation } from '@signal/contracts';
-import type { GroupedCrawlIssue, RobotsPolicySummary } from '@signal/search-infra';
+import type { DiagnosisStage, EngineId, Opportunity, PageAuditResult, VisibilityObservation } from '@ownvero-rank/contracts';
+import type { GroupedCrawlIssue, RobotsPolicySummary } from '@ownvero-rank/search-infra';
 import { diagnoseCitationFailure } from './citation-diagnosis.js';
 import { scoreOpportunity } from './opportunity-engine.js';
 

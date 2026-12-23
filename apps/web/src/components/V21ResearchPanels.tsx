@@ -351,10 +351,10 @@ function Prospects({ projectId }: { projectId: string }) {
     }, 'Prospect recorded for human review.');
   const handoff = (id: string) =>
     run(async () => {
-      await apiFetch(`${pid(projectId)}/integrations/prospectra/handoff`, post({ prospectId: id, endpointUrl: endpoint.trim() }));
+      await apiFetch(`${pid(projectId)}/integrations/ownvero-leads/handoff`, post({ prospectId: id, endpointUrl: endpoint.trim() }));
       await state.reload();
     }, 'Approved prospect delivered with a signed receipt.');
-  const exportCsv = () => run(() => downloadProtected(`${pid(projectId)}/integrations/prospectra/export.csv`, 'signal-prospectra.csv'), 'Ownvero Leads import file downloaded. Import it in Ownvero Leads → Import.');
+  const exportCsv = () => run(() => downloadProtected(`${pid(projectId)}/integrations/ownvero-leads/export.csv`, 'ownvero-rank-ownvero-leads.csv'), 'Ownvero Leads import file downloaded. Import it in Ownvero Leads → Import.');
   const columns: TableColumn<ProspectRow>[] = [
     {
       key: 'd',
@@ -425,7 +425,7 @@ function Prospects({ projectId }: { projectId: string }) {
           </Stack>
         )}
         {canApprove && (
-          <TextInput label="Signed relay endpoint (optional)" description="HTTPS endpoint you operate that verifies x-signal-signature. Leave blank to use the Ownvero Leads import file." value={endpoint} onChange={setEndpoint} placeholder="https://relay.example/prospectra" />
+          <TextInput label="Signed relay endpoint (optional)" description="HTTPS endpoint you operate that verifies x-ownvero-rank-signature. Leave blank to use the Ownvero Leads import file." value={endpoint} onChange={setEndpoint} placeholder="https://relay.example/ownvero-leads" />
         )}
         <Table idKey="id" density="compact" data={state.data?.prospects ?? []} columns={columns} emptyState={false} />
       </LoadState>

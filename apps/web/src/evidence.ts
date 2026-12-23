@@ -1,4 +1,4 @@
-import type { EvidenceSource, WindowKey } from '@signal/contracts';
+import type { EvidenceSource, WindowKey } from '@ownvero-rank/contracts';
 import type { OverviewResponse } from './api.js';
 
 export function evidenceSource(data: OverviewResponse, value: unknown): EvidenceSource {

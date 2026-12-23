@@ -210,25 +210,25 @@ importers:
       '@fastify/rate-limit':
         specifier: ^10.2.2
         version: 10.3.0
-      '@signal/ai-visibility':
+      '@ownvero-rank/ai-visibility':
         specifier: workspace:*
         version: link:../../packages/ai-visibility
-      '@signal/content-execution':
+      '@ownvero-rank/content-execution':
         specifier: workspace:*
         version: link:../../packages/content-execution
-      '@signal/contracts':
+      '@ownvero-rank/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@signal/db':
+      '@ownvero-rank/db':
         specifier: workspace:*
         version: link:../../packages/db
-      '@signal/intelligence':
+      '@ownvero-rank/intelligence':
         specifier: workspace:*
         version: link:../../packages/intelligence
-      '@signal/jobs':
+      '@ownvero-rank/jobs':
         specifier: workspace:*
         version: link:../../packages/jobs
-      '@signal/search-infra':
+      '@ownvero-rank/search-infra':
         specifier: workspace:*
         version: link:../../packages/search-infra
       fastify:
@@ -243,22 +243,22 @@ importers:
       '@modelcontextprotocol/sdk':
         specifier: ^1.11.0
         version: 1.32.2(zod@4.6.7)
-      '@signal/ai-visibility':
+      '@ownvero-rank/ai-visibility':
         specifier: workspace:*
         version: link:../../packages/ai-visibility
-      '@signal/content-execution':
+      '@ownvero-rank/content-execution':
         specifier: workspace:*
         version: link:../../packages/content-execution
-      '@signal/contracts':
+      '@ownvero-rank/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@signal/db':
+      '@ownvero-rank/db':
         specifier: workspace:*
         version: link:../../packages/db
-      '@signal/intelligence':
+      '@ownvero-rank/intelligence':
         specifier: workspace:*
         version: link:../../packages/intelligence
-      '@signal/search-infra':
+      '@ownvero-rank/search-infra':
         specifier: workspace:*
         version: link:../../packages/search-infra
       zod:
@@ -270,7 +270,7 @@ importers:
       '@astryxdesign/core':
         specifier: 0.7.17
         version: 0.7.17(@stylexjs/stylex@0.19.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@signal/contracts':
+      '@ownvero-rank/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
       '@stylexjs/stylex':
@@ -304,19 +304,19 @@ importers:
 
   packages/ai-visibility:
     dependencies:
-      '@signal/contracts':
+      '@ownvero-rank/contracts':
         specifier: workspace:*
         version: link:../contracts
 
   packages/content-execution:
     dependencies:
-      '@signal/contracts':
+      '@ownvero-rank/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@signal/intelligence':
+      '@ownvero-rank/intelligence':
         specifier: workspace:*
         version: link:../intelligence
-      '@signal/search-infra':
+      '@ownvero-rank/search-infra':
         specifier: workspace:*
         version: link:../search-infra
       cheerio:
@@ -337,7 +337,7 @@ importers:
       '@electric-sql/pglite':
         specifier: ^0.2.17
         version: 0.2.17
-      '@signal/contracts':
+      '@ownvero-rank/contracts':
         specifier: workspace:*
         version: link:../contracts
       drizzle-orm:
@@ -353,28 +353,28 @@ importers:
 
   packages/intelligence:
     dependencies:
-      '@signal/ai-visibility':
+      '@ownvero-rank/ai-visibility':
         specifier: workspace:*
         version: link:../ai-visibility
-      '@signal/contracts':
+      '@ownvero-rank/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@signal/search-infra':
+      '@ownvero-rank/search-infra':
         specifier: workspace:*
         version: link:../search-infra
 
   packages/jobs:
     dependencies:
-      '@signal/contracts':
+      '@ownvero-rank/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@signal/db':
+      '@ownvero-rank/db':
         specifier: workspace:*
         version: link:../db
 
   packages/search-infra:
     dependencies:
-      '@signal/contracts':
+      '@ownvero-rank/contracts':
         specifier: workspace:*
         version: link:../contracts
       cheerio:

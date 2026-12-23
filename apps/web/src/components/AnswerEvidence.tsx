@@ -12,7 +12,7 @@ import { Link } from '@astryxdesign/core/Link';
 import { Selector } from '@astryxdesign/core/Selector';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
-import { OriginToken } from './SignalPrimitives.js';
+import { OriginToken } from './RankPrimitives.js';
 import { useNavigation } from '../navigation.js';
 import { citationDomain, citationLink, compareCitations, matchesFor, surface, type Answer } from '../visibility.js';
 

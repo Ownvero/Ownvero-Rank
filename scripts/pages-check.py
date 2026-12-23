@@ -1,7 +1,7 @@
 """Inspect Harbourline and start one local demo review. Reruns reuse the active review.
 
 After owner bootstrap, run with Playwright Python and installed Google Chrome.
-SIGNAL_WEB_URL, SIGNAL_SCREENSHOT_DIR and CHROME_PATH override the defaults.
+OWNVERO_RANK_WEB_URL, OWNVERO_RANK_SCREENSHOT_DIR and CHROME_PATH override the defaults.
 """
 import hashlib
 import json
@@ -13,12 +13,12 @@ from urllib.parse import parse_qs, urlparse
 from playwright.sync_api import expect, sync_playwright
 
 
-base = os.getenv("SIGNAL_WEB_URL", "http://127.0.0.1:4197").rstrip("/")
+base = os.getenv("OWNVERO_RANK_WEB_URL", "http://127.0.0.1:4197").rstrip("/")
 origin = urlparse(base)
 if (origin.scheme not in ("http", "https") or origin.hostname not in ("localhost", "127.0.0.1", "::1")
         or origin.username or origin.password or origin.path or origin.query or origin.fragment):
     raise SystemExit("Use a disposable local Ownvero Rank server with a loopback origin.")
-out = Path(os.getenv("SIGNAL_SCREENSHOT_DIR", "test-results/pages-journey"))
+out = Path(os.getenv("OWNVERO_RANK_SCREENSHOT_DIR", "test-results/pages-journey"))
 out.mkdir(parents=True, exist_ok=True)
 tenant, project = "tenant_demo", "proj_demo_drainage"
 path = "/services/no-dig-drain-relining"
@@ -29,7 +29,7 @@ start = f"{base}/?tenant={tenant}&project={project}&section=pages&source=demo_se
 api = f"{base}/api/projects/{project}"
 detail = api + "/pages/" + key
 review = detail + "/review" + scope
-headers = {"x-requested-with": "signal", "x-signal-tenant": tenant}
+headers = {"x-requested-with": "ownvero-rank", "x-ownvero-rank-tenant": tenant}
 expected = {"url": target, "terms": 2, "citations": 2, "revenue": 185000,
             "conversions": 1, "readiness": 89, "bestRank": 2, "issues": 0}
 errors, writes = [], []
@@ -40,7 +40,7 @@ def local_only(route):
     if request.method == "GET" and request.url.startswith(base + "/"):
         route.continue_()
     elif (request.method == "POST" and request.url == review and not writes
-          and request.headers.get("x-signal-tenant") == tenant and not request.post_data):
+          and request.headers.get("x-ownvero-rank-tenant") == tenant and not request.post_data):
         writes.append("review")
         route.continue_()
     else:
@@ -103,12 +103,12 @@ with sync_playwright() as playwright:
     chrome_path = os.getenv("CHROME_PATH")
     browser = playwright.chromium.launch(**({"executable_path": chrome_path} if chrome_path else {"channel": "chrome"}))
     page = browser.new_page(viewport={"width": 1440, "height": 900}, service_workers="block", reduced_motion="reduce")
-    page.set_default_timeout(int(os.getenv("SIGNAL_BROWSER_TIMEOUT_MS", "10000")))
+    page.set_default_timeout(int(os.getenv("OWNVERO_RANK_BROWSER_TIMEOUT_MS", "10000")))
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.route("**/*", local_only)
     try:
         login = page.request.post(base + "/api/auth/login", headers=headers, max_redirects=0, data={
-            "email": "qa@signal.test", "password": "signal-qa-password-2026",
+            "email": "qa@ownvero-rank.test", "password": "ownvero-rank-qa-password-2026",
         })
         assert login.ok, "Run the local QA owner bootstrap journey first."
         assert any(p["id"] == project and p["dataOrigin"] == "demo_seed"

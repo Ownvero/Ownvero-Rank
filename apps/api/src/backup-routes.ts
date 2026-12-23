@@ -2,19 +2,19 @@ import crypto from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import {
   auditLogs, decryptSecret, encryptSecret, exportTenantBackup, restoreTenantBackup,
-  type EncryptedPayload, type SignalDb, type TenantBackupBundle,
-} from '@signal/db';
+  type EncryptedPayload, type OwnveroRankDb, type TenantBackupBundle,
+} from '@ownvero-rank/db';
 import { httpError, requirePermission } from './auth.js';
 
 const MAX_BYTES = 16 * 1024 * 1024;
-const FORMAT = 'signal.encrypted.v1';
+const FORMAT = 'ownvero-rank.encrypted.v1';
 const invalid = () => httpError(400, 'BACKUP_INTEGRITY_ERROR: Use an authenticated export and the original master key.');
 
 // Keep the original JSON fields for existing consumers. Never accept checksums
 // alone on the network. Backup encryption uses a separate key from the vault.
 function signature(bundle: TenantBackupBundle, key: string) {
   return crypto.createHmac('sha256', key).update(JSON.stringify([
-    'signal.backup.v1', bundle.schemaVersion, bundle.tenantId, bundle.exportedAt, bundle.sha256,
+    'ownvero-rank.backup.v1', bundle.schemaVersion, bundle.tenantId, bundle.exportedAt, bundle.sha256,
   ])).digest('hex');
 }
 
@@ -40,8 +40,8 @@ function openBackup(input: unknown, key: string): TenantBackupBundle {
   }
 }
 
-export function registerBackups(app: FastifyInstance, db: SignalDb, masterKey: string) {
-  const key = crypto.createHmac('sha256', masterKey).update('signal.backup.key.v1').digest('hex');
+export function registerBackups(app: FastifyInstance, db: OwnveroRankDb, masterKey: string) {
+  const key = crypto.createHmac('sha256', masterKey).update('ownvero-rank.backup.key.v1').digest('hex');
 
   app.get('/api/admin/backup', async (req, reply) => {
     requirePermission(req, 'tenant:admin');

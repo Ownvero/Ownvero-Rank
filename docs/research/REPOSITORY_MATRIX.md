@@ -38,10 +38,10 @@ Surveyed live via GitHub GraphQL API on 2026-11-26. All revisions are pinned to 
 
 | Repository | Pinned SHA | License | Language | Decision | Engineering Rationale |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `yaojingang/GEOInflow` | `7007a2f533e6` | MIT | TypeScript | **ADAPT** | Adapted deterministic AI crawler bot registry (GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, PerplexityBot, Google-Extended, Bytespider, Applebot-Extended, CCBot) and AI referral attribution parsing into `@signal/search-infra`. |
+| `yaojingang/GEOInflow` | `7007a2f533e6` | MIT | TypeScript | **ADAPT** | Adapted deterministic AI crawler bot registry (GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, PerplexityBot, Google-Extended, Bytespider, Applebot-Extended, CCBot) and AI referral attribution parsing into `@ownvero-rank/search-infra`. |
 | `aigclink/geolook` | `9492cb3a1952` | MIT | Python | **REFERENCE** | Referenced for end-to-end GEO lifecycle stages (status → diagnosis → strategy → tickets → execution → verification). |
-| `cucuwang/geoptimize` | `33d7655a3329` | MIT | TypeScript | **ADAPT** | Adapted deterministic content-readiness quality gate rules (entity density, answer-first structure, heading hierarchy, factual citation presence, schema integrity, crawlability) into `@signal/search-infra`. |
-| `StJudeWasHere/seonaut` | `a67387fe63a2` | MIT | Go | **ADAPT** | Adapted canonical technical SEO issue taxonomy (18 deterministic defects: missing/duplicate titles, H1 anomalies, meta robots/noindex conflicts, canonical mismatches, broken links, redirect chains, missing alt/viewport/lang, thin content, orphan signals) into `@signal/search-infra`. |
+| `cucuwang/geoptimize` | `33d7655a3329` | MIT | TypeScript | **ADAPT** | Adapted deterministic content-readiness quality gate rules (entity density, answer-first structure, heading hierarchy, factual citation presence, schema integrity, crawlability) into `@ownvero-rank/search-infra`. |
+| `StJudeWasHere/seonaut` | `a67387fe63a2` | MIT | Go | **ADAPT** | Adapted canonical technical SEO issue taxonomy (18 deterministic defects: missing/duplicate titles, H1 anomalies, meta robots/noindex conflicts, canonical mismatches, broken links, redirect chains, missing alt/viewport/lang, thin content, orphan signals) into `@ownvero-rank/search-infra`. |
 | `GoogleChrome/lighthouse` | `ed5eb559f5bb` | Apache-2.0 | JavaScript | **REFERENCE** | Core Web Vitals thresholds (LCP ≤2.5s, INP ≤200ms, CLS ≤0.1) and accessibility audit criteria integrated into Website Intelligence scoring; optional CLI runner supported when Chromium is provisioned. |
 | `GoogleChrome/lighthouse-ci` | `947c5790b8e2` | Apache-2.0 | JavaScript | **REFERENCE** | Budget regression gate semantics incorporated into Ownvero Rank Experimentation Lab rollback guards. |
 | `apify/crawlee` | `f890fa635d0e` | Apache-2.0 | TypeScript | **REFERENCE** | Polite crawling patterns (robots.txt respect, per-host rate limiting, SSRF-safe URL canonicalization, content hashing) implemented natively with lightweight fetch + Cheerio to minimize compute/memory footprint. |
@@ -49,8 +49,8 @@ Surveyed live via GitHub GraphQL API on 2026-11-26. All revisions are pinned to 
 | `oneglanse/oneglanse` | `fceb458c31e7` | MIT | TypeScript | **REFERENCE** | Referenced for consumer AI response vs API response separation and multi-engine visibility UX. |
 | `iannuttall/seo` | `a96797b784d8` | Apache-2.0 | TypeScript | **ADAPT** | Adapted first-party Google Search Console / GA4 adapter contracts and agent-native CLI/MCP query ergonomics. |
 | `promptfoo/promptfoo` | `485074451bd3` | MIT | TypeScript | **REFERENCE** | Deterministic assertion & red-team evaluation concepts adapted into Ownvero Rank's factual fidelity & prompt-injection resistance gates. |
-| `allinurl/goaccess` | `c58b76c6e44b` | MIT | C | **REFERENCE** | Combined/CLF/Nginx/JSON server log parsing grammar adapted into `@signal/search-infra` crawler log analyzer. |
-| `google/schema-dts` | `0dc1d1f518af` | Apache-2.0 | TypeScript | **ADOPT** | Direct dependency in `@signal/search-infra` providing typed Schema.org JSON-LD validation definitions. |
+| `allinurl/goaccess` | `c58b76c6e44b` | MIT | C | **REFERENCE** | Combined/CLF/Nginx/JSON server log parsing grammar adapted into `@ownvero-rank/search-infra` crawler log analyzer. |
+| `google/schema-dts` | `0dc1d1f518af` | Apache-2.0 | TypeScript | **ADOPT** | Direct dependency in `@ownvero-rank/search-infra` providing typed Schema.org JSON-LD validation definitions. |
 
 ---
 

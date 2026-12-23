@@ -15,12 +15,12 @@ import {
   wrapUntrustedEvidence,
 } from './index.js';
 
-describe('@signal/contracts', () => {
+describe('@ownvero-rank/contracts', () => {
   it('normalizes and matches domains deterministically without false positives', () => {
     expect(normalizeHostname('HTTPS://WWW.SWDR.CO.UK/services?utm=1')).toBe('swdr.co.uk');
     expect(hostMatchesDomain('blog.swdr.co.uk', 'swdr.co.uk')).toBe(true);
     expect(hostMatchesDomain('notswdr.co.uk', 'swdr.co.uk')).toBe(false);
-    expect(hostMatchesAnyDomain('docs.ovelio.com', ['swdr.co.uk', 'ovelio.com'])).toBe(true);
+    expect(hostMatchesAnyDomain('docs.ownvero-crm.com', ['swdr.co.uk', 'ownvero-crm.com'])).toBe(true);
   });
 
   it('blocks SSRF targets including loopback, RFC1918, metadata, hex IPs, and non-HTTP schemes', () => {

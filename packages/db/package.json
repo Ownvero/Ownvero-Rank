@@ -1,5 +1,5 @@
 {
-  "name": "@signal/db",
+  "name": "@ownvero-rank/db",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -8,7 +8,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@signal/contracts": "workspace:*",
+    "@ownvero-rank/contracts": "workspace:*",
     "drizzle-orm": "^0.45.2",
     "pg": "^8.14.1",
     "@electric-sql/pglite": "^0.2.17"
