@@ -7,7 +7,7 @@
  */
 
 /**
- * signal theme — built by `astryx theme build`
+ * ownvero-rank theme — built by `astryx theme build`
  * Import the CSS file alongside this module:
  *
  *   import { ownveroRankTheme } from './ownvero-rank';
@@ -66,27 +66,27 @@ export const ownveroRankTheme = {
   components: {
     "item": {
       "selected": {
-        "--color-text-secondary": "light-dark(#53625b, #b8c5be)"
+        "--color-text-secondary": "light-dark(#415049, #b8c5be)"
       }
     },
     "tree-list-item": {
       "selected": {
-        "--color-text-secondary": "light-dark(#53625b, #b8c5be)"
+        "--color-text-secondary": "light-dark(#415049, #b8c5be)"
       }
     },
     "file-input": {
       "mode:dropzone": {
-        "--color-text-secondary": "light-dark(#53625b, #b8c5be)"
+        "--color-text-secondary": "light-dark(#415049, #b8c5be)"
       }
     },
     "citation": {
       "variant:number": {
-        "--color-text-secondary": "light-dark(#53625b, #b8c5be)"
+        "--color-text-secondary": "light-dark(#415049, #b8c5be)"
       }
     },
     "segmented-control-item": {
       "base": {
-        "--color-text-secondary": "light-dark(#585c56, #c6c7c5)"
+        "--color-text-secondary": "light-dark(#415049, #c6c7c5)"
       }
     },
     "card": {
@@ -97,31 +97,31 @@ export const ownveroRankTheme = {
         "boxShadow": "none"
       },
       "variant:blue": {
-        "--color-text-secondary": "light-dark(#4c504b, #b8c5be)"
+        "--color-text-secondary": "light-dark(#415049, #b8c5be)"
       },
       "variant:cyan": {
-        "--color-text-secondary": "light-dark(#585c56, #b8c5be)"
+        "--color-text-secondary": "light-dark(#415049, #b8c5be)"
       },
       "variant:green": {
-        "--color-text-secondary": "light-dark(#585c56, #b8c5be)"
+        "--color-text-secondary": "light-dark(#415049, #b8c5be)"
       },
       "variant:orange": {
-        "--color-text-secondary": "light-dark(#585c56, #b8c5be)"
+        "--color-text-secondary": "light-dark(#415049, #b8c5be)"
       },
       "variant:pink": {
-        "--color-text-secondary": "light-dark(#4c504b, #b8c5be)"
+        "--color-text-secondary": "light-dark(#415049, #b8c5be)"
       },
       "variant:purple": {
-        "--color-text-secondary": "light-dark(#4c504b, #b8c5be)"
+        "--color-text-secondary": "light-dark(#415049, #b8c5be)"
       },
       "variant:red": {
-        "--color-text-secondary": "light-dark(#4c504b, #b8c5be)"
+        "--color-text-secondary": "light-dark(#415049, #b8c5be)"
       },
       "variant:teal": {
-        "--color-text-secondary": "light-dark(#585c56, #b8c5be)"
+        "--color-text-secondary": "light-dark(#415049, #b8c5be)"
       },
       "variant:yellow": {
-        "--color-text-secondary": "light-dark(#53625b, #b8c5be)"
+        "--color-text-secondary": "light-dark(#415049, #b8c5be)"
       }
     },
     "dialog": {

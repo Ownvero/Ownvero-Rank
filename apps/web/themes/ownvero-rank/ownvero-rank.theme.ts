@@ -1,6 +1,6 @@
-// The signal theme. `astryx experimental theme editor` wrote this file once and never changes it again.
-// The checked settings live in signal.settings.json and the generated signal.settings.ts;
-// change them with `astryx experimental theme editor set signal ...`. Add your own changes below: they win over the settings.
+// The Ownvero Rank theme. `astryx experimental theme editor` wrote this file once and never changes it again.
+// The checked settings live in ownvero-rank.settings.json and the generated ownvero-rank.settings.ts;
+// change them with `astryx experimental theme editor set ownvero-rank ...`. Add your own changes below: they win over the settings.
 import {defineTheme} from '@astryxdesign/core/theme';
 import {ownveroRankSettings} from './ownvero-rank.settings';
 

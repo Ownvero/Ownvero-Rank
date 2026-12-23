@@ -153,23 +153,23 @@
   }
 
   .astryx-item[data-selected="selected"] {
-    --color-text-secondary: light-dark(#53625b, #b8c5be);
+    --color-text-secondary: light-dark(#415049, #b8c5be);
   }
 
   .astryx-tree-list-item[data-selected="selected"] {
-    --color-text-secondary: light-dark(#53625b, #b8c5be);
+    --color-text-secondary: light-dark(#415049, #b8c5be);
   }
 
   .astryx-file-input[data-mode="dropzone"] {
-    --color-text-secondary: light-dark(#53625b, #b8c5be);
+    --color-text-secondary: light-dark(#415049, #b8c5be);
   }
 
   .astryx-citation[data-variant="number"] {
-    --color-text-secondary: light-dark(#53625b, #b8c5be);
+    --color-text-secondary: light-dark(#415049, #b8c5be);
   }
 
   .astryx-segmented-control-item {
-    --color-text-secondary: light-dark(#585c56, #c6c7c5);
+    --color-text-secondary: light-dark(#415049, #c6c7c5);
   }
 
   .astryx-card {
@@ -180,39 +180,39 @@
   }
 
   .astryx-card[data-variant="blue"] {
-    --color-text-secondary: light-dark(#4c504b, #b8c5be);
+    --color-text-secondary: light-dark(#415049, #b8c5be);
   }
 
   .astryx-card[data-variant="cyan"] {
-    --color-text-secondary: light-dark(#585c56, #b8c5be);
+    --color-text-secondary: light-dark(#415049, #b8c5be);
   }
 
   .astryx-card[data-variant="green"] {
-    --color-text-secondary: light-dark(#585c56, #b8c5be);
+    --color-text-secondary: light-dark(#415049, #b8c5be);
   }
 
   .astryx-card[data-variant="orange"] {
-    --color-text-secondary: light-dark(#585c56, #b8c5be);
+    --color-text-secondary: light-dark(#415049, #b8c5be);
   }
 
   .astryx-card[data-variant="pink"] {
-    --color-text-secondary: light-dark(#4c504b, #b8c5be);
+    --color-text-secondary: light-dark(#415049, #b8c5be);
   }
 
   .astryx-card[data-variant="purple"] {
-    --color-text-secondary: light-dark(#4c504b, #b8c5be);
+    --color-text-secondary: light-dark(#415049, #b8c5be);
   }
 
   .astryx-card[data-variant="red"] {
-    --color-text-secondary: light-dark(#4c504b, #b8c5be);
+    --color-text-secondary: light-dark(#415049, #b8c5be);
   }
 
   .astryx-card[data-variant="teal"] {
-    --color-text-secondary: light-dark(#585c56, #b8c5be);
+    --color-text-secondary: light-dark(#415049, #b8c5be);
   }
 
   .astryx-card[data-variant="yellow"] {
-    --color-text-secondary: light-dark(#53625b, #b8c5be);
+    --color-text-secondary: light-dark(#415049, #b8c5be);
   }
 
   .astryx-dialog {
