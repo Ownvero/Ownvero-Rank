@@ -12,12 +12,12 @@ from uuid import uuid4
 
 from playwright.sync_api import expect, sync_playwright
 
-base = os.getenv("SIGNAL_WEB_URL", "http://127.0.0.1:4197").rstrip("/")
+base = os.getenv("OWNVERO_RANK_WEB_URL", "http://127.0.0.1:4197").rstrip("/")
 if urlparse(base).hostname not in ("localhost", "127.0.0.1", "::1"):
     raise SystemExit("The Search Console journey requires an isolated loopback demo.")
-out = Path(os.getenv("SIGNAL_SCREENSHOT_DIR", "test-results/screenshots_v3"))
+out = Path(os.getenv("OWNVERO_RANK_SCREENSHOT_DIR", "test-results/screenshots_v3"))
 out.mkdir(parents=True, exist_ok=True)
-headers = {"x-requested-with": "signal", "x-signal-tenant": "tenant_demo"}
+headers = {"x-requested-with": "ownvero-rank", "x-ownvero-rank-tenant": "tenant_demo"}
 columns = ["date", "query", "page", "clicks", "impressions", "position"]
 domain = "search-qa.example"
 query = "drain inspection, cost"
@@ -33,9 +33,9 @@ def passed(name):
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROME_PATH") or None)
     page = browser.new_page(viewport={"width": 1440, "height": 956})
-    timeout_ms = int(os.environ.get("SIGNAL_BROWSER_TIMEOUT_MS", "9000"))
+    timeout_ms = int(os.environ.get("OWNVERO_RANK_BROWSER_TIMEOUT_MS", "9000"))
     page.set_default_timeout(timeout_ms)
-    if "SIGNAL_BROWSER_TIMEOUT_MS" in os.environ:
+    if "OWNVERO_RANK_BROWSER_TIMEOUT_MS" in os.environ:
         expect.set_options(timeout=timeout_ms)
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("console", lambda entry: errors.append(entry.text) if entry.type == "error" else None)
@@ -66,7 +66,7 @@ with sync_playwright() as pw:
 
     try:
         response = page.request.post(base + "/api/auth/login", data={
-            "email": "qa@signal.test", "password": "signal-qa-password-2026"
+            "email": "qa@ownvero-rank.test", "password": "ownvero-rank-qa-password-2026"
         }, headers=headers)
         assert response.ok, response.status
         project_name = "Search QA " + uuid4().hex[:8]
@@ -146,7 +146,7 @@ with sync_playwright() as pw:
         page.get_by_role("searchbox", name="Filter landing pages", exact=True).fill("/prices")
         visible("1 matching page")
         page.set_viewport_size({"width": 390, "height": 844})
-        page.evaluate("localStorage.setItem('signal.appearance','dark')")
+        page.evaluate("localStorage.setItem('ownvero-rank.appearance','dark')")
         page.reload(wait_until="networkidle")
         expect(page.get_by_role("searchbox", name="Filter landing pages", exact=True)).to_have_value("/prices")
         visible("1 matching page")
@@ -166,7 +166,7 @@ with sync_playwright() as pw:
             assert response.status == 201, response.status
 
         page.set_viewport_size({"width": 1440, "height": 960})
-        page.evaluate("localStorage.setItem('signal.appearance','light')")
+        page.evaluate("localStorage.setItem('ownvero-rank.appearance','light')")
         audit("<main>Page for a technical inspection.</main>")
         page.goto(url.replace("section=research", "section=overview") + "&source=imported", wait_until="networkidle")
         expect(page.get_by_role("combobox", name="Chart metric")).to_have_text("Search clicks")
@@ -228,7 +228,7 @@ with sync_playwright() as pw:
         visible("2026-04-23")
         capture("search-outlook")
         page.set_viewport_size({"width": 390, "height": 844})
-        page.evaluate("localStorage.setItem('signal.appearance','dark')")
+        page.evaluate("localStorage.setItem('ownvero-rank.appearance','dark')")
         page.reload(wait_until="networkidle")
         visible("70 estimated clicks")
         capture("search-outlook-mobile")

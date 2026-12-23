@@ -17,7 +17,7 @@ set -euo pipefail
 
 OUT="${1:?Usage: $0 <output-dir> [commit]}"
 COMMIT="$(git rev-parse --verify "${2:-HEAD}^{commit}")"
-RELEASE="signal-v2.1"
+RELEASE="ownvero-rank-v2.1"
 VERSION="${VERSION:-2.1.0-rc1}"
 
 [[ -e "$OUT" && -n "$(ls -A "$OUT" 2>/dev/null)" ]] && { echo "$OUT is not empty" >&2; exit 1; }
@@ -36,15 +36,15 @@ secret=()
 read -r -a extra <<< "${EXTRA_BUILD_ARGS:-}"
 for arch in amd64 arm64; do
   for target in runtime web; do
-    echo "Building signal-$target:$arch"
+    echo "Building ownvero-rank-$target:$arch"
     docker build --platform "linux/$arch" "${secret[@]}" "${extra[@]}" \
       --label "org.opencontainers.image.revision=$COMMIT" \
       --label "org.opencontainers.image.version=$VERSION" \
-      --target "$target" -t "signal-$target:$arch" "$SRC/$RELEASE"
-    got="$(docker image inspect -f '{{.Architecture}}' "signal-$target:$arch")"
-    [[ "$got" == "$arch" ]] || { echo "signal-$target:$arch built as $got" >&2; exit 1; }
+      --target "$target" -t "ownvero-rank-$target:$arch" "$SRC/$RELEASE"
+    got="$(docker image inspect -f '{{.Architecture}}' "ownvero-rank-$target:$arch")"
+    [[ "$got" == "$arch" ]] || { echo "ownvero-rank-$target:$arch built as $got" >&2; exit 1; }
   done
-  docker save --platform "linux/$arch" "signal-runtime:$arch" "signal-web:$arch" | gzip -6 > "$OUT/$RELEASE-linux-$arch.tar.gz"
+  docker save --platform "linux/$arch" "ownvero-rank-runtime:$arch" "ownvero-rank-web:$arch" | gzip -6 > "$OUT/$RELEASE-linux-$arch.tar.gz"
 done
 
 cp "$SRC/$RELEASE/scripts/install.sh" "$OUT/install.sh"

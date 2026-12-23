@@ -20,14 +20,14 @@ import {
   projects,
   sql,
   tenants,
-  type SignalDb,
+  type OwnveroRankDb,
 } from '../packages/db/src/index.js';
 import { DurableJobQueue, type JobRow } from '../packages/jobs/src/index.js';
 import { auditHtmlDocument, computeContentSimhash, extractSitemapUrls } from '../packages/search-infra/src/index.js';
 
-const OUT_FILE = process.env.SIGNAL_CRAWL_100K_OUT ?? 'docs/v2/evidence/v21/crawl-100k-http.json';
-const TOTAL_PAGES = Number(process.env.SIGNAL_CRAWL_100K_TOTAL ?? 100_000);
-const CONCURRENCY = Number(process.env.SIGNAL_CRAWL_100K_CONCURRENCY ?? 48);
+const OUT_FILE = process.env.OWNVERO_RANK_CRAWL_100K_OUT ?? 'docs/v2/evidence/v21/crawl-100k-http.json';
+const TOTAL_PAGES = Number(process.env.OWNVERO_RANK_CRAWL_100K_TOTAL ?? 100_000);
+const CONCURRENCY = Number(process.env.OWNVERO_RANK_CRAWL_100K_CONCURRENCY ?? 48);
 const BATCH_SIZE = 2_000;
 
 function makeHtml(id: number): { status: number; body: string } {
@@ -116,7 +116,7 @@ async function fetchBatch(
 }
 
 async function persistAuditedBatch(
-  db: SignalDb,
+  db: OwnveroRankDb,
   queue: DurableJobQueue,
   job: JobRow,
   tenantId: string,
@@ -383,7 +383,7 @@ async function main() {
         WHERE NOT EXISTS (
           SELECT 1 FROM crawl_frontier f
           WHERE f.job_id = ${job100k.id} AND f.kind = 'page'
-            AND signal_page_key(f.url) = signal_page_key(candidate) AND f.url = candidate
+            AND ownvero_rank_page_key(f.url) = ownvero_rank_page_key(candidate) AND f.url = candidate
         )
         ON CONFLICT DO NOTHING
       `);

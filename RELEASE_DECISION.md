@@ -1,6 +1,6 @@
 # Ownvero Rank V2.1 release decision
 
-15 December 2026 · Branch `completion/signal-v2.1` · [Requirements register](REQUIREMENTS-REGISTER.md) · [Operations guide](docs/v2/OPERATIONS-V2.1.md) · [Founder testing guide](docs/v2/FOUNDER-TESTING-GUIDE.md)
+15 December 2026 · Branch `completion/ownvero-rank-v2.1` · [Requirements register](REQUIREMENTS-REGISTER.md) · [Operations guide](docs/v2/OPERATIONS-V2.1.md) · [Founder testing guide](docs/v2/FOUNDER-TESTING-GUIDE.md)
 
 ## Decision: READY_FOR_INTERNAL_TESTING
 

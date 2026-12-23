@@ -4,7 +4,7 @@ import {
   assertSafeOutboundUrl,
   type PageAuditResult,
   type TechnicalDefect,
-} from '@signal/contracts';
+} from '@ownvero-rank/contracts';
 import { CRAWLER_TOKEN, RedirectLoopError, safeFetch, type SafeFetchOptions, type SafeFetchResult } from './safe-http.js';
 import { auditHtmlDocument, detectSiteLevelDefects } from './technical-auditor.js';
 

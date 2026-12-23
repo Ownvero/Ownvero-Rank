@@ -4,9 +4,9 @@
 
 | Stored as | Commit in Seo-Signal-Releases |
 | --- | --- |
-| `README.md`, `install.sh`, `SHA256SUMS`, `PARTS.sha256`, `signal-v2.1-source.tar.gz` | `3d84e08` |
-| `signal-v2.1-linux-amd64.tar.gz.part-00` … `part-02` | `29812a0` |
-| `signal-v2.1-linux-arm64.tar.gz.part-00` … `part-02` | `800bc84` |
+| `README.md`, `install.sh`, `SHA256SUMS`, `PARTS.sha256`, `ownvero-rank-v2.1-source.tar.gz` | `3d84e08` |
+| `ownvero-rank-v2.1-linux-amd64.tar.gz.part-00` … `part-02` | `29812a0` |
+| `ownvero-rank-v2.1-linux-arm64.tar.gz.part-00` … `part-02` | `800bc84` |
 
 GitHub refuses files over 100 MB, so each image archive is stored as 45 MB parts. `PARTS.sha256` covers the parts as stored, and the kit's own `SHA256SUMS` covers the joined archives.
 
@@ -23,8 +23,8 @@ The stored kit is therefore the exact kit that was install-tested and scanned.
 git clone --depth 1 https://github.com/Ownvero/Seo-Signal-Releases.git
 cd Seo-Signal-Releases/v2.1.0-rc2
 sha256sum -c PARTS.sha256
-cat signal-v2.1-linux-amd64.tar.gz.part-* > signal-v2.1-linux-amd64.tar.gz
-cat signal-v2.1-linux-arm64.tar.gz.part-* > signal-v2.1-linux-arm64.tar.gz
+cat ownvero-rank-v2.1-linux-amd64.tar.gz.part-* > ownvero-rank-v2.1-linux-amd64.tar.gz
+cat ownvero-rank-v2.1-linux-arm64.tar.gz.part-* > ownvero-rank-v2.1-linux-arm64.tar.gz
 sha256sum -c SHA256SUMS
 bash install.sh
 ```

@@ -1,8 +1,8 @@
 import crypto from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
-import { and, auditLogs, eq, projects, searchPerformance, sql, type SignalDb } from '@signal/db';
-import { hasPermission, hostMatchesAnyDomain, type WindowKey } from '@signal/contracts';
-import { measureClickChange, outlookDays, weeklyClickOutlook } from '@signal/intelligence';
+import { and, auditLogs, eq, projects, searchPerformance, sql, type OwnveroRankDb } from '@ownvero-rank/db';
+import { hasPermission, hostMatchesAnyDomain, type WindowKey } from '@ownvero-rank/contracts';
+import { measureClickChange, outlookDays, weeklyClickOutlook } from '@ownvero-rank/intelligence';
 import { httpError, requirePermission } from './auth.js';
 
 const root = '/api/projects/:projectId/search-performance';
@@ -87,7 +87,7 @@ const dayMs = 86400000;
 function shift(date: string, days: number) {
   return new Date(Date.parse(date) + days * dayMs).toISOString().slice(0, 10);
 }
-type Executor = Pick<SignalDb, 'execute'>;
+type Executor = Pick<OwnveroRankDb, 'execute'>;
 function windowTotals(from: string, to: string, observedDays: number, clicks: number, impressions: number, weighted: number) {
   return { from, to, clicks, impressions, ctr: clicks / impressions, position: weighted / impressions, observedDays,
     days: (Date.parse(to) - Date.parse(from)) / dayMs + 1 };
@@ -218,7 +218,7 @@ async function explore(db: Executor, scope: Scope, filters: Filters, summary: Aw
       ${decay ? sql`JOIN totals b ON n.label=b.label AND b.period_no = 2 AND b.observed = ${summary.current.days}` : sql``}
       WHERE n.period_no = 0
     )
-    SELECT *, count(*) OVER () AS total, ${filters.dimension === 'page' ? sql`signal_page_key(label)` : sql`NULL`} AS page_key
+    SELECT *, count(*) OVER () AS total, ${filters.dimension === 'page' ? sql`ownvero_rank_page_key(label)` : sql`NULL`} AS page_key
     FROM compared WHERE ${focusFilter[focus]}
     ORDER BY ${order[focus]}, label LIMIT ${size} OFFSET ${((filters.page ?? 1) - 1) * size}`);
   const rows = data.rows.map(r => {
@@ -234,7 +234,7 @@ async function explore(db: Executor, scope: Scope, filters: Filters, summary: Aw
   return { rows, total: Number(data.rows[0]?.total ?? 0) };
 }
 
-export function registerSearchPerformance(app: FastifyInstance, db: SignalDb) {
+export function registerSearchPerformance(app: FastifyInstance, db: OwnveroRankDb) {
   async function project(scope: Scope) {
     const [row] = await db.select({ primary: projects.primaryDomain, extra: projects.additionalDomains })
       .from(projects).where(projectFilter(scope));
@@ -332,7 +332,7 @@ export function registerSearchPerformance(app: FastifyInstance, db: SignalDb) {
     const group = dimension === 'page' ? sql`page` : sql`query`;
     const days = range === 'all' ? null : Number.parseInt(range, 10);
     const result = await db.execute(sql`
-      SELECT to_char(day, 'YYYY-MM-DD') AS date, query, page, signal_page_key(page) AS page_key, clicks, impressions, position, imported_at, count(*) OVER () AS total
+      SELECT to_char(day, 'YYYY-MM-DD') AS date, query, page, ownvero_rank_page_key(page) AS page_key, clicks, impressions, position, imported_at, count(*) OVER () AS total
       FROM search_performance WHERE ${predicate(scope)} AND ${group} = ${label}
         ${days ? sql`AND day >= (SELECT max(day) FROM search_performance WHERE ${predicate(scope)}) - ${periods * days - 1}::int` : sql``}
       ORDER BY day DESC, impressions DESC, pair_key LIMIT ${size} OFFSET ${(page - 1) * size}`);

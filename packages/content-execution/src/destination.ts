@@ -1,4 +1,4 @@
-import { assertSafeOutboundUrl } from '@signal/contracts';
+import { assertSafeOutboundUrl } from '@ownvero-rank/contracts';
 import type { ConnectorKind, PublishConnectorConfig } from './connectors.js';
 
 export function publicationDestination(provider: string, value: unknown): string {

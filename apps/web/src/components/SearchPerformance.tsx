@@ -19,7 +19,7 @@ import { Table, proportional, type TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
-import type { ClickChange, WeeklyClickOutlook, WindowKey } from '@signal/contracts';
+import type { ClickChange, WeeklyClickOutlook, WindowKey } from '@ownvero-rank/contracts';
 import { apiFetch, type ProjectRecord } from '../api.js';
 import { WeeklyOutlook } from './WeeklyOutlook.js';
 import { routeQuery, useMedia, useNavigation, validRange } from '../navigation.js';

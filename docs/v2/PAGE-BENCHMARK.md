@@ -1,6 +1,6 @@
 # Page Intelligence at 100,000 URLs
 
-12 December 2026 · [Measured API revision](https://github.com/Ownvero/Seo-Signal/blob/5fe0280d3f65d76e0fbbaa605e761ed00f50a78e/apps/api/src/page-intelligence.ts) · [Benchmark script](../../scripts/benchmark-pages.ts)
+12 December 2026 · [Measured API revision](https://github.com/Ownvero/Ownvero-Rank/blob/5fe0280d3f65d76e0fbbaa605e761ed00f50a78e/apps/api/src/page-intelligence.ts) · [Benchmark script](../../scripts/benchmark-pages.ts)
 
 ## Indexed run
 
@@ -33,7 +33,7 @@ This run covers simple records, repeated reads and a single client. Multiple obs
 
 ## Reproduce
 
-From the repository root with locked dependencies installed, set `SIGNAL_TEST_PG_ADMIN_URL` to a loopback PostgreSQL test server URL without query parameters. Use a dedicated role allowed to create disposable databases. Run `pnpm exec tsx scripts/benchmark-pages.ts`. The script clears application database overrides, creates a fresh test database, checks its generated name and drops it in the cleanup handler. Progress goes to stderr. The JSON report on stdout includes host details, API file hash, sample times and response sizes.
+From the repository root with locked dependencies installed, set `OWNVERO_RANK_TEST_PG_ADMIN_URL` to a loopback PostgreSQL test server URL without query parameters. Use a dedicated role allowed to create disposable databases. Run `pnpm exec tsx scripts/benchmark-pages.ts`. The script clears application database overrides, creates a fresh test database, checks its generated name and drops it in the cleanup handler. Progress goes to stderr. The JSON report on stdout includes host details, API file hash, sample times and response sizes.
 
 <details>
 <summary>Measured samples in request order, milliseconds</summary>

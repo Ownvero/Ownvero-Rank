@@ -7,7 +7,7 @@ Status: **prepared, awaiting founder decisions.** Nothing in V2.1 invalidates an
 | Key | Format | How it is checked | Can a third party make one? |
 | --- | --- | --- | --- |
 | Legacy v1 | `SIG-PERP-<STR\|AGY\|ENT>-<CUST>-<6 hex>` | FNV-1a checksum, constant in `packages/contracts/src/licensing.ts` | **Yes.** The algorithm and constant ship in the source, so anyone can compute a valid Enterprise key. |
-| V2 | `SIG-PERP-V2-<TIER>-<CUST>-<signature>` | Ed25519 signature against `SIGNAL_LICENSE_PUBLIC_KEY` | No, not without the founders' private key. |
+| V2 | `SIG-PERP-V2-<TIER>-<CUST>-<signature>` | Ed25519 signature against `OWNVERO_RANK_LICENSE_PUBLIC_KEY` | No, not without the founders' private key. |
 
 SIGNAL is self-hosted, so the licence is a commercial control, not a security boundary: whoever runs the server can change its code. The v1 weakness does not expose customer data. It does mean that v1 keys prove nothing about what a customer bought.
 
@@ -15,9 +15,9 @@ SIGNAL is self-hosted, so the licence is a commercial control, not a security bo
 
 * Verification is offline (`evaluateLicense`), with no phone-home.
 * An owner activates a key under **Settings → Projects, license & backup** (`POST /api/admin/license`). The activation is recorded in the audit log with its tier and verification mode.
-* The compose file passes `SIGNAL_LICENSE_PUBLIC_KEY` to the API. A quoted multi-line PEM in `.env` reaches the container intact:
+* The compose file passes `OWNVERO_RANK_LICENSE_PUBLIC_KEY` to the API. A quoted multi-line PEM in `.env` reaches the container intact:
   ```
-  SIGNAL_LICENSE_PUBLIC_KEY="-----BEGIN PUBLIC KEY-----
+  OWNVERO_RANK_LICENSE_PUBLIC_KEY="-----BEGIN PUBLIC KEY-----
   MCowBQYDK2VwAyEA…
   -----END PUBLIC KEY-----"
   ```
@@ -30,13 +30,13 @@ SIGNAL is self-hosted, so the licence is a commercial control, not a security bo
 
 1. On an offline machine, generate the signing key pair once:
    ```bash
-   pnpm exec tsx scripts/license-transition.ts keygen ./signal-license-keys
+   pnpm exec tsx scripts/license-transition.ts keygen ./ownvero-rank-license-keys
    ```
    The private key is written with mode 0600, and the command refuses to overwrite an existing key. Keep it offline, with a backup the founders control. Anyone who holds it can issue licences.
 2. Prepare `register.csv` from the **sales register**, not from keys customers send in, since v1 keys can be forged. The columns are `customer_code,tier,v1_key`. `v1_key` is optional, and when given it must match the register's tier and customer.
 3. Issue the keys:
    ```bash
-   pnpm exec tsx scripts/license-transition.ts issue ./signal-license-keys/signal-license-private.pem register.csv v2-keys.csv
+   pnpm exec tsx scripts/license-transition.ts issue ./ownvero-rank-license-keys/ownvero-rank-license-private.pem register.csv v2-keys.csv
    ```
    Each issued key is verified before anything is written. Rows are refused, with the reason given in the output, for an unknown tier, a duplicate customer, an invalid v1 key, or a v1 key whose tier or customer disagrees with the register. The output file is mode 0600, and keys are never printed.
 
@@ -54,7 +54,7 @@ v1 keys keep working throughout, so nobody is downgraded during the switch.
 
 This is not implemented. Retiring v1 changes entitlements for anyone still on a v1 key. The change would be:
 
-* A setting `SIGNAL_LICENSE_LEGACY_V1=accept|reject`, defaulting to `accept` in the first release that has it. With `reject`, `evaluateLicense` treats a v1 key like an invalid key: Starter entitlements, with a reason that names the V2 replacement.
+* A setting `OWNVERO_RANK_LICENSE_LEGACY_V1=accept|reject`, defaulting to `accept` in the first release that has it. With `reject`, `evaluateLicense` treats a v1 key like an invalid key: Starter entitlements, with a reason that names the V2 replacement.
 * `POST /api/admin/license` refuses new v1 activations, even under `accept`. This is what stops someone self-upgrading by computing a key.
 * A later release switches the default to `reject`, announced in its release notes.
 * Optionally, the official public key is built into release images, so operators do not have to copy it into `.env`.

@@ -2,9 +2,9 @@
 # One-command Ownvero Rank installation from a release kit.
 #
 # Run it from the directory that holds the kit:
-#   SHA256SUMS  signal-v2.1-source.tar.gz  signal-v2.1-linux-<arch>.tar.gz  install.sh
+#   SHA256SUMS  ownvero-rank-v2.1-source.tar.gz  ownvero-rank-v2.1-linux-<arch>.tar.gz  install.sh
 #
-#   bash install.sh [--dir signal-v2.1] [--project signal]
+#   bash install.sh [--dir ownvero-rank-v2.1] [--project ownvero-rank]
 #
 # It verifies the checksums, loads the images for this machine's CPU, unpacks
 # the source, writes a new secrets file (it never overwrites one), starts
@@ -14,9 +14,9 @@
 # GNU coreutils on Linux (amd64 or arm64).
 set -euo pipefail
 
-RELEASE="signal-v2.1"
+RELEASE="ownvero-rank-v2.1"
 DIR="$RELEASE"
-PROJECT="signal"
+PROJECT="ownvero-rank"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --dir) DIR="${2:?--dir needs a value}"; shift 2 ;;
@@ -51,7 +51,7 @@ echo "    A checksum detects damage. It cannot prove who produced the kit: obtai
 
 echo "2/5 Loading $ARCH images"
 gzip -dc "$IMAGES" | docker load
-for image in "signal-runtime:$ARCH" "signal-web:$ARCH"; do
+for image in "ownvero-rank-runtime:$ARCH" "ownvero-rank-web:$ARCH"; do
   got="$(docker image inspect -f '{{.Architecture}}' "$image")" || fail "$image was not loaded"
   [[ "$got" == "$ARCH" ]] || fail "$image is $got, expected $ARCH"
 done
@@ -68,13 +68,13 @@ echo "4/5 Writing secrets to $DIR/.env (owner-only)"
   umask 077
   {
     printf 'POSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 24)"
-    printf 'SIGNAL_MASTER_KEY=%s\n' "$(openssl rand -hex 32)"
-    printf 'SIGNAL_BOOTSTRAP_TOKEN=%s\n' "$(openssl rand -hex 28)"
+    printf 'OWNVERO_RANK_MASTER_KEY=%s\n' "$(openssl rand -hex 32)"
+    printf 'OWNVERO_RANK_BOOTSTRAP_TOKEN=%s\n' "$(openssl rand -hex 28)"
   } > .env
 ) || fail ".env already exists in $DIR; refusing to overwrite secrets"
 
 echo "5/5 Starting Ownvero Rank (Compose project: $PROJECT)"
-export COMPOSE_PROJECT_NAME="$PROJECT" SIGNAL_ARCH="$ARCH"
+export COMPOSE_PROJECT_NAME="$PROJECT" OWNVERO_RANK_ARCH="$ARCH"
 docker compose -f docker-compose.yml -f docs/v2/compose.images.yml up --no-build --wait --wait-timeout 300
 curl -fsS http://127.0.0.1:5173/healthz >/dev/null || fail "web health check failed"
 curl -fsS http://127.0.0.1:5173/api/health >/dev/null || fail "API health check failed"
@@ -84,12 +84,12 @@ cat <<EOF
 Ownvero Rank is running at http://127.0.0.1:5173 (loopback only).
 
 Next steps:
-  1. Copy $(pwd)/.env to protected recovery storage. Without SIGNAL_MASTER_KEY
+  1. Copy $(pwd)/.env to protected recovery storage. Without OWNVERO_RANK_MASTER_KEY
      the encrypted credentials in this database cannot be recovered.
   2. Open the address above, choose "Set up Ownvero Rank" and enter the
-     SIGNAL_BOOTSTRAP_TOKEN value from .env to create the owner account.
+     OWNVERO_RANK_BOOTSTRAP_TOKEN value from .env to create the owner account.
   3. Manage the stack from $(pwd) with:
-       export COMPOSE_PROJECT_NAME=$PROJECT SIGNAL_ARCH=$ARCH
+       export COMPOSE_PROJECT_NAME=$PROJECT OWNVERO_RANK_ARCH=$ARCH
        docker compose -f docker-compose.yml -f docs/v2/compose.images.yml ps
   Put a TLS reverse proxy in front before exposing Ownvero Rank beyond this machine.
 EOF

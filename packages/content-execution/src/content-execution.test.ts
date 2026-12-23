@@ -4,10 +4,10 @@ import {
   computeLineDiff,
   executeControlledPublish,
   generateEvidenceLedBrief,
-  normalizeOvelioEvent,
+  normalizeOwnveroCrmEvent,
 } from './index.js';
 
-describe('@signal/content-execution', () => {
+describe('@ownvero-rank/content-execution', () => {
   it('enforces approval and factual gates before publishing and rejects SSRF webhooks', async () => {
     const validDraft =
       'A domestic CCTV drain survey in the UK typically costs £150 to £350 depending on access and report requirements. SWDR includes HD video footage, WRc MSCC5 defect coding, and clear quotation deliverables for Bristol and South West homeowners.';
@@ -79,7 +79,7 @@ describe('@signal/content-execution', () => {
     expect(brief.requiredSchemaTypes).toContain('Offer');
     expect(brief.requiredSections.join(' ')).not.toMatch(/\d+\s+words/i);
 
-    const normalized = normalizeOvelioEvent({
+    const normalized = normalizeOwnveroCrmEvent({
       externalRef: 'OVL-99',
       eventType: 'conversion',
       referrer: 'https://chatgpt.com/',

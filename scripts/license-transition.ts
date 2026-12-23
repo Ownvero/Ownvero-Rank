@@ -53,13 +53,13 @@ function parseCsv(text: string): string[][] {
 
 function keygen(dir: string): void {
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-  for (const name of ['signal-license-private.pem', 'signal-license-public.pem']) {
+  for (const name of ['ownvero-rank-license-private.pem', 'ownvero-rank-license-public.pem']) {
     if (fs.existsSync(path.join(dir, name))) fail(`${path.join(dir, name)} already exists; refusing to overwrite it`);
   }
   const { publicKeyPem, privateKeyPem } = generateLicenseSigningKeyPair();
-  writeSecret(path.join(dir, 'signal-license-private.pem'), privateKeyPem);
-  fs.writeFileSync(path.join(dir, 'signal-license-public.pem'), publicKeyPem, { flag: 'wx' });
-  console.log(`Wrote ${path.join(dir, 'signal-license-private.pem')} (keep offline) and signal-license-public.pem`);
+  writeSecret(path.join(dir, 'ownvero-rank-license-private.pem'), privateKeyPem);
+  fs.writeFileSync(path.join(dir, 'ownvero-rank-license-public.pem'), publicKeyPem, { flag: 'wx' });
+  console.log(`Wrote ${path.join(dir, 'ownvero-rank-license-private.pem')} (keep offline) and ownvero-rank-license-public.pem`);
 }
 
 function issue(privatePath: string, registerPath: string, outPath: string): void {

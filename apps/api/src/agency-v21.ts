@@ -11,10 +11,10 @@ import {
   reportTemplates,
   sql,
   tenants,
-  type SignalDb,
-} from '@signal/db';
-import { assertSafeOutboundUrl } from '@signal/contracts';
-import { buildWhiteLabelHtmlReport, buildWhiteLabelPdfReport } from '@signal/content-execution';
+  type OwnveroRankDb,
+} from '@ownvero-rank/db';
+import { assertSafeOutboundUrl } from '@ownvero-rank/contracts';
+import { buildWhiteLabelHtmlReport, buildWhiteLabelPdfReport } from '@ownvero-rank/content-execution';
 import { httpError, isProjectAllowed, requirePermission } from './auth.js';
 import { computeExecutiveSummarySql } from './executive-summary.js';
 
@@ -38,7 +38,7 @@ const VALID_KPIS = new Set([
   'audited_pages',
 ]);
 
-export function registerAgencyV21(app: FastifyInstance, db: SignalDb) {
+export function registerAgencyV21(app: FastifyInstance, db: OwnveroRankDb) {
   // 1. Configurable Agency Report Templates & Cross-Domain KPI Builder
   app.get('/api/report-templates', async (req) => {
     requirePermission(req, 'workspace:read');

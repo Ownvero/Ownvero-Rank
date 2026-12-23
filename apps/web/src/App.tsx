@@ -38,7 +38,7 @@ import {
 } from 'lucide-react';
 import {
   setActiveTenant,
-  signalApi,
+  ownveroRankApi,
   type IntegrationStatusItem,
   type OverviewResponse,
   type ProjectRecord,
@@ -155,7 +155,7 @@ export function App({ session, signOut }: SessionContextValue) {
 
   async function loadAuxiliary() {
     if (active.current.tenant !== activeTenantId || active.current.project !== activeProjectId) return;
-    const [integrations, views] = await Promise.allSettled([signalApi.getIntegrationsStatus(activeProjectId), signalApi.listSavedViews()]);
+    const [integrations, views] = await Promise.allSettled([ownveroRankApi.getIntegrationsStatus(activeProjectId), ownveroRankApi.listSavedViews()]);
     if (active.current.tenant !== activeTenantId || active.current.project !== activeProjectId) return;
     if (integrations.status === 'fulfilled') setIntegrations(integrations.value.integrations);
     if (views.status === 'fulfilled') setSavedViews(views.value.savedViews);
@@ -167,7 +167,7 @@ export function App({ session, signOut }: SessionContextValue) {
     setActiveTenant(activeTenantId || null);
     setLoading(true); setError(null);
     try {
-      const [list] = await Promise.all([signalApi.listProjects(), loadAuxiliary()]);
+      const [list] = await Promise.all([ownveroRankApi.listProjects(), loadAuxiliary()]);
       if (generation.current !== seq) return;
       setProjects(list.projects);
       const chosen = list.projects.find(p => p.id === targetProjectId)?.id || list.projects[0]?.id || '';
@@ -175,7 +175,7 @@ export function App({ session, signOut }: SessionContextValue) {
         move({ ...active.current, project: chosen, filters: targetProjectId ? {} : active.current.filters }, false);
         return;
       }
-      const response = chosen ? await signalApi.getOverview(chosen) : null;
+      const response = chosen ? await ownveroRankApi.getOverview(chosen) : null;
       if (generation.current === seq) setOverview(response);
     } catch (err) {
       if (generation.current === seq) setError(err instanceof Error ? err.message : 'Unable to load workspace');
@@ -205,7 +205,7 @@ export function App({ session, signOut }: SessionContextValue) {
     if (!saveName?.trim() || saving) return;
     setSaving(true); setSaveError('');
     try {
-      const { savedView } = await signalApi.createSavedView({
+      const { savedView } = await ownveroRankApi.createSavedView({
         projectId: route.project || undefined, section: activeSection,
         name: saveName.trim(), filters: { ...cleanFilters(route.filters), dateRange },
       });

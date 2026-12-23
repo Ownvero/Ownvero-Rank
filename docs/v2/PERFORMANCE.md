@@ -51,7 +51,7 @@ A separate 25-page crawl used synthetic HTML and the production crawler with a P
 
 ## Reproduce
 
-From the repository root, install the locked workspace dependencies, provision a local test PostgreSQL cluster with permission to create temporary databases, and set `SIGNAL_TEST_PG_ADMIN_URL` to its loopback administration URL. Use a test-only credential and check free space on the database volume for data, temporary files and write-ahead logs. The measured machine had 28 GiB free before the run.
+From the repository root, install the locked workspace dependencies, provision a local test PostgreSQL cluster with permission to create temporary databases, and set `OWNVERO_RANK_TEST_PG_ADMIN_URL` to its loopback administration URL. Use a test-only credential and check free space on the database volume for data, temporary files and write-ahead logs. The measured machine had 28 GiB free before the run.
 
 ```sh
 pnpm exec tsx scripts/benchmark-inventories.ts

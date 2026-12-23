@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import pg from 'pg';
 import { MIGRATIONS, migratePostgres, runMigrations } from './index.js';
 
-const url = process.env.SIGNAL_TEST_PG_MIGRATION_URL;
+const url = process.env.OWNVERO_RANK_TEST_PG_MIGRATION_URL;
 
 describe.runIf(url)('migrations on real PostgreSQL', () => {
   it('applies once under concurrent runners, is idempotent, and detects tampering', async () => {
@@ -37,8 +37,8 @@ describe.runIf(url)('migrations on real PostgreSQL', () => {
         { url: 'https://example.test/a', belongsToBrand: 'true' },
         { url: 'https://other.test/', belongsToBrand: 'false' },
       ]);
-      const keys = await client.query<{ k: string[] }>('SELECT public.signal_brand_citation_keys($1::jsonb) AS k', [citations]);
-      const expected = await client.query<{ k: string }>('SELECT public.signal_page_key($1) AS k', ['https://example.test/a']);
+      const keys = await client.query<{ k: string[] }>('SELECT public.ownvero_rank_brand_citation_keys($1::jsonb) AS k', [citations]);
+      const expected = await client.query<{ k: string }>('SELECT public.ownvero_rank_page_key($1) AS k', ['https://example.test/a']);
       expect(keys.rows[0]!.k).toEqual([expected.rows[0]!.k]);
     } finally {
       await client.end();

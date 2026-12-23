@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createTestDatabase, DEMO_TENANT_ID, seedDemoWorkspace, upsertMembership, type DatabaseHandle } from '@signal/db';
+import { createTestDatabase, DEMO_TENANT_ID, seedDemoWorkspace, upsertMembership, type DatabaseHandle } from '@ownvero-rank/db';
 import { buildApiServer } from './app.js';
 import { resolveProviderKeys } from './job-runtime.js';
 
@@ -14,7 +14,7 @@ describe('Credential boundaries', () => {
   const b = 'proj_demo_crm';
   const requests: Array<{ url: string; authorization: string | null }> = [];
   const request = (method: 'POST' | 'GET' | 'DELETE', url: string, payload?: Record<string, unknown>) =>
-    app.inject({ method, url, payload, headers: { cookie, 'x-signal-tenant': DEMO_TENANT_ID, 'x-requested-with': 'signal' } });
+    app.inject({ method, url, payload, headers: { cookie, 'x-ownvero-rank-tenant': DEMO_TENANT_ID, 'x-requested-with': 'ownvero-rank' } });
   const save = (provider: string, value: string, projectId?: string, destination?: string) =>
     request('POST', '/api/secrets', { provider, value, keyName: 'api_key', projectId, destination });
   beforeAll(async () => {

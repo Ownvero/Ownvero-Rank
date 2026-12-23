@@ -45,11 +45,11 @@ The shared x86-64 Linux host had a quota of four CPUs. Builds, database checks a
 Use a local test role allowed to create isolated databases. The commands below assume the documented loopback test cluster. Each script creates its own fresh database.
 
 ```sh
-export SIGNAL_TEST_PG_ADMIN_URL=postgres://signal@127.0.0.1:5544/postgres
-SIGNAL_BENCHMARK_FILE=inventory.json pnpm exec tsx scripts/benchmark-inventories.ts
+export OWNVERO_RANK_TEST_PG_ADMIN_URL=postgres://ownvero_rank@127.0.0.1:5544/postgres
+OWNVERO_RANK_BENCHMARK_FILE=inventory.json pnpm exec tsx scripts/benchmark-inventories.ts
 pnpm exec tsx scripts/benchmark-pages.ts > pages.json
 pnpm exec tsx scripts/benchmark-reports.ts > reports.json
-SIGNAL_CRAWL_SCALE=1 pnpm exec vitest run apps/api/src/crawl-jobs.test.ts -t 'staged URL'
+OWNVERO_RANK_CRAWL_SCALE=1 pnpm exec vitest run apps/api/src/crawl-jobs.test.ts -t 'staged URL'
 ```
 
 ---
@@ -78,12 +78,12 @@ All 9 segment counts, 25 ranked rows, and 20 single-page detail evidence asserti
 
 ### Page inventory: the cold build no longer blocks a request
 
-The page inventory reads precomputed, tenant-scoped snapshot rows (key: tenant, project, evidence source, range). Rebuilds now run in the background, deduplicated per key and serialised across API processes by an advisory lock. A request waits at most `SIGNAL_PAGE_SNAPSHOT_WAIT_MS` (default 600 ms) for a rebuild, and not at all when a rebuild is already running or the last one for that key took longer than the budget. After that it receives either:
+The page inventory reads precomputed, tenant-scoped snapshot rows (key: tenant, project, evidence source, range). Rebuilds now run in the background, deduplicated per key and serialised across API processes by an advisory lock. A request waits at most `OWNVERO_RANK_PAGE_SNAPSHOT_WAIT_MS` (default 600 ms) for a rebuild, and not at all when a rebuild is already running or the last one for that key took longer than the budget. After that it receives either:
 
-- the previous committed snapshot, labelled `freshness.state = "stale"` with `asOf` set to its build time, never older than `SIGNAL_PAGE_SNAPSHOT_MAX_STALE_SECONDS` (default 900 s); or
+- the previous committed snapshot, labelled `freshness.state = "stale"` with `asOf` set to its build time, never older than `OWNVERO_RANK_PAGE_SNAPSHOT_MAX_STALE_SECONDS` (default 900 s); or
 - with no usable snapshot, HTTP 202 with `freshness.state = "building"` and `Retry-After`. The UI shows "Preparing the page inventory" and polls; it never shows zero counts as if they were real.
 
-Rows are replaced in one transaction, so a reader sees the old or the new snapshot, never a mixture. Inventories viewed in the last hour are rebuilt in the background when evidence changes (`SIGNAL_PAGE_SNAPSHOT_REFRESH_MS`, default 15 s; `SIGNAL_PAGE_SNAPSHOT_MAX_BACKGROUND`, default 1 per process).
+Rows are replaced in one transaction, so a reader sees the old or the new snapshot, never a mixture. Inventories viewed in the last hour are rebuilt in the background when evidence changes (`OWNVERO_RANK_PAGE_SNAPSHOT_REFRESH_MS`, default 15 s; `OWNVERO_RANK_PAGE_SNAPSHOT_MAX_BACKGROUND`, default 1 per process).
 
 Evidence: [`pages-100k-nonblocking.json`](evidence/v21/pages-100k-nonblocking.json) (100,000 URLs; 100,000 keywords and daily search rows; 50,000 backlinks; 10,000 answers; 10,000 conversions; 1,000 opportunities).
 
@@ -128,7 +128,7 @@ The earlier V2 figures came from a busier two-CPU host with 128 MB shared buffer
 Reproduce:
 
 ```sh
-export SIGNAL_TEST_PG_ADMIN_URL=postgres://signal@127.0.0.1:5544/postgres
+export OWNVERO_RANK_TEST_PG_ADMIN_URL=postgres://ownvero_rank@127.0.0.1:5544/postgres
 pnpm exec tsx scripts/benchmark-pages.ts > pages.json
-SIGNAL_BENCHMARK_FILE=inventory.json pnpm exec tsx scripts/benchmark-inventories.ts
+OWNVERO_RANK_BENCHMARK_FILE=inventory.json pnpm exec tsx scripts/benchmark-inventories.ts
 ```

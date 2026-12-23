@@ -1,6 +1,6 @@
-import { validateSafeOutboundUrl } from '@signal/contracts';
-import { extractSitemapUrls } from '@signal/search-infra';
-import type { pageAudits } from '@signal/db';
+import { validateSafeOutboundUrl } from '@ownvero-rank/contracts';
+import { extractSitemapUrls } from '@ownvero-rank/search-infra';
+import type { pageAudits } from '@ownvero-rank/db';
 
 type Audit = Pick<typeof pageAudits.$inferSelect,
   'url' | 'finalUrl' | 'statusCode' | 'title' | 'canonicalUrl' | 'metaRobots' | 'structuredDataTypes' | 'defects' | 'dataOrigin'>;

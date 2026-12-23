@@ -2,8 +2,8 @@ import crypto from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { auditLogs, createTestDatabase, createUser, DEMO_TENANT_ID, eq, keywords, rankSnapshots,
-  seedDemoWorkspace, upsertMembership, type DatabaseHandle } from '@signal/db';
-import { importKeywordsFromCsv, parseCsvRows } from '@signal/search-infra';
+  seedDemoWorkspace, upsertMembership, type DatabaseHandle } from '@ownvero-rank/db';
+import { importKeywordsFromCsv, parseCsvRows } from '@ownvero-rank/search-infra';
 import { buildApiServer } from './app.js';
 
 describe('Research workbench', () => {
@@ -15,7 +15,7 @@ describe('Research workbench', () => {
   const projectId = 'proj_demo_drainage';
   const prefix = '/api/projects/' + projectId + '/research/';
   const headers = (cookie = owner, tenant = DEMO_TENANT_ID) =>
-    ({ cookie, 'x-signal-tenant': tenant, 'x-requested-with': 'signal' });
+    ({ cookie, 'x-ownvero-rank-tenant': tenant, 'x-requested-with': 'ownvero-rank' });
   const grid = (payload: Record<string, unknown>) => app.inject({ method: 'POST', url: prefix + 'grid', headers: headers(), payload });
   const move = (ids: string[], cookie = owner) => app.inject({
     method: 'PATCH', url: prefix + 'cluster', headers: headers(cookie), payload: { ids, cluster: 'Updated' },

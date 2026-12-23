@@ -18,13 +18,13 @@ This guide installs, upgrades, backs up, restores and rolls back a self-hosted O
 | --- | --- |
 | `SHA256SUMS` | Checksums of every file below |
 | `install.sh` | One-command installer (the same file as `scripts/install.sh`) |
-| `signal-v2.1-source.tar.gz` | Source, migrations, Compose files, scripts and documentation |
-| `signal-v2.1-linux-amd64.tar.gz` | `signal-runtime:amd64` (API and worker) and `signal-web:amd64` (nginx) |
-| `signal-v2.1-linux-arm64.tar.gz` | The same images for arm64 |
+| `ownvero-rank-v2.1-source.tar.gz` | Source, migrations, Compose files, scripts and documentation |
+| `ownvero-rank-v2.1-linux-amd64.tar.gz` | `ownvero-rank-runtime:amd64` (API and worker) and `ownvero-rank-web:amd64` (nginx) |
+| `ownvero-rank-v2.1-linux-arm64.tar.gz` | The same images for arm64 |
 
 PostgreSQL is the official `postgres:16-alpine` image. Docker pulls it on first start. For a disconnected host, transfer it from a trusted registry in advance.
 
-A checksum detects a damaged or altered file. It cannot prove who produced the kit. Obtain `SHA256SUMS` from a source you trust: the private release store described in [release/README.md](release/README.md), cross-checked against [release/SHA256SUMS](release/SHA256SUMS) on the `completion/signal-v2.1` branch.
+A checksum detects a damaged or altered file. It cannot prove who produced the kit. Obtain `SHA256SUMS` from a source you trust: the private release store described in [release/README.md](release/README.md), cross-checked against [release/SHA256SUMS](release/SHA256SUMS) on the `completion/ownvero-rank-v2.1` branch.
 
 ## Install with one command
 
@@ -38,14 +38,14 @@ The installer:
 
 1. Verifies the checksums of the source and the image archive for this CPU.
 2. Loads the images and checks their architecture.
-3. Unpacks the source into `./signal-v2.1`. It refuses if that directory exists.
+3. Unpacks the source into `./ownvero-rank-v2.1`. It refuses if that directory exists.
 4. Writes `.env` with a new database password, master key and bootstrap token (mode 600). It never overwrites an existing file.
 5. Starts PostgreSQL, API, worker and web, and waits until all four report healthy.
 
 Options: `--dir <path>` and `--project <compose project name>`. Then:
 
-1. **Copy `.env` to protected recovery storage.** Without `SIGNAL_MASTER_KEY` the encrypted credentials in the database cannot be recovered. A new key cannot decrypt an old vault.
-2. Open <http://127.0.0.1:5173>, choose **Set up Ownvero Rank** and enter `SIGNAL_BOOTSTRAP_TOKEN` from `.env`. Only one owner can be claimed this way.
+1. **Copy `.env` to protected recovery storage.** Without `OWNVERO_RANK_MASTER_KEY` the encrypted credentials in the database cannot be recovered. A new key cannot decrypt an old vault.
+2. Open <http://127.0.0.1:5173>, choose **Set up Ownvero Rank** and enter `OWNVERO_RANK_BOOTSTRAP_TOKEN` from `.env`. Only one owner can be claimed this way.
 
 Verified: [fresh install transcript and smoke results](evidence/v21/install/) (13/13 on amd64, 13/13 on arm64 under emulation).
 
@@ -54,7 +54,7 @@ Verified: [fresh install transcript and smoke results](evidence/v21/install/) (1
 Run every command from the installation directory:
 
 ```bash
-export COMPOSE_PROJECT_NAME=signal SIGNAL_ARCH=amd64   # arm64 on ARM hosts
+export COMPOSE_PROJECT_NAME=signal OWNVERO_RANK_ARCH=amd64   # arm64 on ARM hosts
 alias signal='docker compose -f docker-compose.yml -f docs/v2/compose.images.yml'
 signal ps
 curl -fsS http://127.0.0.1:5173/healthz
@@ -64,7 +64,7 @@ signal logs --tail 100 worker
 
 * **Health.** Each service has a Docker health check. `signal ps` shows `healthy` for all four.
 * **Users.** The API and worker run as `node`, the web server as `nginx`. Only PostgreSQL's official entrypoint starts as root, before it drops to `postgres`.
-* **Data.** All state lives in the `<project>_signal_pgdata` volume. `signal stop` and `signal up` keep it. `signal down -v` **deletes it**. Never use `-v` on a real installation.
+* **Data.** All state lives in the `<project>_ownvero_rank_pgdata` volume. `signal stop` and `signal up` keep it. `signal down -v` **deletes it**. Never use `-v` on a real installation.
 * **Crash recovery.** Every service uses `restart: unless-stopped`. In the rehearsal, killing the API or worker process made Docker restart it, it became healthy again, and a new job was processed afterwards ([recovery log](evidence/v21/install/recovery.log)). A job that was running when its worker died is reclaimed after its lease expires.
 * **More workers.** `signal up -d --scale worker=3`. Workers coordinate through PostgreSQL leases.
 * **Stopping work safely.** Before maintenance, an owner can use **Emergency suspend** in **Automation**, or let running jobs finish. Stopping a process cannot recall a request that a supplier already received.
@@ -90,7 +90,7 @@ bash scripts/pg-backup.sh /secure/backups
 signal up -d --wait
 ```
 
-The script writes `signal-pg-<UTC time>.sql.gz` and a `.sha256` sidecar, with owner-only permissions, and never overwrites a file. The dump holds private records and is **not encrypted**. Store it encrypted, and separately from `.env`.
+The script writes `ownvero-rank-pg-<UTC time>.sql.gz` and a `.sha256` sidecar, with owner-only permissions, and never overwrites a file. The dump holds private records and is **not encrypted**. Store it encrypted, and separately from `.env`.
 
 **Settings → Projects, license & backup** also offers an encrypted, tenant-scoped portable export. It is a complement, not a replacement: it excludes credentials, accounts, active work and grants.
 
@@ -99,16 +99,16 @@ The script writes `signal-pg-<UTC time>.sql.gz` and a `.sha256` sidecar, with ow
 Restore only into a **new, empty** database, never over a live one:
 
 ```bash
-export COMPOSE_PROJECT_NAME=signal-restore SIGNAL_ARCH=amd64
+export COMPOSE_PROJECT_NAME=ownvero-rank-restore OWNVERO_RANK_ARCH=amd64
 cp /secure/recovery/.env .env              # the original master key
 signal up -d --wait postgres               # new empty volume; do not start the API yet
-bash scripts/pg-restore.sh /secure/backups/signal-pg-<time>.sql.gz
+bash scripts/pg-restore.sh /secure/backups/ownvero-rank-pg-<time>.sql.gz
 signal up -d --wait
 ```
 
 `pg-restore.sh` checks the sidecar checksum and the gzip stream before sending any SQL. It restores in a single transaction and stops at the first error. A damaged or failing dump therefore leaves the target empty and unchanged.
 
-**Recovering from a failed restore.** If the script exits non-zero, the target has no partial data. Fix the cause and run the same command again against the same empty database, or use another dump. Do not start the API against a half-restored database. The script makes that impossible, but check with `signal exec -T postgres psql -U signal -d signal -c '\dt'` if in doubt.
+**Recovering from a failed restore.** If the script exits non-zero, the target has no partial data. Fix the cause and run the same command again against the same empty database, or use another dump. Do not start the API against a half-restored database. The script makes that impossible, but check with `signal exec -T postgres psql -U ownvero_rank -d signal -c '\dt'` if in doubt.
 
 Verified: a tampered dump (exit 1) and a dump that fails after loading most rows (exit 3) both left 0 tables, and the good dump then restored and passed 5/5 checks ([rehearsal](evidence/v21/install/rehearsal-amd64/rehearsal.log), step 5).
 
@@ -122,7 +122,7 @@ V2.1 adds migrations `0015`–`0018`. They are additive, take an advisory lock a
 4. **Migrate**, then run the migration again to confirm there is nothing left:
 
    ```bash
-   export COMPOSE_PROJECT_NAME=<same project name as V2> SIGNAL_ARCH=amd64
+   export COMPOSE_PROJECT_NAME=<same project name as V2> OWNVERO_RANK_ARCH=amd64
    signal stop
    signal up -d --wait postgres
    signal run --rm --no-deps -T api node apps/api/dist/migrate.mjs   # applied 0015 … 0018
@@ -150,7 +150,7 @@ To repeat the whole rehearsal on your own hardware:
 
 ```bash
 OLD_TAG=<old image tag> NEW_TAG=amd64 OLD_SRC=<old source checkout> \
-  bash scripts/release-rehearsal.sh /tmp/signal-rehearsal
+  bash scripts/release-rehearsal.sh /tmp/ownvero-rank-rehearsal
 ```
 
 It uses its own Compose projects and volumes, and removes only those.
@@ -163,14 +163,14 @@ The arm64 images were built and tested under QEMU user-mode emulation on an x86-
 
 Licences are verified locally with no network call. An owner enters the key under **Settings → Projects, license & backup** (`POST /api/admin/license`).
 
-* `SIG-PERP-V2-…` keys carry an Ed25519 signature. Set `SIGNAL_LICENSE_PUBLIC_KEY` (PEM) in `.env` to verify them. Without it, Ownvero Rank runs Starter entitlements and states why.
+* `SIG-PERP-V2-…` keys carry an Ed25519 signature. Set `OWNVERO_RANK_LICENSE_PUBLIC_KEY` (PEM) in `.env` to verify them. Without it, Ownvero Rank runs Starter entitlements and states why.
 * Legacy v1 keys are still accepted but are not cryptographically protected. See the [security record](SECURITY-COMPLETION.md#findings-still-open). The move to signed keys is described in [LICENSE-TRANSITION.md](LICENSE-TRANSITION.md). Put the public key in `.env` as a quoted multi-line value.
 
 ## Building images yourself
 
 ```bash
-docker build --target runtime -t signal-runtime:amd64 .
-docker build --target web -t signal-web:amd64 .
+docker build --target runtime -t ownvero-rank-runtime:amd64 .
+docker build --target web -t ownvero-rank-web:amd64 .
 ```
 
 Behind a TLS-inspecting proxy, add `--secret id=build_ca,src=/path/to/ca-bundle.pem`. The CA is mounted for the dependency install step only and is never stored in an image layer.

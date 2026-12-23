@@ -42,7 +42,7 @@
 
 **PARTIAL** for agency permissions. Existing workspace roles still cover every project in that workspace. Keep unrelated clients in separate tenants for staff access and learning isolation. The client report is a narrower read-only channel. Identity-verified client accounts, project-specific staff write roles and automatic report delivery remain **MISSING**. No code or report was sent externally.
 
-Run `python3 scripts/client-report-check.py` after the local QA bootstrap with the same `SIGNAL_WEB_URL`, `AXE_PATH`, `CHROME_PATH` and `SIGNAL_SCREENSHOT_DIR` as the other browser checks. The script uses a disposable demo project and revokes its own grant.
+Run `python3 scripts/client-report-check.py` after the local QA bootstrap with the same `OWNVERO_RANK_WEB_URL`, `AXE_PATH`, `CHROME_PATH` and `OWNVERO_RANK_SCREENSHOT_DIR` as the other browser checks. The script uses a disposable demo project and revokes its own grant.
 
 ### Workspace staff
 

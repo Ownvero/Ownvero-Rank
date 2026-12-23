@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { crawlRenderedPage, evaluateBrowserRequestPolicy } from './rendered-crawler.js';
 
-describe('@signal/search-infra isolated JS browser crawler', () => {
+describe('@ownvero-rank/search-infra isolated JS browser crawler', () => {
   let server: http.Server;
   let baseUrl = '';
   let imageHits = 0;

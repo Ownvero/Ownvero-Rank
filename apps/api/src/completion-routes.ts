@@ -28,14 +28,14 @@ import {
   savedViews,
   tenants,
   visibilityObservations,
-  type SignalDb,
-} from '@signal/db';
+  type OwnveroRankDb,
+} from '@ownvero-rank/db';
 import {
   assertSafeOutboundUrl,
   hasPermission,
   type TenantContext,
-} from '@signal/contracts';
-import { BudgetExceededError, type DurableJobQueue } from '@signal/jobs';
+} from '@ownvero-rank/contracts';
+import { BudgetExceededError, type DurableJobQueue } from '@ownvero-rank/jobs';
 import {
   analyzeServerLogs,
   auditHtmlDocument,
@@ -52,11 +52,11 @@ import {
   importKeywordsFromCsv,
   runMultiPageSiteCrawl,
   SearchProviderUnavailableError,
-} from '@signal/search-infra';
+} from '@ownvero-rank/search-infra';
 import {
   runAdaptiveVsFixedBenchmark,
   evaluateFactualFidelity,
-} from '@signal/intelligence';
+} from '@ownvero-rank/intelligence';
 import {
   buildCsvExport,
   buildWhiteLabelHtmlReport,
@@ -69,7 +69,7 @@ import {
   type ConnectorKind,
   type PublishConnectorConfig,
   type SpecialistAgentId,
-} from '@signal/content-execution';
+} from '@ownvero-rank/content-execution';
 import { computeExecutiveSummarySql } from './executive-summary.js';
 import { credentialScope, vaultKey } from './credential-scope.js';
 import { registerPublicationRecovery } from './publication-recovery.js';
@@ -90,7 +90,7 @@ import {
 } from './workforce-runtime.js';
 
 export interface CompletionRouteDeps {
-  db: SignalDb;
+  db: OwnveroRankDb;
   queue: DurableJobQueue;
   masterKey: string;
   fetchImpl?: typeof fetch;
@@ -117,7 +117,7 @@ const ALL_INTEGRATIONS = [
   { provider: 'wordpress', name: 'WordPress REST Publishing', category: 'publishing', keyName: 'api_key', howTo: 'Store "username:application_password" for verified WordPress publish & rollback.' },
   { provider: 'github', name: 'GitHub Pull Request Publishing', category: 'publishing', keyName: 'api_key', howTo: 'Store a fine-grained GitHub PAT with contents & pull_requests write access.' },
   { provider: 'webhook', name: 'Authenticated CMS Webhook', category: 'publishing', keyName: 'signing_secret', howTo: 'Store a shared HMAC-SHA256 signing secret for verified CMS webhook publishing.' },
-  { provider: 'ovelio', name: 'Ownvero CRM Revenue Attribution', category: 'first_party', keyName: 'webhook_secret', howTo: 'Store an HMAC-SHA256 webhook secret (or rotate per-project in Reports → Ownvero CRM) for signed revenue attribution.' },
+  { provider: 'ownvero_crm', name: 'Ownvero CRM Revenue Attribution', category: 'first_party', keyName: 'webhook_secret', howTo: 'Store an HMAC-SHA256 webhook secret (or rotate per-project in Reports → Ownvero CRM) for signed revenue attribution.' },
 ] as const;
 
 const METERED_COSTS = {
@@ -158,7 +158,7 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
       value && typeof value === 'object' && !Array.isArray(value)
         ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0))
         : value);
-    return crypto.createHmac('sha256', masterKey).update('signal:publication:v1:' + purpose + '\0').update(canonical).digest('hex');
+    return crypto.createHmac('sha256', masterKey).update('ownvero-rank:publication:v1:' + purpose + '\0').update(canonical).digest('hex');
   }
 
   function reviewedPublication(id: string, doc: typeof contentDocuments.$inferSelect,
@@ -976,7 +976,7 @@ export function registerCompletionRoutes(app: FastifyInstance, deps: CompletionR
       (body.autosave && (!body.expectedVersion || body.submitForApproval || body.connectorId || !body.bodyMarkdown))) {
       return reply.code(400).send({ error: 'Invalid revision fields or missing autosave version' });
     }
-    const { computeLineDiff } = await import('@signal/content-execution');
+    const { computeLineDiff } = await import('@ownvero-rank/content-execution');
     const scope = and(eq(contentDocuments.id, documentId), eq(contentDocuments.projectId, projectId),
       eq(contentDocuments.tenantId, req.tenantCtx.tenantId));
     const result = await db.transaction(async (tx) => {

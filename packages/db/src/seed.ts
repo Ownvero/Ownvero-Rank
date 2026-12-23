@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import type { SignalDb } from './client.js';
+import type { OwnveroRankDb } from './client.js';
 import * as schema from './schema.js';
 
 export const DEMO_TENANT_ID = 'tenant_demo';
@@ -10,10 +10,10 @@ export const DEMO_TENANT_ID = 'tenant_demo';
  * and tests. It never creates user accounts or credentials: access is granted by adding a
  * membership for an authenticated user (see `grantDemoAccess` in the API bootstrap).
  *
- * Never call this in production. The API only invokes it when SIGNAL_SEED_DEMO=true and
+ * Never call this in production. The API only invokes it when OWNVERO_RANK_SEED_DEMO=true and
  * NODE_ENV !== 'production'.
  */
-export async function seedDemoWorkspace(db: SignalDb): Promise<{
+export async function seedDemoWorkspace(db: OwnveroRankDb): Promise<{
   tenantId: string;
   projectIds: { drainage: string; crm: string; events: string };
 }> {
@@ -25,7 +25,7 @@ export async function seedDemoWorkspace(db: SignalDb): Promise<{
   await db.insert(schema.tenants).values({
     id: tenantId,
     name: 'Ownvero Rank Demo Workspace (fictional data)',
-    slug: 'signal-demo',
+    slug: 'ownvero-rank-demo',
     licenseKey: 'DEMO-NOT-A-LICENSE',
     licenseTier: 'perpetual_agency',
     whiteLabelBrand: {
@@ -782,7 +782,7 @@ export async function seedDemoWorkspace(db: SignalDb): Promise<{
       tenantId,
       projectId: 'proj_demo_drainage',
       sourceChannel: 'ai_chatgpt',
-      crmAdapter: 'ovelio',
+      crmAdapter: 'ownvero_crm',
       externalRef: 'OVL-2026-4102',
       landingUrl: 'https://harbourline.example/services/no-dig-drain-relining',
       eventType: 'conversion',
@@ -795,7 +795,7 @@ export async function seedDemoWorkspace(db: SignalDb): Promise<{
       tenantId,
       projectId: 'proj_demo_drainage',
       sourceChannel: 'organic_google',
-      crmAdapter: 'ovelio',
+      crmAdapter: 'ownvero_crm',
       externalRef: 'OVL-2026-4118',
       landingUrl: 'https://harbourline.example/guides/collapsed-drain-insurance',
       eventType: 'conversion',
@@ -808,7 +808,7 @@ export async function seedDemoWorkspace(db: SignalDb): Promise<{
       tenantId,
       projectId: 'proj_demo_drainage',
       sourceChannel: 'ai_gemini',
-      crmAdapter: 'ovelio',
+      crmAdapter: 'ownvero_crm',
       externalRef: 'OVL-2026-4131',
       landingUrl: 'https://harbourline.example/services/no-dig-drain-relining',
       eventType: 'enquiry',

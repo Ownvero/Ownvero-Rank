@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import { and, auditLogs, eq, hashToken, projects, sql, tenants, verifyLogin, type SignalDb } from '@signal/db';
+import { and, auditLogs, eq, hashToken, projects, sql, tenants, verifyLogin, type OwnveroRankDb } from '@ownvero-rank/db';
 import { httpError, requirePermission, sessionHash } from './auth.js';
 
 type ResourceType = 'tenant' | 'project';
@@ -10,7 +10,7 @@ function checkPermission(req: FastifyRequest, type: ResourceType) {
   if (req.authKind !== 'session' || !req.authUser) throw httpError(403, 'Sign in to approve or execute a deletion.');
 }
 
-export function registerDeletion(app: FastifyInstance, db: SignalDb) {
+export function registerDeletion(app: FastifyInstance, db: OwnveroRankDb) {
   app.post('/api/admin/deletion-approvals', { config: { rateLimit: { max: 5, timeWindow: '1 minute' } } }, async (req, reply) => {
     const { resourceType, resourceId, password } = (req.body ?? {}) as {
       resourceType?: string; resourceId?: string; password?: string;

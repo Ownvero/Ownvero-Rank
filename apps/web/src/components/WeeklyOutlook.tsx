@@ -8,7 +8,7 @@ import { Skeleton } from '@astryxdesign/core/Skeleton';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Table, type TableColumn } from '@astryxdesign/core/Table';
 import { Text } from '@astryxdesign/core/Text';
-import type { ClickWeek, WeeklyClickOutlook } from '@signal/contracts';
+import type { ClickWeek, WeeklyClickOutlook } from '@ownvero-rank/contracts';
 import { apiFetch } from '../api.js';
 import { dateLabel } from '../evidence.js';
 

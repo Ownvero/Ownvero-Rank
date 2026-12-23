@@ -4,9 +4,9 @@ from pathlib import Path
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright
 
-OUT = Path(os.environ.get("SIGNAL_VISUAL_DIR", "test-results/v2"))
+OUT = Path(os.environ.get("OWNVERO_RANK_VISUAL_DIR", "test-results/v2"))
 OUT.mkdir(parents=True, exist_ok=True)
-base = os.environ.get("SIGNAL_WEB_URL", "http://127.0.0.1:4197")
+base = os.environ.get("OWNVERO_RANK_WEB_URL", "http://127.0.0.1:4197")
 if urlparse(base).hostname not in ("localhost", "127.0.0.1", "::1"):
     raise SystemExit("Run against the loopback demo only.")
 url = base + "/?tenant=tenant_demo&project=proj_demo_drainage&section="
@@ -18,14 +18,14 @@ errors = []
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROME_PATH") or None)
     page = browser.new_page()
-    page.set_default_timeout(int(os.getenv("SIGNAL_BROWSER_TIMEOUT_MS", "20000")))
-    auth = page.request.post(base+"/api/auth/login",data={"email":"qa@signal.test","password":"signal-qa-password-2026"},headers={"x-requested-with":"signal"})
+    page.set_default_timeout(int(os.getenv("OWNVERO_RANK_BROWSER_TIMEOUT_MS", "20000")))
+    auth = page.request.post(base+"/api/auth/login",data={"email":"qa@ownvero-rank.test","password":"ownvero-rank-qa-password-2026"},headers={"x-requested-with":"ownvero-rank"})
     assert auth.ok, auth.status
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("console",lambda msg: errors.append(msg.text) if msg.type=="error" else None)
     page.goto(url+"overview")
     for mode in ["light","dark"]:
-        page.evaluate("mode => localStorage.setItem('signal.appearance',mode)",mode)
+        page.evaluate("mode => localStorage.setItem('ownvero-rank.appearance',mode)",mode)
         for width, height in [(1920,1080),(1440,900),(1280,850),(768,1024),(390,844)]:
             page.set_viewport_size({"width":width,"height":height})
             sections = ["overview","research","pages","visibility","website","opportunities","content","automation","reports","settings","onboarding"]

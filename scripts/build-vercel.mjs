@@ -10,12 +10,12 @@ const run = (cmd, cwd = root) => execSync(cmd, { cwd, stdio: 'inherit', env: pro
 
 const migrationUrl = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL;
 if (migrationUrl) {
-  run('pnpm --filter @signal/api exec tsx src/migrate.ts');
+  run('pnpm --filter @ownvero-rank/api exec tsx src/migrate.ts');
 } else {
   console.warn('[build-vercel] No DATABASE_URL_UNPOOLED/DATABASE_URL at build time: skipping migrations.');
 }
 
-run('pnpm --filter @signal/web build');
+run('pnpm --filter @ownvero-rank/web build');
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(path.join(out, 'functions/api.func'), { recursive: true });
 fs.cpSync(path.join(root, 'apps/web/dist'), path.join(out, 'static'), { recursive: true });
@@ -48,7 +48,7 @@ const config = {
     { src: '/(.*)', dest: '/index.html' },
   ],
   // Daily is the Hobby-plan maximum. On Pro, tighten (e.g. "*/15 * * * *") or run the Docker worker.
-  crons: [{ path: '/api/cron/tick', schedule: process.env.SIGNAL_CRON_SCHEDULE ?? '0 5 * * *' }],
+  crons: [{ path: '/api/cron/tick', schedule: process.env.OWNVERO_RANK_CRON_SCHEDULE ?? '0 5 * * *' }],
 };
 fs.writeFileSync(path.join(out, 'config.json'), JSON.stringify(config, null, 2));
 console.log('[build-vercel] .vercel/output ready');

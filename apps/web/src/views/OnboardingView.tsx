@@ -11,7 +11,7 @@ import { Step, Stepper } from '@astryxdesign/core/Stepper';
 import { Heading, Text } from '@astryxdesign/core/Text';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
-import { signalApi, type DiscoveryFinding, type OnboardingPayload, type OnboardingResult, type SiteDiscovery } from '../api.js';
+import { ownveroRankApi, type DiscoveryFinding, type OnboardingPayload, type OnboardingResult, type SiteDiscovery } from '../api.js';
 
 const MARKETS = [
   { value: 'UK', label: 'United Kingdom', language: 'en-GB' },
@@ -75,7 +75,7 @@ export function OnboardingView({ onCreated, onCancel }: { onCreated: (projectId:
     setBusy(true);
     setError(null);
     try {
-      const { discovery: d } = await signalApi.discoverSite(url.trim(), language);
+      const { discovery: d } = await ownveroRankApi.discoverSite(url.trim(), language);
       setDiscovery(d);
       setName(d.identity.name?.value ?? '');
       setDescription(d.identity.description?.value ?? '');
@@ -107,7 +107,7 @@ export function OnboardingView({ onCreated, onCancel }: { onCreated: (projectId:
     setBusy(true);
     setError(null);
     try {
-      const result = await signalApi.completeOnboarding({
+      const result = await ownveroRankApi.completeOnboarding({
         url: discovery.finalUrl,
         name: name.trim(),
         market,

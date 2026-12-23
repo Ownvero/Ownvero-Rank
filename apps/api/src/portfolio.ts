@@ -1,9 +1,9 @@
-import { sql, type SignalDb } from '@signal/db';
-import type { EvidenceSource, PeriodMetrics, Portfolio, WindowKey } from '@signal/contracts';
+import { sql, type OwnveroRankDb } from '@ownvero-rank/db';
+import type { EvidenceSource, PeriodMetrics, Portfolio, WindowKey } from '@ownvero-rank/contracts';
 
 // Aggregate once per tenant. No per-project HTTP requests or transfer of raw
 // responses to the portfolio. Adjacent windows share exactly one boundary.
-export async function readPortfolio(db: SignalDb, tenant: string, range: WindowKey, source?: EvidenceSource, now = new Date(), projectId?: string): Promise<Portfolio> {
+export async function readPortfolio(db: OwnveroRankDb, tenant: string, range: WindowKey, source?: EvidenceSource, now = new Date(), projectId?: string): Promise<Portfolio> {
   const days = range === 'all' ? null : parseInt(range, 10);
   const end = now.toISOString();
   const start = days ? new Date(+now - days * 86_400_000).toISOString() : '-infinity';

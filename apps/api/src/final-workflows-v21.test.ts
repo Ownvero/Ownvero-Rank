@@ -14,8 +14,8 @@ import {
   projects,
   revenueEvents,
   type DatabaseHandle,
-} from '@signal/db';
-import { signHmacSha256Hex } from '@signal/content-execution';
+} from '@ownvero-rank/db';
+import { signHmacSha256Hex } from '@ownvero-rank/content-execution';
 import { buildApiServer } from './app.js';
 
 describe('Ownvero Rank V2.1 final workflows, Ownvero sibling contracts, OAuth lifecycle & exhaustive isolation', () => {
@@ -74,13 +74,13 @@ describe('Ownvero Rank V2.1 final workflows, Ownvero sibling contracts, OAuth li
 
   const hdr = (cookie: string) => ({
     cookie,
-    'x-signal-tenant': tenantId,
-    'x-requested-with': 'signal',
+    'x-ownvero-rank-tenant': tenantId,
+    'x-requested-with': 'ownvero-rank',
   });
 
   beforeAll(async () => {
-    process.env.SIGNAL_ALLOW_LOOPBACK_INTEGRATIONS_FOR_TESTS = '1';
-    process.env.SIGNAL_ALLOW_LOOPBACK_RENDER_FOR_TESTS = '1';
+    process.env.OWNVERO_RANK_ALLOW_LOOPBACK_INTEGRATIONS_FOR_TESTS = '1';
+    process.env.OWNVERO_RANK_ALLOW_LOOPBACK_RENDER_FOR_TESTS = '1';
 
     // Controlled loopback contract server standing in for Shopify, WooCommerce, Ownvero CRM, Ownvero Leads, Ownvero Automate, and OAuth 2.0 IdP
     contractServer = http.createServer((req, res) => {
@@ -255,8 +255,8 @@ describe('Ownvero Rank V2.1 final workflows, Ownvero sibling contracts, OAuth li
   });
 
   afterAll(async () => {
-    delete process.env.SIGNAL_ALLOW_LOOPBACK_INTEGRATIONS_FOR_TESTS;
-    delete process.env.SIGNAL_ALLOW_LOOPBACK_RENDER_FOR_TESTS;
+    delete process.env.OWNVERO_RANK_ALLOW_LOOPBACK_INTEGRATIONS_FOR_TESTS;
+    delete process.env.OWNVERO_RANK_ALLOW_LOOPBACK_RENDER_FOR_TESTS;
     await app.close();
     await handle.close();
     await new Promise<void>((resolve) => contractServer.close(() => resolve()));
@@ -495,7 +495,7 @@ describe('Ownvero Rank V2.1 final workflows, Ownvero sibling contracts, OAuth li
     expect(verified.json().status).toBe('verified');
   });
 
-  it('verifies Ownvero CRM (matching Ownvero/OVELIO hooks & multi-touch attribution), Ownvero Leads, and Ownvero Automate contracts', async () => {
+  it('verifies Ownvero CRM (matching Ownvero/Ownvero-CRM hooks & multi-touch attribution), Ownvero Leads, and Ownvero Automate contracts', async () => {
     // Seed multi-touch revenue journey for Ownvero CRM attribution
     const now = Date.now();
     await handle.db.insert(revenueEvents).values([
@@ -536,25 +536,25 @@ describe('Ownvero Rank V2.1 final workflows, Ownvero sibling contracts, OAuth li
 
     const attr = await app.inject({
       method: 'GET',
-      url: `/api/projects/${projectAId}/integrations/ovelio/attribution?model=u_shaped`,
+      url: `/api/projects/${projectAId}/integrations/ownvero-crm/attribution?model=u_shaped`,
       headers: hdr(ownerCookie),
     });
     expect(attr.statusCode).toBe(200);
     const totalCredited = (attr.json().rows as Array<{ creditedCents: number }>).reduce((s, r) => s + r.creditedCents, 0);
     expect(totalCredited).toBe(100001);
 
-    // Ownvero CRM outbound signed hook matching Ownvero/OVELIO `X-OVELIO-Signature: sha256=<hex>`
-    const ovelioSecretRes = await app.inject({
+    // Ownvero CRM outbound signed hook matching Ownvero/Ownvero-CRM `X-Ownvero-CRM-Signature: sha256=<hex>`
+    const ownveroCrmSecretRes = await app.inject({
       method: 'POST',
-      url: `/api/projects/${projectAId}/integrations/ovelio/webhook-secret`,
+      url: `/api/projects/${projectAId}/integrations/ownvero-crm/webhook-secret`,
       headers: hdr(ownerCookie),
     });
-    expect(ovelioSecretRes.statusCode).toBe(201);
-    const ovelioSecret = ovelioSecretRes.json().signingSecret as string;
+    expect(ownveroCrmSecretRes.statusCode).toBe(201);
+    const ownveroCrmSecret = ownveroCrmSecretRes.json().signingSecret as string;
 
     const syncOut = await app.inject({
       method: 'POST',
-      url: `/api/projects/${projectAId}/integrations/ovelio/sync-outbound`,
+      url: `/api/projects/${projectAId}/integrations/ownvero-crm/sync-outbound`,
       headers: hdr(ownerCookie),
       payload: {
         hookUrl: `${contractBaseUrl}/api/public/hooks/test-hook`,
@@ -564,23 +564,23 @@ describe('Ownvero Rank V2.1 final workflows, Ownvero sibling contracts, OAuth li
     expect(syncOut.statusCode).toBe(201);
     const ovDelivery = receivedDeliveries.find((d) => d.path === '/api/public/hooks/test-hook');
     expect(ovDelivery).toBeDefined();
-    const expectedOvSig = `sha256=${signHmacSha256Hex(JSON.stringify(ovDelivery!.body), ovelioSecret)}`;
-    expect(ovDelivery!.headers['x-ovelio-signature']).toBe(expectedOvSig);
-    const ovelioDeliveriesBefore = receivedDeliveries.length;
+    const expectedOvSig = `sha256=${signHmacSha256Hex(JSON.stringify(ovDelivery!.body), ownveroCrmSecret)}`;
+    expect(ovDelivery!.headers['x-ownvero-crm-signature']).toBe(expectedOvSig);
+    const ownveroCrmDeliveriesBefore = receivedDeliveries.length;
     for (const hookUrl of ['https://192.168.1.10/api/public/hooks/x', 'http://crm.example/api/public/hooks/x']) {
       const refused = await app.inject({
-        method: 'POST', url: `/api/projects/${projectAId}/integrations/ovelio/sync-outbound`, headers: hdr(ownerCookie),
+        method: 'POST', url: `/api/projects/${projectAId}/integrations/ownvero-crm/sync-outbound`, headers: hdr(ownerCookie),
         payload: { hookUrl, contact: { email: 'lead@client.example' } },
       });
       expect(refused.statusCode).toBe(400);
     }
-    expect(receivedDeliveries.length).toBe(ovelioDeliveriesBefore);
+    expect(receivedDeliveries.length).toBe(ownveroCrmDeliveriesBefore);
 
     // Ownvero Leads: rejects unapproved prospect, delivers approved prospect, honors signed suppression callback
     const prosSecret = (
       await app.inject({
         method: 'POST',
-        url: `/api/projects/${projectAId}/integrations/prospectra/signing-secret`,
+        url: `/api/projects/${projectAId}/integrations/ownvero-leads/signing-secret`,
         headers: hdr(ownerCookie),
       })
     ).json().secret as string;
@@ -603,12 +603,12 @@ describe('Ownvero Rank V2.1 final workflows, Ownvero sibling contracts, OAuth li
     // Must fail closed before human approval
     const unapproved = await app.inject({
       method: 'POST',
-      url: `/api/projects/${projectAId}/integrations/prospectra/handoff`,
+      url: `/api/projects/${projectAId}/integrations/ownvero-leads/handoff`,
       headers: hdr(ownerCookie),
-      payload: { prospectId, endpointUrl: `${contractBaseUrl}/prospectra/handoff` },
+      payload: { prospectId, endpointUrl: `${contractBaseUrl}/ownvero-leads/handoff` },
     });
     expect(unapproved.statusCode).toBe(409);
-    const csvBefore = await app.inject({ method: 'GET', url: `/api/projects/${projectAId}/integrations/prospectra/export.csv`, headers: hdr(ownerCookie) });
+    const csvBefore = await app.inject({ method: 'GET', url: `/api/projects/${projectAId}/integrations/ownvero-leads/export.csv`, headers: hdr(ownerCookie) });
     expect(csvBefore.statusCode).toBe(200);
     expect(csvBefore.body).not.toContain(prospectId); // unapproved prospects never leave Ownvero Rank
 
@@ -621,21 +621,21 @@ describe('Ownvero Rank V2.1 final workflows, Ownvero sibling contracts, OAuth li
     });
     const handedOff = await app.inject({
       method: 'POST',
-      url: `/api/projects/${projectAId}/integrations/prospectra/handoff`,
+      url: `/api/projects/${projectAId}/integrations/ownvero-leads/handoff`,
       headers: hdr(ownerCookie),
-      payload: { prospectId, endpointUrl: `${contractBaseUrl}/prospectra/handoff` },
+      payload: { prospectId, endpointUrl: `${contractBaseUrl}/ownvero-leads/handoff` },
     });
     expect(handedOff.statusCode).toBe(201);
 
     // Ownvero Leads CSV interchange (columns accepted by Ownvero Leads contact_data.csv_rows)
-    const csv = await app.inject({ method: 'GET', url: `/api/projects/${projectAId}/integrations/prospectra/export.csv`, headers: hdr(ownerCookie) });
+    const csv = await app.inject({ method: 'GET', url: `/api/projects/${projectAId}/integrations/ownvero-leads/export.csv`, headers: hdr(ownerCookie) });
     expect(csv.statusCode).toBe(200);
     expect(csv.headers['content-type']).toContain('text/csv');
     const csvLines = csv.body.trim().split('\r\n');
     expect(csvLines[0]).toBe('company,website,source_url,relationship_type,relationship_status,permission_status,lead_id,date_observed');
     expect(csvLines.some((l) => l.includes(prospectId) && l.includes('Handed off'))).toBe(true);
-    if (process.env.SIGNAL_PROSPECTRA_CSV_OUT) fs.writeFileSync(process.env.SIGNAL_PROSPECTRA_CSV_OUT, csv.body);
-    const csvCrossProject = await app.inject({ method: 'GET', url: `/api/projects/${projectBId}/integrations/prospectra/export.csv`, headers: hdr(ownerCookie) });
+    if (process.env.OWNVERO_RANK_OWNVERO_LEADS_CSV_OUT) fs.writeFileSync(process.env.OWNVERO_RANK_OWNVERO_LEADS_CSV_OUT, csv.body);
+    const csvCrossProject = await app.inject({ method: 'GET', url: `/api/projects/${projectBId}/integrations/ownvero-leads/export.csv`, headers: hdr(ownerCookie) });
     expect(csvCrossProject.body).not.toContain(prospectId);
 
     // Signed inbound suppression webhook from Ownvero Leads
@@ -643,19 +643,19 @@ describe('Ownvero Rank V2.1 final workflows, Ownvero sibling contracts, OAuth li
     const suppressBody = JSON.stringify({ prospectId, outcome: 'suppressed', note: 'Domain opted out' });
     const badCb = await app.inject({
       method: 'POST',
-      url: `/api/webhooks/prospectra/${projectAId}`,
-      headers: { 'content-type': 'application/json', 'x-signal-timestamp': ts, 'x-signal-signature': 'sha256=bad' },
+      url: `/api/webhooks/ownvero-leads/${projectAId}`,
+      headers: { 'content-type': 'application/json', 'x-ownvero-rank-timestamp': ts, 'x-ownvero-rank-signature': 'sha256=bad' },
       payload: suppressBody,
     });
     expect(badCb.statusCode).toBe(401);
 
     const goodCb = await app.inject({
       method: 'POST',
-      url: `/api/webhooks/prospectra/${projectAId}`,
+      url: `/api/webhooks/ownvero-leads/${projectAId}`,
       headers: {
         'content-type': 'application/json',
-        'x-signal-timestamp': ts,
-        'x-signal-signature': `sha256=${signHmacSha256Hex(`${ts}.${suppressBody}`, prosSecret)}`,
+        'x-ownvero-rank-timestamp': ts,
+        'x-ownvero-rank-signature': `sha256=${signHmacSha256Hex(`${ts}.${suppressBody}`, prosSecret)}`,
       },
       payload: suppressBody,
     });
@@ -730,10 +730,10 @@ describe('Ownvero Rank V2.1 final workflows, Ownvero sibling contracts, OAuth li
     expect(wfDelivery.headers.authorization).toBe(`Bearer ${wfosServiceToken}`);
     expect(String(wfDelivery.headers['x-ov-timestamp'])).toMatch(/^\d{10}$/);
     expect(String(wfDelivery.headers['x-ov-signature'])).toMatch(/^[0-9a-f]{64}$/);
-    expect(wfDelivery.headers['x-signal-signature']).toBeUndefined();
+    expect(wfDelivery.headers['x-ownvero-rank-signature']).toBeUndefined();
     expect(wfDelivery.body).toMatchObject({ type: 'run', id: wfosAgentId, channel: 'seo-briefs', dryRun: false });
     expect(Object.keys(wfDelivery.body as object).sort()).toEqual(['channel', 'dryRun', 'id', 'input', 'key', 'type']);
-    if (process.env.SIGNAL_WFOS_DELIVERY_OUT) fs.writeFileSync(process.env.SIGNAL_WFOS_DELIVERY_OUT, JSON.stringify(wfDelivery.body));
+    if (process.env.OWNVERO_RANK_WFOS_DELIVERY_OUT) fs.writeFileSync(process.env.OWNVERO_RANK_WFOS_DELIVERY_OUT, JSON.stringify(wfDelivery.body));
 
     // Idempotency: same request key returns the original delegation without a second dispatch
     const deliveriesAfterFirst = receivedDeliveries.filter((d) => d.path === '/api/webhook').length;
@@ -779,15 +779,15 @@ describe('Ownvero Rank V2.1 final workflows, Ownvero sibling contracts, OAuth li
     const wfBody = JSON.stringify({ taskId: secondTaskId, status: 'completed', costCents: 12, summary: 'Schema draft ready' });
     const wfHeaders = (body: string, secret: string) => ({
       'content-type': 'application/json',
-      'x-signal-timestamp': ts,
-      'x-signal-signature': `sha256=${signHmacSha256Hex(`${ts}.${body}`, secret)}`,
+      'x-ownvero-rank-timestamp': ts,
+      'x-ownvero-rank-signature': `sha256=${signHmacSha256Hex(`${ts}.${body}`, secret)}`,
     });
     const badSig = await app.inject({ method: 'POST', url: `/api/webhooks/workforce-os/${projectAId}`, headers: wfHeaders(wfBody, 'wrong-secret'), payload: wfBody });
     expect(badSig.statusCode).toBe(401);
     const noTs = await app.inject({
       method: 'POST',
       url: `/api/webhooks/workforce-os/${projectAId}`,
-      headers: { 'content-type': 'application/json', 'x-signal-signature': `sha256=${signHmacSha256Hex(wfBody, wfSecret)}` },
+      headers: { 'content-type': 'application/json', 'x-ownvero-rank-signature': `sha256=${signHmacSha256Hex(wfBody, wfSecret)}` },
       payload: wfBody,
     });
     expect(noTs.statusCode).toBe(401);
@@ -928,8 +928,8 @@ describe('Ownvero Rank V2.1 final workflows, Ownvero sibling contracts, OAuth li
       [`/api/projects/${projectAId}/audits/render-crawl`, { url: `${contractBaseUrl}/render-spa` }],
       [`/api/projects/${projectAId}/ecommerce/sync-catalogue`, { platform: 'shopify', storeBaseUrl: contractBaseUrl }],
       [`/api/projects/${projectAId}/integrations/google_gsc/oauth/initiate`, { redirectUri: 'http://127.0.0.1:5173/cb' }],
-      [`/api/projects/${projectAId}/integrations/ovelio/sync-outbound`, { hookUrl: `${contractBaseUrl}/h`, contact: { email: 'a@b.c' } }],
-      [`/api/projects/${projectAId}/integrations/prospectra/handoff`, { prospectId: 'p1', endpointUrl: `${contractBaseUrl}/p` }],
+      [`/api/projects/${projectAId}/integrations/ownvero-crm/sync-outbound`, { hookUrl: `${contractBaseUrl}/h`, contact: { email: 'a@b.c' } }],
+      [`/api/projects/${projectAId}/integrations/ownvero-leads/handoff`, { prospectId: 'p1', endpointUrl: `${contractBaseUrl}/p` }],
       [`/api/projects/${projectAId}/integrations/workforce-os/delegate`, { endpointUrl: `${contractBaseUrl}/api/webhook`, agentId: wfosAgentId, objective: 'test' }],
     ] as const) {
       const blocked = await app.inject({ method: 'POST', url, headers: hdr(ownerCookie), payload });

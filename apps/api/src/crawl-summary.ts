@@ -1,9 +1,9 @@
-import { sql, type SignalDb } from '@signal/db';
-import type { GroupedCrawlIssue, RobotsPolicySummary } from '@signal/search-infra';
+import { sql, type OwnveroRankDb } from '@ownvero-rank/db';
+import type { GroupedCrawlIssue, RobotsPolicySummary } from '@ownvero-rank/search-infra';
 
 // Keep counts exact and evidence samples small. Page findings remain available
 // via every member audit; site checks are explicitly labelled as samples.
-export async function summarizeCrawl(db: SignalDb, id: string, seed: string, robots: RobotsPolicySummary) {
+export async function summarizeCrawl(db: OwnveroRankDb, id: string, seed: string, robots: RobotsPolicySummary) {
   const stats = (await db.execute(sql`
     SELECT count(audit)::int AS pages, round(avg((audit->>'readinessScore')::numeric)) AS score,
       count(*) FILTER (WHERE state='blocked')::int AS blocked,

@@ -19,8 +19,8 @@ import {
   revenueEvents,
   tenants,
   visibilityObservations,
-  type SignalDb,
-} from '@signal/db';
+  type OwnveroRankDb,
+} from '@ownvero-rank/db';
 import {
   hasPermission,
   hostMatchesDomain,
@@ -30,19 +30,19 @@ import {
   type Permission,
   type TenantContext,
   type VisibilityObservation,
-} from '@signal/contracts';
-import { classifyKeywordIntent, computeContentGaps } from '@signal/search-infra';
+} from '@ownvero-rank/contracts';
+import { classifyKeywordIntent, computeContentGaps } from '@ownvero-rank/search-infra';
 import {
   diagnoseCitationFailure,
   evaluateFactualFidelity,
   generateOpportunitiesFromEvidence,
-} from '@signal/intelligence';
+} from '@ownvero-rank/intelligence';
 import {
   buildWhiteLabelHtmlReport,
   EXECUTABLE_WORKFORCE,
   generateEvidenceLedBrief,
   type SpecialistAgentId,
-} from '@signal/content-execution';
+} from '@ownvero-rank/content-execution';
 import { computeExecutiveSummarySql } from './executive-summary.js';
 
 /**
@@ -51,7 +51,7 @@ import { computeExecutiveSummarySql } from './executive-summary.js';
  * or by Search Strategist / Technical Engineer / AI Visibility Analyst specialists.
  */
 export async function synthesizeAndPersistOpportunities(
-  db: SignalDb,
+  db: OwnveroRankDb,
   tenantId: string,
   projectId: string,
 ) {
@@ -181,7 +181,7 @@ export async function synthesizeAndPersistOpportunities(
  * actual project audits, keyword clusters, and competitor citation gaps.
  */
 export async function generateSubstantiveContentDraft(params: {
-  db: SignalDb;
+  db: OwnveroRankDb;
   tenantId: string;
   projectId: string;
   targetQuery?: string;
@@ -315,7 +315,7 @@ export interface WorkforceStepLog {
  * - Never claims an artifact (opportunity, content brief, report, approval) was produced unless persisted.
  */
 export async function executeWorkforceOrchestration(params: {
-  db: SignalDb;
+  db: OwnveroRankDb;
   ctx: TenantContext;
   projectId: string;
   agentId: SpecialistAgentId;
@@ -364,12 +364,12 @@ export async function executeWorkforceOrchestration(params: {
     if (/keyword|rank|(?:content|keyword|topic)\s+gaps?|opportunit/i.test(lower)) plan.push('search_strategist');
     if (/competitor|backlink|market|source/i.test(lower)) plan.push('market_researcher');
     if (/content|brief|draft|publish|article|rewrite|guide/i.test(lower)) plan.push('content_strategist');
-    if (/revenue|roi|lighthouse|speed|commerce|experiment|ovelio|report/i.test(lower)) plan.push('performance_auditor');
+    if (/revenue|roi|lighthouse|speed|commerce|experiment|ownvero_crm|report/i.test(lower)) plan.push('performance_auditor');
     if (plan.length === 0) plan.push('search_strategist');
 
     steps.push({
       step: ++stepIdx,
-      agentId: 'signal_assistant',
+      agentId: 'ownvero_rank_assistant',
       tool: 'plan_workflow',
       permissionChecked: 'workspace:read',
       status: 'ok',
@@ -707,7 +707,7 @@ export async function executeWorkforceOrchestration(params: {
   }
 
   const finalStatus = artifacts.approvalId ? 'awaiting_approval' : 'completed';
-  const effectiveAgent = plan.length === 1 ? plan[0]! : 'signal_assistant';
+  const effectiveAgent = plan.length === 1 ? plan[0]! : 'ownvero_rank_assistant';
   const finalSummary = summaries.join(' ');
 
   const [task] = await db

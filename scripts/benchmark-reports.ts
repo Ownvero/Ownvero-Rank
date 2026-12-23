@@ -1,9 +1,9 @@
-/** Run with a loopback SIGNAL_TEST_PG_ADMIN_URL and pnpm exec tsx scripts/benchmark-reports.ts. */
+/** Run with a loopback OWNVERO_RANK_TEST_PG_ADMIN_URL and pnpm exec tsx scripts/benchmark-reports.ts. */
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { buildApiServer } from '../apps/api/src/app.js';
-import { createTestDatabase, seedDemoWorkspace, sql, upsertMembership, type SignalDb } from '../packages/db/src/index.js';
+import { createTestDatabase, seedDemoWorkspace, sql, upsertMembership, type OwnveroRankDb } from '../packages/db/src/index.js';
 
 const formats = ['pdf', 'csv', 'xlsx'] as const;
 type Format = typeof formats[number];
@@ -20,8 +20,8 @@ function summary(samples: number[]) {
   return { n: samples.length, p50Ms: percentile(.5), p95Ms: percentile(.95), maxMs: percentile(1), samplesMs: samples.map(round) };
 }
 
-async function run(db: SignalDb) {
-  const server = (await db.execute(sql`SELECT current_database() ~ '^signal_t_[0-9a-f]{10}$' AS disposable,
+async function run(db: OwnveroRankDb) {
+  const server = (await db.execute(sql`SELECT current_database() ~ '^ownvero_rank_t_[0-9a-f]{10}$' AS disposable,
     current_setting('server_version') AS version`)).rows[0]!;
   assert.equal(server.disposable, true);
   const { tenantId, projectIds } = await seedDemoWorkspace(db);
@@ -42,7 +42,7 @@ async function run(db: SignalDb) {
     } });
     assert.equal(boot.statusCode, 201);
     const headers = { cookie: String(boot.headers['set-cookie']).split(';')[0]!,
-      'x-signal-tenant': tenantId, 'x-requested-with': 'signal' };
+      'x-ownvero-rank-tenant': tenantId, 'x-requested-with': 'ownvero-rank' };
     const other = boot.json().memberships.find((m: { tenantId: string }) => m.tenantId !== tenantId)?.tenantId;
     assert(other);
 
@@ -92,7 +92,7 @@ async function run(db: SignalDb) {
         if (batch === 0) {
           const url = reports[0]!.url;
           assert.equal((await app.inject({ url })).statusCode, 401);
-          assert.equal((await app.inject({ url, headers: { ...headers, 'x-signal-tenant': other } })).statusCode, 404);
+          assert.equal((await app.inject({ url, headers: { ...headers, 'x-ownvero-rank-tenant': other } })).statusCode, 404);
           continue;
         }
         generateMs.push(...reports.map(r => r.ms));
@@ -111,10 +111,10 @@ async function run(db: SignalDb) {
   } finally { await app.close(); }
 }
 
-const admin = URL.parse(process.env.SIGNAL_TEST_PG_ADMIN_URL ?? '');
+const admin = URL.parse(process.env.OWNVERO_RANK_TEST_PG_ADMIN_URL ?? '');
 assert(admin && ['postgres:', 'postgresql:'].includes(admin.protocol)
   && ['127.0.0.1', '[::1]', 'localhost'].includes(admin.hostname) && !admin.search && !admin.hash,
-  'Use a loopback SIGNAL_TEST_PG_ADMIN_URL without query or fragment.');
+  'Use a loopback OWNVERO_RANK_TEST_PG_ADMIN_URL without query or fragment.');
 delete process.env.DATABASE_URL;
 delete process.env.DATABASE_URL_UNPOOLED;
 const database = await createTestDatabase({ real: true });

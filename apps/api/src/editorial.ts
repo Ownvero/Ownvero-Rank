@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
-import { hasPermission, ROLES } from '@signal/contracts';
-import { PlanUpdate, type EditorialPlan } from '@signal/contracts/editorial';
+import { hasPermission, ROLES } from '@ownvero-rank/contracts';
+import { PlanUpdate, type EditorialPlan } from '@ownvero-rank/contracts/editorial';
 import {
-  and, asc, auditLogs, contentDocuments, eq, inArray, isNull, memberships, projects, users, type SignalDb,
-} from '@signal/db';
+  and, asc, auditLogs, contentDocuments, eq, inArray, isNull, memberships, projects, users, type OwnveroRankDb,
+} from '@ownvero-rank/db';
 import { httpError, requirePermission } from './auth.js';
 
 const eligible = (tenantId: string) => and(
@@ -12,7 +12,7 @@ const eligible = (tenantId: string) => and(
   inArray(memberships.role, ROLES.filter(role => hasPermission(role, 'content:write'))),
 );
 
-export function registerEditorialRoutes(app: FastifyInstance, db: SignalDb) {
+export function registerEditorialRoutes(app: FastifyInstance, db: OwnveroRankDb) {
   app.get('/api/projects/:projectId/content/editors', async req => {
     requirePermission(req, 'workspace:read');
     const { tenantId, role } = req.tenantCtx;

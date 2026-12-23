@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
-import { and, crawlRuns, desc, eq, pageAudits, projects, type SignalDb } from '@signal/db';
+import { and, crawlRuns, desc, eq, pageAudits, projects, type OwnveroRankDb } from '@ownvero-rank/db';
 import {
   computeCrawlLinkDepth,
   crawlRenderedPage,
@@ -10,12 +10,12 @@ import {
   validateReciprocalHreflang,
   type CustomExtractionRule,
   type HreflangLink,
-} from '@signal/search-infra';
-import { buildCsvExport } from '@signal/content-execution';
+} from '@ownvero-rank/search-infra';
+import { buildCsvExport } from '@ownvero-rank/content-execution';
 import { httpError, requirePermission } from './auth.js';
 import { workbook, workbookMime } from './workbook.js';
 
-export function registerTechnicalDepthRoutes(app: FastifyInstance, db: SignalDb) {
+export function registerTechnicalDepthRoutes(app: FastifyInstance, db: OwnveroRankDb) {
   // 1. Custom extraction (CSS, safe XPath subset, bounded safe regex)
   app.post('/api/projects/:projectId/audits/extract', async (req, reply) => {
     requirePermission(req, 'research:run');
@@ -279,7 +279,7 @@ export function registerTechnicalDepthRoutes(app: FastifyInstance, db: SignalDb)
       throw httpError(400, 'A valid http(s) url is required for isolated browser rendering.');
     }
 
-    const allowLoopback = process.env.SIGNAL_ALLOW_LOOPBACK_RENDER_FOR_TESTS === '1';
+    const allowLoopback = process.env.OWNVERO_RANK_ALLOW_LOOPBACK_RENDER_FOR_TESTS === '1';
     let rendered;
     try {
       rendered = await crawlRenderedPage(rawUrl, {

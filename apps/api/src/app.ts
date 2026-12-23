@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { vaultKey } from './credential-scope.js';
-import { publicationDestination } from '@signal/content-execution';
+import { publicationDestination } from '@ownvero-rank/content-execution';
 import { checkCrawlHost } from './crawl-worker.js';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import cors from '@fastify/cors';
@@ -32,16 +32,16 @@ import {
   strategyMemory,
   tenants,
   visibilityObservations,
-  type SignalDb,
-} from '@signal/db';
+  type OwnveroRankDb,
+} from '@ownvero-rank/db';
 import {
   assertSafeOutboundUrl, assertStandardSerpQuery, dataForSeoLocation,
   evaluateLicense, hasPermission,
   type EngineId,
   type TenantContext,
-} from '@signal/contracts';
+} from '@ownvero-rank/contracts';
 import { registerBillingReviews } from './billing.js';
-import { BudgetExceededError, DurableJobQueue } from '@signal/jobs';
+import { BudgetExceededError, DurableJobQueue } from '@ownvero-rank/jobs';
 import {
   drainQueue,
   estimateProbeCostCents,
@@ -56,7 +56,7 @@ import { registerBackups } from './backup-routes.js';
 import { registerDeletion } from './deletion.js';
 import { assertTenantNotSuspended, registerGovernanceRoutes } from './governance.js';
 import { readPortfolio } from './portfolio.js';
-import type { EvidenceSource, WindowKey } from '@signal/contracts';
+import type { EvidenceSource, WindowKey } from '@ownvero-rank/contracts';
 import { MEASUREMENT_WINDOW_MS, measureExperimentOutcome } from './outcomes.js';
 import { httpError, isProjectAllowed, registerAuth, requirePermission } from './auth.js';
 import { registerSearchPerformance } from './search-performance.js';
@@ -83,13 +83,13 @@ import {
   extractHreflangLinks,
   runCustomExtractions,
   type CustomExtractionRule,
-} from '@signal/search-infra';
+} from '@ownvero-rank/search-infra';
 import {
   ENGINE_CAPABILITIES,
   executeVisibilityProbe,
   probeAvailability, validateProbeTarget, ProviderUnavailableError,
   summarizeVisibilityObservations,
-} from '@signal/ai-visibility';
+} from '@ownvero-rank/ai-visibility';
 import {
   aggregateAnonymisedBenchmarks,
   buildProjectKnowledgeGraph,
@@ -100,14 +100,14 @@ import {
   learnFromVerifiedOutcome,
   runPreApprovalOptimisationLoop,
   type StrategyRecord,
-} from '@signal/intelligence';
+} from '@ownvero-rank/intelligence';
 import {
   auditAgentCommerceReadiness,
   computeLineDiff,
   EXECUTABLE_WORKFORCE,
   generateEvidenceLedBrief,
-  normalizeOvelioEvent,
-} from '@signal/content-execution';
+  normalizeOwnveroCrmEvent,
+} from '@ownvero-rank/content-execution';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -116,7 +116,7 @@ declare module 'fastify' {
 }
 
 export interface ApiServerOptions {
-  db: SignalDb;
+  db: OwnveroRankDb;
   /** AES-256-GCM key material for the credential vault. Required: there is no default. */
   masterKey: string;
   enableLogger?: boolean;
@@ -139,7 +139,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
   const { db } = options;
   const masterKey = options.masterKey;
   if (!masterKey || masterKey.length < 32) {
-    throw new Error('SIGNAL_MASTER_KEY must be provided and at least 32 characters');
+    throw new Error('OWNVERO_RANK_MASTER_KEY must be provided and at least 32 characters');
   }
   const queue = new DurableJobQueue(db);
 
@@ -209,7 +209,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
   // Health & Licensing status
   app.get('/api/health', async () => ({
     status: 'ok',
-    service: 'signal-api',
+    service: 'ownvero-rank-api',
     timestamp: new Date().toISOString(),
   }));
 
@@ -444,7 +444,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
       const { job } = await queue.enqueue({ tenantId: req.tenantCtx.tenantId, projectId: id, type: 'site_audit', idempotencyKey: `onboard:${id}:${url}`, payload: { url } });
       jobIds.push(job.id);
     }
-    const deadline = Date.now() + Number(process.env.SIGNAL_ONBOARD_INLINE_MS ?? 12_000);
+    const deadline = Date.now() + Number(process.env.OWNVERO_RANK_ONBOARD_INLINE_MS ?? 12_000);
     let completedAudits = 0;
     for (const jobId of jobIds) {
       if (Date.now() > deadline) break;
@@ -1026,7 +1026,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
   });
 
   // Bounded background tick for serverless hosts (Vercel Cron). Not a permanent worker:
-  // it enqueues due schedules and drains jobs for at most SIGNAL_CRON_BUDGET_MS.
+  // it enqueues due schedules and drains jobs for at most OWNVERO_RANK_CRON_BUDGET_MS.
   app.get('/api/cron/tick', async (req, reply) => {
     if (!options.cronSecret) return reply.code(503).send({ error: 'CRON_SECRET is not configured' });
     const provided = Buffer.from(String(req.headers.authorization ?? ''));
@@ -1038,7 +1038,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
       db,
       masterKey,
       workerId: `cron-${crypto.randomUUID().slice(0, 8)}`,
-      deadlineMs: Number(process.env.SIGNAL_CRON_BUDGET_MS ?? 20_000),
+      deadlineMs: Number(process.env.OWNVERO_RANK_CRON_BUDGET_MS ?? 20_000),
       maxJobs: 20,
     });
     return { ok: true, ...summary, jobTypes: JOB_TYPES };
@@ -1649,21 +1649,21 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
   });
 
   // 10. Ownvero CRM Revenue Webhook Adapter
-  type OvelioEventBody = {
+  type OwnveroCrmEventBody = {
     externalRef: string;
     eventType: 'referral' | 'enquiry' | 'qualified_lead' | 'conversion';
     referrer?: string;
     landingUrl: string;
     valuePence: number;
   };
-  const OVELIO_EVENT_TYPES = new Set(['referral', 'enquiry', 'qualified_lead', 'conversion']);
+  const OWNVERO_CRM_EVENT_TYPES = new Set(['referral', 'enquiry', 'qualified_lead', 'conversion']);
 
   /** Validates, normalises and idempotently stores one Ownvero CRM revenue event (dedup on externalRef). */
-  async function ingestOvelioEvent(tenantId: string, projectId: string, raw: unknown, dataOrigin: 'imported' | 'live_observed') {
-    const body = (raw ?? {}) as Partial<OvelioEventBody>;
+  async function ingestOwnveroCrmEvent(tenantId: string, projectId: string, raw: unknown, dataOrigin: 'imported' | 'live_observed') {
+    const body = (raw ?? {}) as Partial<OwnveroCrmEventBody>;
     if (
       typeof body.externalRef !== 'string' || !body.externalRef ||
-      !OVELIO_EVENT_TYPES.has(String(body.eventType)) ||
+      !OWNVERO_CRM_EVENT_TYPES.has(String(body.eventType)) ||
       typeof body.landingUrl !== 'string' ||
       !Number.isSafeInteger(body.valuePence) || (body.valuePence as number) < 0
     ) {
@@ -1674,7 +1674,7 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
       .from(revenueEvents)
       .where(and(eq(revenueEvents.tenantId, tenantId), eq(revenueEvents.projectId, projectId), eq(revenueEvents.externalRef, body.externalRef)));
     if (dupe) return { revenueEvent: dupe, duplicate: true };
-    const norm = normalizeOvelioEvent(body as OvelioEventBody);
+    const norm = normalizeOwnveroCrmEvent(body as OwnveroCrmEventBody);
     const [created] = await db
       .insert(revenueEvents)
       .values({
@@ -1694,20 +1694,20 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
     return { revenueEvent: created, duplicate: false };
   }
 
-  const ovelioSecretName = (projectId: string) => `webhook_signing_secret:${projectId}`;
+  const ownveroCrmSecretName = (projectId: string) => `webhook_signing_secret:${projectId}`;
 
   // Authenticated manual import (admins), e.g. backfills.
-  app.post('/api/projects/:projectId/integrations/ovelio/events', async (req, reply) => {
+  app.post('/api/projects/:projectId/integrations/ownvero-crm/events', async (req, reply) => {
     requirePermission(req, 'integrations:manage');
     const { projectId } = req.params as { projectId: string };
     const project = await getScopedProject(req.tenantCtx.tenantId, projectId);
     if (!project) return reply.code(404).send({ error: 'Project not found' });
-    const result = await ingestOvelioEvent(req.tenantCtx.tenantId, projectId, req.body, 'imported');
+    const result = await ingestOwnveroCrmEvent(req.tenantCtx.tenantId, projectId, req.body, 'imported');
     return reply.code(result.duplicate ? 200 : 201).send(result);
   });
 
   // Rotates the per-project webhook signing secret. Returned once; stored encrypted.
-  app.post('/api/projects/:projectId/integrations/ovelio/webhook-secret', async (req, reply) => {
+  app.post('/api/projects/:projectId/integrations/ownvero-crm/webhook-secret', async (req, reply) => {
     requirePermission(req, 'integrations:manage');
     const { projectId } = req.params as { projectId: string };
     const project = await getScopedProject(req.tenantCtx.tenantId, projectId);
@@ -1720,42 +1720,42 @@ export async function buildApiServer(options: ApiServerOptions): Promise<Fastify
         id: `sec_${crypto.randomUUID().slice(0, 10)}`,
         tenantId: req.tenantCtx.tenantId,
         projectId,
-        provider: 'ovelio',
-        keyName: ovelioSecretName(projectId),
+        provider: 'ownvero_crm',
+        keyName: ownveroCrmSecretName(projectId),
         ...enc,
       })
       .onConflictDoUpdate({
         target: [encryptedSecrets.tenantId, encryptedSecrets.provider, encryptedSecrets.keyName, encryptedSecrets.projectId],
         set: { ...enc, updatedAt: new Date() },
       });
-    await recordAudit(req.tenantCtx, 'webhook_secret.rotated', 'project', projectId, { provider: 'ovelio' });
+    await recordAudit(req.tenantCtx, 'webhook_secret.rotated', 'project', projectId, { provider: 'ownvero_crm' });
     return reply.code(201).send({
       signingSecret: secret,
-      endpoint: `/api/webhooks/ovelio/${projectId}`,
-      signature: 'x-signal-signature: sha256=HMAC_SHA256(secret, `${x-signal-timestamp}.${rawBody}`) (hex); timestamp in unix ms, ±5 min',
+      endpoint: `/api/webhooks/ownvero-crm/${projectId}`,
+      signature: 'x-ownvero-rank-signature: sha256=HMAC_SHA256(secret, `${x-ownvero-rank-timestamp}.${rawBody}`) (hex); timestamp in unix ms, ±5 min',
       notice: 'Store this secret now. It will not be shown again.',
     });
   });
 
   // Public, signature-authenticated webhook. Tenant is derived from the project, never the caller.
-  app.post('/api/webhooks/ovelio/:projectId', { config: { rateLimit: { max: 120, timeWindow: '1 minute' } } }, async (req, reply) => {
+  app.post('/api/webhooks/ownvero-crm/:projectId', { config: { rateLimit: { max: 120, timeWindow: '1 minute' } } }, async (req, reply) => {
     const { projectId } = req.params as { projectId: string };
     const reject = () => reply.code(401).send({ error: 'Invalid webhook signature' });
-    const ts = Number(req.headers['x-signal-timestamp']);
-    const sig = String(req.headers['x-signal-signature'] ?? '');
+    const ts = Number(req.headers['x-ownvero-rank-timestamp']);
+    const sig = String(req.headers['x-ownvero-rank-signature'] ?? '');
     if (!Number.isFinite(ts) || Math.abs(Date.now() - ts) > WEBHOOK_TOLERANCE_MS || !sig.startsWith('sha256=')) return reject();
     const [project] = await db.select().from(projects).where(eq(projects.id, projectId));
     if (!project) return reject();
     const [stored] = await db
       .select()
       .from(encryptedSecrets)
-      .where(and(eq(encryptedSecrets.tenantId, project.tenantId), eq(encryptedSecrets.projectId, projectId), eq(encryptedSecrets.provider, 'ovelio'), eq(encryptedSecrets.keyName, ovelioSecretName(projectId))));
+      .where(and(eq(encryptedSecrets.tenantId, project.tenantId), eq(encryptedSecrets.projectId, projectId), eq(encryptedSecrets.provider, 'ownvero_crm'), eq(encryptedSecrets.keyName, ownveroCrmSecretName(projectId))));
     if (!stored) return reject();
     const secret = decryptSecret(stored, masterKey);
     const expected = crypto.createHmac('sha256', secret).update(`${ts}.${req.rawBody ?? ''}`).digest();
     const provided = Buffer.from(sig.slice(7), 'hex');
     if (provided.length !== expected.length || !crypto.timingSafeEqual(provided, expected)) return reject();
-    const result = await ingestOvelioEvent(project.tenantId, projectId, req.body, 'live_observed');
+    const result = await ingestOwnveroCrmEvent(project.tenantId, projectId, req.body, 'live_observed');
     return reply.code(result.duplicate ? 200 : 201).send({ accepted: true, duplicate: result.duplicate, id: result.revenueEvent?.id });
   });
 

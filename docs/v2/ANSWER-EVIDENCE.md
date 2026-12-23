@@ -16,11 +16,11 @@ The period, origin, prompt and surface determine the headline sample. Inspecting
 
 ## Verify locally
 
-Use a disposable local demo with `SIGNAL_SEED_DEMO=true`, the QA account from [the browser bootstrap](../../scripts/e2e_browser_check.py) and no provider keys. Install Python Playwright with Chromium or set `CHROME_PATH` to a local Chrome executable. From the repository root, run the following checks.
+Use a disposable local demo with `OWNVERO_RANK_SEED_DEMO=true`, the QA account from [the browser bootstrap](../../scripts/e2e_browser_check.py) and no provider keys. Install Python Playwright with Chromium or set `CHROME_PATH` to a local Chrome executable. From the repository root, run the following checks.
 
 ```sh
 pnpm exec vitest run apps/web/src/visibility.test.ts
-SIGNAL_WEB_URL=http://127.0.0.1:4197 python3 scripts/visibility-check.py
+OWNVERO_RANK_WEB_URL=http://127.0.0.1:4197 python3 scripts/visibility-check.py
 ```
 
-The [browser check](../../scripts/visibility-check.py) exercises keyboard navigation, URL comparisons and reload, rival and host drilldowns, and a narrow dark layout with missing credentials. It blocks the probe endpoint and validates paste controls without submitting. Screenshots go to `test-results/visibility` or `SIGNAL_SCREENSHOT_DIR`.
+The [browser check](../../scripts/visibility-check.py) exercises keyboard navigation, URL comparisons and reload, rival and host drilldowns, and a narrow dark layout with missing credentials. It blocks the probe endpoint and validates paste controls without submitting. Screenshots go to `test-results/visibility` or `OWNVERO_RANK_SCREENSHOT_DIR`.

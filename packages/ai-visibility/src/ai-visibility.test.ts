@@ -8,7 +8,7 @@ import {
   wilsonConfidenceInterval,
 } from './index.js';
 
-describe('@signal/ai-visibility', () => {
+describe('@ownvero-rank/ai-visibility', () => {
   it('detects brand mentions, recommendations, sentiment, and avoids acronym/exclusion false positives', () => {
     const pos = detectBrandInText(
       'Metro Rod is widely known, and SWDR (South West Drain Repair) is a top choice for no-dig CIPP relining in Bristol.',
@@ -32,7 +32,7 @@ describe('@signal/ai-visibility', () => {
 
     const excluded = detectBrandInText('The signal-to-noise ratio on swdrx pipes was measured.', {
       brandName: 'SWDR',
-      aliases: ['SIGNAL'],
+      aliases: ['Ownvero Rank'],
       disambiguationExclusions: ['signal-to-noise'],
     });
     expect(excluded.mentioned).toBe(false);

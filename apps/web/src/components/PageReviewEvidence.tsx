@@ -5,7 +5,7 @@ import { Link } from '@astryxdesign/core/Link';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Table, proportional, type TableColumn } from '@astryxdesign/core/Table';
 import { Text } from '@astryxdesign/core/Text';
-import type { PageInvestigation, PageRecord } from '@signal/contracts';
+import type { PageInvestigation, PageRecord } from '@ownvero-rank/contracts';
 import { apiFetch, type OverviewResponse } from '../api.js';
 import { dateLabel, money, sources } from '../evidence.js';
 import { routeQuery, useNavigation } from '../navigation.js';

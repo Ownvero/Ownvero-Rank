@@ -345,7 +345,7 @@ export const revenueEvents = pgTable('revenue_events', {
   tenantId: text('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }),
   projectId: text('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
   sourceChannel: text('source_channel').notNull(), // organic_google | ai_chatgpt | ai_perplexity | ai_gemini | direct
-  crmAdapter: text('crm_adapter').notNull().default('ovelio'),
+  crmAdapter: text('crm_adapter').notNull().default('ownvero_crm'),
   externalRef: text('external_ref'),
   landingUrl: text('landing_url').notNull(),
   eventType: text('event_type').notNull(), // referral | enquiry | qualified_lead | conversion

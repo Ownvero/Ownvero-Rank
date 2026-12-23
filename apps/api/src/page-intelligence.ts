@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import { and, eq, auditLogs, opportunities, projects, sql, type SignalDb } from '@signal/db';
-import { hasPermission, type EvidenceSource, type PageInventory, type PageInvestigation, type PageRecord, type PageSegment, type WindowKey } from '@signal/contracts';
+import { and, eq, auditLogs, opportunities, projects, sql, type OwnveroRankDb } from '@ownvero-rank/db';
+import { hasPermission, type EvidenceSource, type PageInventory, type PageInvestigation, type PageRecord, type PageSegment, type WindowKey } from '@ownvero-rank/contracts';
 import { httpError, requirePermission } from './auth.js';
 
 const segments = {
@@ -39,9 +39,9 @@ type Selection = {
   page: number;
 };
 
-const keyFor = (field: ReturnType<typeof sql>) => sql`signal_page_key(${field})`;
+const keyFor = (field: ReturnType<typeof sql>) => sql`ownvero_rank_page_key(${field})`;
 
-async function selection(db: SignalDb, req: FastifyRequest): Promise<Selection> {
+async function selection(db: OwnveroRankDb, req: FastifyRequest): Promise<Selection> {
   const project = (req.params as { projectId: string }).projectId;
   const tenant = req.tenantCtx.tenantId;
   const [p] = await db.select({ origin: projects.dataOrigin }).from(projects).where(and(eq(projects.id, project), eq(projects.tenantId, tenant)));
@@ -103,7 +103,7 @@ function windowAt(range: WindowKey, now: Date) {
  * current statement-triggered `page_evidence_epochs` value and no row crosses the rolling window
  * boundary at `at`.
  */
-async function readSnapshotState(runner: Pick<SignalDb, 'execute'>, k: SnapshotKey, at: string): Promise<SnapshotState> {
+async function readSnapshotState(runner: Pick<OwnveroRankDb, 'execute'>, k: SnapshotKey, at: string): Promise<SnapshotState> {
   const res = await runner.execute(sql`
     select
       coalesce((select epoch from page_evidence_epochs where tenant_id = ${k.tenant}), 0)::text as current_epoch,
@@ -146,7 +146,7 @@ async function readSnapshotState(runner: Pick<SignalDb, 'execute'>, k: SnapshotK
  * snapshot until the new one commits. An advisory lock serialises builders for the same key
  * across API processes; a builder that finds the snapshot already fresh does nothing.
  */
-async function buildPageSnapshot(db: SignalDb, key: SnapshotKey): Promise<void> {
+async function buildPageSnapshot(db: OwnveroRankDb, key: SnapshotKey): Promise<void> {
   await db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${snapshotId(key)}, 0))`);
     const s = { ...key, ...windowAt(key.range, new Date()) };
@@ -384,11 +384,11 @@ function envInt(name: string, fallback: number, min: number, max: number) {
 
 export function snapshotOptionsFromEnv(): SnapshotSchedulerOptions {
   return {
-    waitMs: envInt('SIGNAL_PAGE_SNAPSHOT_WAIT_MS', 600, 0, 60_000),
-    maxStaleSeconds: envInt('SIGNAL_PAGE_SNAPSHOT_MAX_STALE_SECONDS', 900, 0, 86_400),
-    refreshMs: envInt('SIGNAL_PAGE_SNAPSHOT_REFRESH_MS', process.env.VITEST ? 0 : 15_000, 0, 3_600_000),
-    recentMs: envInt('SIGNAL_PAGE_SNAPSHOT_RECENT_MS', 3_600_000, 60_000, 86_400_000),
-    maxBackground: envInt('SIGNAL_PAGE_SNAPSHOT_MAX_BACKGROUND', 1, 1, 16),
+    waitMs: envInt('OWNVERO_RANK_PAGE_SNAPSHOT_WAIT_MS', 600, 0, 60_000),
+    maxStaleSeconds: envInt('OWNVERO_RANK_PAGE_SNAPSHOT_MAX_STALE_SECONDS', 900, 0, 86_400),
+    refreshMs: envInt('OWNVERO_RANK_PAGE_SNAPSHOT_REFRESH_MS', process.env.VITEST ? 0 : 15_000, 0, 3_600_000),
+    recentMs: envInt('OWNVERO_RANK_PAGE_SNAPSHOT_RECENT_MS', 3_600_000, 60_000, 86_400_000),
+    maxBackground: envInt('OWNVERO_RANK_PAGE_SNAPSHOT_MAX_BACKGROUND', 1, 1, 16),
   };
 }
 
@@ -406,7 +406,7 @@ export class PageSnapshotScheduler {
   private sweeping = false;
 
   constructor(
-    private readonly db: SignalDb,
+    private readonly db: OwnveroRankDb,
     readonly options: SnapshotSchedulerOptions,
     private readonly log: { error: (obj: unknown, msg?: string) => void } = console,
   ) {}
@@ -513,7 +513,7 @@ function singlePageEvidence(s: Selection, pageKey: string) {
     cites as (select distinct c->>'url' as url, id, query, engine, observed_at from visibility_observations
       cross join lateral jsonb_array_elements(citations) c where ${scope} and observed_at ${inRange}
       and engine not in ('google_organic', 'bing_organic')
-      and signal_brand_citation_keys(citations) @> array[${pageKey}]::text[]
+      and ownvero_rank_brand_citation_keys(citations) @> array[${pageKey}]::text[]
       and c->>'belongsToBrand' = 'true' and ${match(sql`c->>'url'`)}),
     links as (select target_url as url, source_domain, anchor_text from backlinks where ${scope} and not is_lost and ${match(sql`target_url`)}),
     events as (select landing_url as url, source_channel, occurred_at, value_cents from revenue_events where ${scope}
@@ -570,7 +570,7 @@ export function pageAdvice(row: PageRecord): PageInvestigation['advice'] {
   };
 }
 
-async function readPage(db: SignalDb, s: Selection, key: string, canEdit: boolean): Promise<PageInvestigation> {
+async function readPage(db: OwnveroRankDb, s: Selection, key: string, canEdit: boolean): Promise<PageInvestigation> {
   if (!/^[a-f0-9]{64}$/.test(key)) throw httpError(400, 'Invalid page reference.');
   const result = await db.execute(sql`with ${singlePageEvidence(s, key)}
     select to_jsonb(v) as page, (select day::text from anchor) as "latestImport",
@@ -592,7 +592,7 @@ async function readPage(db: SignalDb, s: Selection, key: string, canEdit: boolea
   };
 }
 
-export function registerPageIntelligence(app: FastifyInstance, db: SignalDb, options: SnapshotSchedulerOptions = snapshotOptionsFromEnv()) {
+export function registerPageIntelligence(app: FastifyInstance, db: OwnveroRankDb, options: SnapshotSchedulerOptions = snapshotOptionsFromEnv()) {
   const prefix = '/api/projects/:projectId/pages';
   const scheduler = new PageSnapshotScheduler(db, options, app.log);
   scheduler.start();

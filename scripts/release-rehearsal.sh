@@ -10,7 +10,7 @@
 #   OLD_TAG=v2-baseline NEW_TAG=amd64 OLD_SRC=<old checkout> \
 #     scripts/release-rehearsal.sh <work-dir>
 #
-#   OLD_TAG / NEW_TAG  image tags: signal-runtime:<tag> and signal-web:<tag>
+#   OLD_TAG / NEW_TAG  image tags: ownvero-rank-runtime:<tag> and ownvero-rank-web:<tag>
 #   OLD_SRC            checkout of the older release (its compose file and scripts)
 #   NEW_SRC            checkout of this release (default: this repository)
 #   OLD_LEGACY=1       the older release predates V2.1 inventory freshness
@@ -48,11 +48,11 @@ stage() {
 # dc <release-dir> <project> <tag> <compose args...>
 dc() {
   local dir="$1" project="$2" tag="$3"; shift 3
-  (cd "$dir" && COMPOSE_PROJECT_NAME="$project" SIGNAL_ARCH="$tag" \
+  (cd "$dir" && COMPOSE_PROJECT_NAME="$project" OWNVERO_RANK_ARCH="$tag" \
     docker compose -f docker-compose.yml -f docs/v2/compose.images.yml "$@")
 }
-migrations() { dc "$1" "$2" "$3" exec -T postgres psql -U signal -d signal -tAc 'SELECT string_agg(id, $$ $$ ORDER BY id) FROM schema_migrations'; }
-table_count() { dc "$1" "$2" "$3" exec -T postgres psql -U signal -d signal -tAc "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'"; }
+migrations() { dc "$1" "$2" "$3" exec -T postgres psql -U ownvero_rank -d signal -tAc 'SELECT string_agg(id, $$ $$ ORDER BY id) FROM schema_migrations'; }
+table_count() { dc "$1" "$2" "$3" exec -T postgres psql -U ownvero_rank -d signal -tAc "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'"; }
 cleanup() {
   for p in up rs rb fail; do
     for d in "$WORK/old" "$WORK/new"; do
@@ -67,8 +67,8 @@ if [[ ! -f "$WORK/.env" ]]; then
     set -C; umask 077
     {
       printf 'POSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 24)"
-      printf 'SIGNAL_MASTER_KEY=%s\n' "$(openssl rand -hex 32)"
-      printf 'SIGNAL_BOOTSTRAP_TOKEN=%s\n' "$(openssl rand -hex 28)"
+      printf 'OWNVERO_RANK_MASTER_KEY=%s\n' "$(openssl rand -hex 32)"
+      printf 'OWNVERO_RANK_BOOTSTRAP_TOKEN=%s\n' "$(openssl rand -hex 28)"
     } > "$WORK/.env"
   )
 fi
@@ -76,10 +76,10 @@ stage "$WORK/old" "$OLD_SRC"
 stage "$WORK/new" "$NEW_SRC"
 cleanup
 {
-  echo "old=$OLD_TAG $(docker image inspect -f '{{.Id}} {{.Architecture}}' "signal-runtime:$OLD_TAG")"
-  echo "new=$NEW_TAG $(docker image inspect -f '{{.Id}} {{.Architecture}}' "signal-runtime:$NEW_TAG")"
+  echo "old=$OLD_TAG $(docker image inspect -f '{{.Id}} {{.Architecture}}' "ownvero-rank-runtime:$OLD_TAG")"
+  echo "new=$NEW_TAG $(docker image inspect -f '{{.Id}} {{.Architecture}}' "ownvero-rank-runtime:$NEW_TAG")"
   echo "host=$(uname -m) docker=$(docker version -f '{{.Server.Version}}') default_platform=${DOCKER_DEFAULT_PLATFORM:-native}"
-  image_arch="$(docker image inspect -f '{{.Architecture}}' "signal-runtime:$NEW_TAG")"
+  image_arch="$(docker image inspect -f '{{.Architecture}}' "ownvero-rank-runtime:$NEW_TAG")"
   case "$(uname -m)/$image_arch" in
     x86_64/amd64|aarch64/arm64|arm64/arm64) echo "execution=NATIVE ($image_arch)" ;;
     *) echo "execution=EMULATED ($image_arch images on a $(uname -m) host; not evidence of native behaviour or performance)" ;;
@@ -94,8 +94,8 @@ python3 "$SMOKE" setup $(legacy_flag) --base "$BASE" --env "$WORK/.env" --state 
 say "2. Freeze work and take the pre-upgrade backup"
 run dc "$WORK/old" "$PREFIX-up" "$OLD_TAG" stop web worker api
 mkdir -p "$WORK/backups"
-(cd "$WORK/old" && COMPOSE_PROJECT_NAME="$PREFIX-up" SIGNAL_ARCH="$OLD_TAG" bash scripts/pg-backup.sh "$WORK/backups/pre-upgrade") | tee -a "$LOG"
-PRE_DUMP="$(ls "$WORK"/backups/pre-upgrade/signal-pg-*.sql.gz)"
+(cd "$WORK/old" && COMPOSE_PROJECT_NAME="$PREFIX-up" OWNVERO_RANK_ARCH="$OLD_TAG" bash scripts/pg-backup.sh "$WORK/backups/pre-upgrade") | tee -a "$LOG"
+PRE_DUMP="$(ls "$WORK"/backups/pre-upgrade/ownvero-rank-pg-*.sql.gz)"
 run dc "$WORK/old" "$PREFIX-up" "$OLD_TAG" stop
 
 say "3. Upgrade in place: migrate twice, then start the new release"
@@ -108,11 +108,11 @@ python3 "$SMOKE" verify --base "$BASE" --state "$WORK/state.json" --report "$WOR
 
 say "4. Back up the upgraded release and restore it into an empty database"
 run dc "$WORK/new" "$PREFIX-up" "$NEW_TAG" stop web worker api
-(cd "$WORK/new" && COMPOSE_PROJECT_NAME="$PREFIX-up" SIGNAL_ARCH="$NEW_TAG" bash scripts/pg-backup.sh "$WORK/backups/upgraded") | tee -a "$LOG"
-NEW_DUMP="$(ls "$WORK"/backups/upgraded/signal-pg-*.sql.gz)"
+(cd "$WORK/new" && COMPOSE_PROJECT_NAME="$PREFIX-up" OWNVERO_RANK_ARCH="$NEW_TAG" bash scripts/pg-backup.sh "$WORK/backups/upgraded") | tee -a "$LOG"
+NEW_DUMP="$(ls "$WORK"/backups/upgraded/ownvero-rank-pg-*.sql.gz)"
 run dc "$WORK/new" "$PREFIX-up" "$NEW_TAG" stop
 run dc "$WORK/new" "$PREFIX-rs" "$NEW_TAG" up -d --wait postgres
-(cd "$WORK/new" && COMPOSE_PROJECT_NAME="$PREFIX-rs" SIGNAL_ARCH="$NEW_TAG" bash scripts/pg-restore.sh "$NEW_DUMP") 2>&1 | tail -3 | tee -a "$LOG"
+(cd "$WORK/new" && COMPOSE_PROJECT_NAME="$PREFIX-rs" OWNVERO_RANK_ARCH="$NEW_TAG" bash scripts/pg-restore.sh "$NEW_DUMP") 2>&1 | tail -3 | tee -a "$LOG"
 run dc "$WORK/new" "$PREFIX-rs" "$NEW_TAG" up --no-build --wait --wait-timeout 240
 echo "migrations: $(migrations "$WORK/new" "$PREFIX-rs" "$NEW_TAG")" | tee -a "$LOG"
 python3 "$SMOKE" verify --base "$BASE" --state "$WORK/state.json" --report "$WORK/4-restored-verify.json" | tee -a "$LOG"
@@ -124,7 +124,7 @@ cp "$NEW_DUMP" "$WORK/backups/tampered.sql.gz"
 cp "$NEW_DUMP.sha256" "$WORK/backups/tampered.sql.gz.sha256"
 printf '\x00' | dd of="$WORK/backups/tampered.sql.gz" bs=1 seek=2048 conv=notrunc status=none
 set +e
-(cd "$WORK/new" && COMPOSE_PROJECT_NAME="$PREFIX-fail" SIGNAL_ARCH="$NEW_TAG" bash scripts/pg-restore.sh "$WORK/backups/tampered.sql.gz") >> "$LOG" 2>&1
+(cd "$WORK/new" && COMPOSE_PROJECT_NAME="$PREFIX-fail" OWNVERO_RANK_ARCH="$NEW_TAG" bash scripts/pg-restore.sh "$WORK/backups/tampered.sql.gz") >> "$LOG" 2>&1
 tampered_exit=$?
 set -e
 echo "tampered dump: exit=$tampered_exit tables=$(table_count "$WORK/new" "$PREFIX-fail" "$NEW_TAG")" | tee -a "$LOG"
@@ -134,18 +134,18 @@ printf '\nINSERT INTO schema_migrations (id) VALUES (NULL);\n' >> "$WORK/backups
 gzip -9 "$WORK/backups/late-failure.sql"
 sha256sum "$WORK/backups/late-failure.sql.gz" > "$WORK/backups/late-failure.sql.gz.sha256"
 set +e
-(cd "$WORK/new" && COMPOSE_PROJECT_NAME="$PREFIX-fail" SIGNAL_ARCH="$NEW_TAG" bash scripts/pg-restore.sh "$WORK/backups/late-failure.sql.gz") >> "$LOG" 2>&1
+(cd "$WORK/new" && COMPOSE_PROJECT_NAME="$PREFIX-fail" OWNVERO_RANK_ARCH="$NEW_TAG" bash scripts/pg-restore.sh "$WORK/backups/late-failure.sql.gz") >> "$LOG" 2>&1
 late_exit=$?
 set -e
 echo "late-failing dump: exit=$late_exit tables=$(table_count "$WORK/new" "$PREFIX-fail" "$NEW_TAG")" | tee -a "$LOG"
-(cd "$WORK/new" && COMPOSE_PROJECT_NAME="$PREFIX-fail" SIGNAL_ARCH="$NEW_TAG" bash scripts/pg-restore.sh "$NEW_DUMP") 2>&1 | tail -2 | tee -a "$LOG"
+(cd "$WORK/new" && COMPOSE_PROJECT_NAME="$PREFIX-fail" OWNVERO_RANK_ARCH="$NEW_TAG" bash scripts/pg-restore.sh "$NEW_DUMP") 2>&1 | tail -2 | tee -a "$LOG"
 run dc "$WORK/new" "$PREFIX-fail" "$NEW_TAG" up --no-build --wait --wait-timeout 240
 python3 "$SMOKE" verify --base "$BASE" --state "$WORK/state.json" --report "$WORK/5-recovered-verify.json" | tee -a "$LOG"
 run dc "$WORK/new" "$PREFIX-fail" "$NEW_TAG" down -v
 
 say "6. Roll back: restore the pre-upgrade dump and run the older release"
 run dc "$WORK/old" "$PREFIX-rb" "$OLD_TAG" up -d --wait postgres
-(cd "$WORK/old" && COMPOSE_PROJECT_NAME="$PREFIX-rb" SIGNAL_ARCH="$OLD_TAG" bash scripts/pg-restore.sh "$PRE_DUMP") 2>&1 | tail -2 | tee -a "$LOG"
+(cd "$WORK/old" && COMPOSE_PROJECT_NAME="$PREFIX-rb" OWNVERO_RANK_ARCH="$OLD_TAG" bash scripts/pg-restore.sh "$PRE_DUMP") 2>&1 | tail -2 | tee -a "$LOG"
 run dc "$WORK/old" "$PREFIX-rb" "$OLD_TAG" up --no-build --wait --wait-timeout 240
 echo "migrations: $(migrations "$WORK/old" "$PREFIX-rb" "$OLD_TAG")" | tee -a "$LOG"
 python3 "$SMOKE" verify $(legacy_flag) --base "$BASE" --state "$WORK/state.json" --report "$WORK/6-rollback-verify.json" | tee -a "$LOG"

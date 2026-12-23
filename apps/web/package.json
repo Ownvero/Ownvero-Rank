@@ -1,5 +1,5 @@
 {
-  "name": "@signal/web",
+  "name": "@ownvero-rank/web",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@signal/contracts": "workspace:*",
+    "@ownvero-rank/contracts": "workspace:*",
     "@astryxdesign/core": "0.7.17",
     "@stylexjs/stylex": "^0.19.0",
     "lucide-react": "^0.511.0",

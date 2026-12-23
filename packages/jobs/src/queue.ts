@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { and, auditLogs, desc, eq, jobs, schedules, sql, type SignalDb } from '@signal/db';
+import { and, auditLogs, desc, eq, jobs, schedules, sql, type OwnveroRankDb } from '@ownvero-rank/db';
 
 export type JobRow = typeof jobs.$inferSelect;
 export type ScheduleRow = typeof schedules.$inferSelect;
@@ -27,7 +27,7 @@ export class BudgetExceededError extends Error {
   readonly code = 'BUDGET_EXCEEDED';
 }
 
-type Executor = Pick<SignalDb, 'execute'>;
+type Executor = Pick<OwnveroRankDb, 'execute'>;
 
 function rowsOf<T>(result: unknown): T[] {
   return ((result as { rows?: T[] }).rows ?? []) as T[];
@@ -62,7 +62,7 @@ async function releaseReservation(ex: Executor, projectId: string, cents: number
  *   lease owner may settle a running job.
  */
 export class DurableJobQueue {
-  constructor(private readonly db: SignalDb) {}
+  constructor(private readonly db: OwnveroRankDb) {}
 
   async enqueue(input: EnqueueJobInput): Promise<EnqueueJobResult> {
     const est = validateCost(input.estimatedCostCents ?? 0);

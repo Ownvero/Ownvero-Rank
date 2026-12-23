@@ -110,7 +110,7 @@ export function AuthGate({ children }: { children: (ctx: SessionContextValue) =>
                 </Heading>
                 <Text color="secondary">
                   This deployment has no owner yet, and first-time setup is disabled until the server administrator sets
-                  SIGNAL_BOOTSTRAP_TOKEN. Once it is set, reload this page and enter the token to create the owner account.
+                  OWNVERO_RANK_BOOTSTRAP_TOKEN. Once it is set, reload this page and enter the token to create the owner account.
                 </Text>
                 <Button label="Check again" variant="secondary" onClick={() => void refresh()} />
               </VStack>
@@ -231,7 +231,7 @@ function SetupCard({ tokenRequired, onCreated }: { tokenRequired: boolean; onCre
             <TextInput
               label="Setup token"
               type="password"
-              description="The SIGNAL_BOOTSTRAP_TOKEN configured on the server"
+              description="The OWNVERO_RANK_BOOTSTRAP_TOKEN configured on the server"
               value={form.bootstrapToken}
               onChange={set('bootstrapToken')}
               isRequired

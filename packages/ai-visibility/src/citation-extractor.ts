@@ -3,7 +3,7 @@ import {
   hostMatchesAnyDomain,
   hostMatchesDomain,
   type CitationRecord,
-} from '@signal/contracts';
+} from '@ownvero-rank/contracts';
 
 /**
  * High-accuracy Citation Extractor & Domain Categorizer (target: ≥98% accuracy).

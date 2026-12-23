@@ -1,8 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
-import { and, auditLogs, opportunities, desc, eq, projects, researchSnapshots as store, sql, type SignalDb } from '@signal/db';
-import { hasPermission } from '@signal/contracts';
-import { parseCsvRows } from '@signal/search-infra';
+import { and, auditLogs, opportunities, desc, eq, projects, researchSnapshots as store, sql, type OwnveroRankDb } from '@ownvero-rank/db';
+import { hasPermission } from '@ownvero-rank/contracts';
+import { parseCsvRows } from '@ownvero-rank/search-infra';
 import { workbook, workbookMime } from './workbook.js';
 import { httpError, requirePermission } from './auth.js';
 
@@ -106,7 +106,7 @@ function analyse(snapshot: Snapshot, prior?: Snapshot) {
   return { comparable, rows };
 }
 
-export function registerSnapshots(app: FastifyInstance, db: SignalDb) {
+export function registerSnapshots(app: FastifyInstance, db: OwnveroRankDb) {
   async function checkProject(tenantId: string, projectId: string) {
     const [project] = await db.select({id: projects.id}).from(projects)
       .where(and(eq(projects.id,projectId), eq(projects.tenantId,tenantId)));

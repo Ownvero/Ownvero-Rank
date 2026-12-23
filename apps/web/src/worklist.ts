@@ -1,4 +1,4 @@
-import type { EvidenceSource, PageRecord, WindowKey } from '@signal/contracts';
+import type { EvidenceSource, PageRecord, WindowKey } from '@ownvero-rank/contracts';
 import type { OverviewResponse } from './api.js';
 
 export type Priority = OverviewResponse['opportunities'][number];

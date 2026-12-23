@@ -1,5 +1,5 @@
 {
-  "name": "@signal/intelligence",
+  "name": "@ownvero-rank/intelligence",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -8,9 +8,9 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@signal/contracts": "workspace:*",
-    "@signal/search-infra": "workspace:*",
-    "@signal/ai-visibility": "workspace:*"
+    "@ownvero-rank/contracts": "workspace:*",
+    "@ownvero-rank/search-infra": "workspace:*",
+    "@ownvero-rank/ai-visibility": "workspace:*"
   },
   "main": "./src/index.ts",
   "types": "./src/index.ts",

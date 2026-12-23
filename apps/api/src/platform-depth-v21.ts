@@ -15,9 +15,9 @@ import {
   projects,
   users,
   visibilityObservations,
-  type SignalDb,
-} from '@signal/db';
-import { extractProductOffersFromHtml } from '@signal/search-infra';
+  type OwnveroRankDb,
+} from '@ownvero-rank/db';
+import { extractProductOffersFromHtml } from '@ownvero-rank/search-infra';
 import { httpError, requirePermission } from './auth.js';
 import { assertTenantNotSuspended } from './governance.js';
 
@@ -39,7 +39,7 @@ function normalizeUrlBase(s: string | null | undefined): string {
   }
 }
 
-export function registerPlatformDepthV21(app: FastifyInstance, db: SignalDb) {
+export function registerPlatformDepthV21(app: FastifyInstance, db: OwnveroRankDb) {
   async function loadProject(tenantId: string, projectId: string) {
     const [p] = await db
       .select()

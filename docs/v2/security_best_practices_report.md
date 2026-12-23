@@ -62,7 +62,7 @@ This is a focused defensive review of the TypeScript Fastify API, PostgreSQL acc
 
 ## Commercial release gate
 
-**10 · BLOCKED.** The [upstream commercial licence review, lines 3–24](https://github.com/Ownvero/Seo-Signal/blob/c8752c8/COMMERCIAL-LICENCE-AUDIT.md#L3-L24) records no release clearance for its candidate. Reconcile shipped assets, packages, notices and permissions against the exact release artifact. Obtain account-specific decisions on data storage, export and white-label rights before distribution. An offline product key cannot establish those rights.
+**10 · BLOCKED.** The [upstream commercial licence review, lines 3–24](https://github.com/Ownvero/Ownvero-Rank/blob/c8752c8/COMMERCIAL-LICENCE-AUDIT.md#L3-L24) records no release clearance for its candidate. Reconcile shipped assets, packages, notices and permissions against the exact release artifact. Obtain account-specific decisions on data storage, export and white-label rights before distribution. An offline product key cannot establish those rights.
 
 ## Verification
 

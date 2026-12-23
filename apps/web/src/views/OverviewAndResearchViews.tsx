@@ -20,15 +20,15 @@ import { TextInput } from '@astryxdesign/core/TextInput';
 import { Token } from '@astryxdesign/core/Token';
 import {
   formatCostPence,
-  signalApi,
+  ownveroRankApi,
   type OverviewResponse,
 } from '../api.js';
 import {
   OriginToken,
   StatMetric,
-} from '../components/SignalPrimitives.js';
+} from '../components/RankPrimitives.js';
 
-export type { WindowKey as DateRangeKey } from '@signal/contracts';
+export type { WindowKey as DateRangeKey } from '@ownvero-rank/contracts';
 // 2. RESEARCH SECTION (Domain Explorer, Keywords, SERP/Ranks, Backlinks & Gaps, First-Party & CSV)
 // ============================================================================
 
@@ -106,15 +106,15 @@ export function ResearchSection({
 
   // Domain Explorer state
   const [domainQuery, setDomainQuery] = useState(data.project.primaryDomain);
-  const [domainResult, setDomainResult] = useState<Awaited<ReturnType<typeof signalApi.exploreDomain>>['domainExplorer'] | null>(null);
+  const [domainResult, setDomainResult] = useState<Awaited<ReturnType<typeof ownveroRankApi.exploreDomain>>['domainExplorer'] | null>(null);
 
   // SERP & Rank Tracker state
   const [serpTerm, setSerpTerm] = useState(data.keywords[0]?.term ?? '');
   const [serpEngine, setSerpEngine] = useState<'google' | 'bing'>('google');
-  const [serpResult, setSerpResult] = useState<Awaited<ReturnType<typeof signalApi.analyzeSerp>>['serp'] | null>(null);
+  const [serpResult, setSerpResult] = useState<Awaited<ReturnType<typeof ownveroRankApi.analyzeSerp>>['serp'] | null>(null);
 
   // Summary (rank snapshots, backlinks, content gaps)
-  const [summary, setSummary] = useState<Awaited<ReturnType<typeof signalApi.getResearchSummary>> | null>(null);
+  const [summary, setSummary] = useState<Awaited<ReturnType<typeof ownveroRankApi.getResearchSummary>> | null>(null);
   const [backlinkDomain, setBacklinkDomain] = useState(data.project.primaryDomain);
 
   // First-Party & CSV state
@@ -126,7 +126,7 @@ export function ResearchSection({
 
   async function loadSummary() {
     try {
-      const res = await signalApi.getResearchSummary(data.project.id);
+      const res = await ownveroRankApi.getResearchSummary(data.project.id);
       setSummary(res);
     } catch (err) {
       setStatusMsg({ status: 'error', text: err instanceof Error ? err.message : 'Research summary unavailable.' });
@@ -151,7 +151,7 @@ export function ResearchSection({
     try {
       // The Live endpoint accepts one task per call. Each seed retains its own budget and retry boundary.
       for (const seed of seeds) {
-        const res = await signalApi.exploreKeywords(data.project.id, seed);
+        const res = await ownveroRankApi.exploreKeywords(data.project.id, seed);
         inserted += res.inserted;
         completed++;
         cost += res.costCents;
@@ -177,7 +177,7 @@ export function ResearchSection({
     setBusy(true);
     setStatusMsg(null);
     try {
-      await signalApi.addKeyword(data.project.id, {
+      await ownveroRankApi.addKeyword(data.project.id, {
         term: manualTerm.trim(),
         cluster: manualCluster.trim() || 'Core services',
         currentRank: manualRank.trim() ? Number(manualRank) : null,
@@ -197,7 +197,7 @@ export function ResearchSection({
     setBusy(true);
     setStatusMsg(null);
     try {
-      const res = await signalApi.exploreDomain(data.project.id, domainQuery.trim() || data.project.primaryDomain);
+      const res = await ownveroRankApi.exploreDomain(data.project.id, domainQuery.trim() || data.project.primaryDomain);
       setDomainResult(res.domainExplorer);
       setStatusMsg({ status: 'info', text: `Loaded live domain intelligence for ${res.domainExplorer.domain}.` });
     } catch (err) {
@@ -212,7 +212,7 @@ export function ResearchSection({
     setBusy(true);
     setStatusMsg(null);
     try {
-      const res = await signalApi.analyzeSerp(data.project.id, serpTerm.trim(), serpEngine);
+      const res = await ownveroRankApi.analyzeSerp(data.project.id, serpTerm.trim(), serpEngine);
       setSerpResult(res.serp);
       setStatusMsg({ status: 'info', text: `Recorded live ${serpEngine} SERP snapshot for "${res.serp.term}".` });
       await loadSummary();
@@ -227,7 +227,7 @@ export function ResearchSection({
     setBusy(true);
     setStatusMsg(null);
     try {
-      const res = await signalApi.fetchBacklinks(data.project.id, backlinkDomain.trim() || data.project.primaryDomain);
+      const res = await ownveroRankApi.fetchBacklinks(data.project.id, backlinkDomain.trim() || data.project.primaryDomain);
       setStatusMsg({ status: 'info', text: `Fetched ${res.backlinks.length} backlinks (${dollars(res.costCents)}).` });
       await Promise.all([loadSummary(), onRefresh()]);
     } catch (err) {
@@ -242,7 +242,7 @@ export function ResearchSection({
     setBusy(true);
     setStatusMsg(null);
     try {
-      const res = await signalApi.importCsv(data.project.id, csvKind, csvText);
+      const res = await ownveroRankApi.importCsv(data.project.id, csvKind, csvText);
       setStatusMsg({ status: 'info', text: `Imported ${res.imported} of ${res.parsed} ${res.kind} rows. Missing metrics were preserved as unknown.` });
       await Promise.all([loadSummary(), onRefresh()]);
     } catch (err) {
@@ -257,7 +257,7 @@ export function ResearchSection({
     setStatusMsg(null);
     setFpOutput(null);
     try {
-      const res = await signalApi.syncFirstParty(data.project.id, {
+      const res = await ownveroRankApi.syncFirstParty(data.project.id, {
         provider: fpProvider,
         siteUrl: fpProvider === 'gsc' || fpProvider === 'bing_webmaster' ? fpIdentifier : undefined,
         propertyId: fpProvider === 'ga4' ? fpIdentifier : undefined,

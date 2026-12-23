@@ -6,7 +6,7 @@ import {
   type DataOrigin,
   type EngineId,
   type VisibilityObservation,
-} from '@signal/contracts';
+} from '@ownvero-rank/contracts';
 import { recordedAnswer } from './recorded-answer.js';
 import { detectBrandInText } from './brand-detector.js';
 import { extractCitations } from './citation-extractor.js';

@@ -8,7 +8,7 @@ import { Table, type TableColumn } from '@astryxdesign/core/Table';
 import { Heading, Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Theme } from '@astryxdesign/core/theme';
-import type { PeriodMetrics } from '@signal/contracts';
+import type { PeriodMetrics } from '@ownvero-rank/contracts';
 import { themes, defaultThemeSlug } from '../astryx-themes.js';
 import { useAppearance, useMedia } from '../navigation.js';
 

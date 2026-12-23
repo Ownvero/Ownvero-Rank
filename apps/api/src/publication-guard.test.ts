@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   approvals, contentDocuments, createTestDatabase, DEMO_TENANT_ID, eq, seedDemoWorkspace,
   upsertMembership, type DatabaseHandle,
-} from '@signal/db';
+} from '@ownvero-rank/db';
 import { buildApiServer } from './app.js';
 
 describe('Version-bound external publication', () => {
@@ -15,7 +15,7 @@ describe('Version-bound external publication', () => {
   const calls: Array<{ event: string; previousMarkdown?: string }> = [];
   let respond: () => Promise<Response>;
   const request = (method: 'POST' | 'PATCH', url: string, payload: Record<string, unknown> = {}) =>
-    app.inject({ method, url, payload, headers: { cookie, 'x-signal-tenant': DEMO_TENANT_ID, 'x-requested-with': 'signal' } });
+    app.inject({ method, url, payload, headers: { cookie, 'x-ownvero-rank-tenant': DEMO_TENANT_ID, 'x-requested-with': 'ownvero-rank' } });
   const post = (url: string, payload?: Record<string, unknown>) => request('POST', url, payload);
   const patch = (url: string, payload: Record<string, unknown>) => request('PATCH', url, payload);
   const ok = () => new Response('{}', { headers: { 'x-request-id': 'local-receipt' } });
@@ -109,7 +109,7 @@ describe('Version-bound external publication', () => {
     expect((await post(publish)).statusCode).toBe(409);
     const attempts = await Promise.all([post(rollback), post(rollback)]);
     expect(attempts.map(res => res.statusCode).sort()).toEqual([200, 409]);
-    expect(calls.map(row => row.event)).toEqual(['signal.content.publish', 'signal.content.rollback']);
+    expect(calls.map(row => row.event)).toEqual(['ownvero-rank.content.publish', 'ownvero-rank.content.rollback']);
     expect(calls[1]?.previousMarkdown).toBe('Old draft.');
     const [doc] = await handle.db.select().from(contentDocuments).where(eq(contentDocuments.id, docId));
     expect(doc).toMatchObject({ version: 3, bodyMarkdown: 'Old draft.', status: 'rolled_back', publishedAt: null });

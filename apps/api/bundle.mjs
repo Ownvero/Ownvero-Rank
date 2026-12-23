@@ -4,7 +4,7 @@ import { build } from 'esbuild';
 const entries = process.argv.slice(2).length ? process.argv.slice(2) : ['server', 'worker', 'vercel', 'migrate'];
 await build({
   entryPoints: Object.fromEntries(entries.map((e) => [e, `src/${e}.ts`])),
-  outdir: process.env.SIGNAL_BUNDLE_OUT ?? 'dist',
+  outdir: process.env.OWNVERO_RANK_BUNDLE_OUT ?? 'dist',
   outExtension: { '.js': '.mjs' },
   bundle: true,
   platform: 'node',

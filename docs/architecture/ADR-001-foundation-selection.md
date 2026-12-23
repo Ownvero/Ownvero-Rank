@@ -29,7 +29,7 @@ Five open-source candidates were benchmarked directly from source:
 1. **Adapts Canonry's proven domain architecture** (Fastify REST API, typed contracts package, pure functional intelligence modules for domain matching, cause attribution, competitor pressure, share-of-voice, and MCP server).
 2. **Adapts Elmo's proven commercial persistence & resilience patterns** (PostgreSQL via Drizzle ORM with PGlite parity for zero-config local/CI, durable job queue with exponential backoff and crash recovery, AES-256-GCM encrypted secret vault, and transparent per-operation cost metering).
 3. **Builds the entire frontend exclusively on Meta's Astryx (`@astryxdesign/core` + `@astryxdesign/theme-stone`)** refined with Damir Sokolovsky's **Unslop** discipline — avoiding carrying legacy Radix/Tailwind/Redux bloat from any upstream template.
-4. **Owns the proprietary Ownvero Rank Intelligence Core** (`@signal/intelligence`: Search Knowledge Graph, 5-stage Citation Failure Diagnosis, Opportunity Engine, Retrieval Simulation Engine, Adaptive Optimisation Loop, Strategy Memory, Benchmarking Network).
+4. **Owns the proprietary Ownvero Rank Intelligence Core** (`@ownvero-rank/intelligence`: Search Knowledge Graph, 5-stage Citation Failure Diagnosis, Opportunity Engine, Retrieval Simulation Engine, Adaptive Optimisation Loop, Strategy Memory, Benchmarking Network).
 
 ## Consequences
 - Zero incompatible licenses (100% MIT / Apache-2.0 runtime dependencies; CC-BY-4.0 attribution for Unslop skill; unlicensed research strictly reference-only).

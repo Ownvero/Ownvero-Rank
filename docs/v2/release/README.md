@@ -9,9 +9,9 @@ Built from commit `e985bbf4bff87454932c64d53b662a9334b2842e` with `scripts/build
 | File | Size | SHA-256 |
 | --- | --- | --- |
 | `install.sh` | 4 KB | `f2050c4d775b098df722b1a648171cf4f946325f9dcd402e07d5066cd23df85c` |
-| `signal-v2.1-source.tar.gz` | 21.1 MB | `794cf78ce8b6c5d74149769a7c118a1acaec50561d9935ea6a841994057c7131` |
-| `signal-v2.1-linux-amd64.tar.gz` | 102.4 MB | `b90a02e9779dd7c1ab14b5e70696c46d7f7d4c929c5cfd0d74c0517be2da7938` |
-| `signal-v2.1-linux-arm64.tar.gz` | 102.2 MB | `d734636fea2e51997f649cc30120a45d436954e2182d5f7f2803ab5d96643b60` |
+| `ownvero-rank-v2.1-source.tar.gz` | 21.1 MB | `794cf78ce8b6c5d74149769a7c118a1acaec50561d9935ea6a841994057c7131` |
+| `ownvero-rank-v2.1-linux-amd64.tar.gz` | 102.4 MB | `b90a02e9779dd7c1ab14b5e70696c46d7f7d4c929c5cfd0d74c0517be2da7938` |
+| `ownvero-rank-v2.1-linux-arm64.tar.gz` | 102.2 MB | `d734636fea2e51997f649cc30120a45d436954e2182d5f7f2803ab5d96643b60` |
 
 ### What was verified on this exact kit
 
@@ -38,9 +38,9 @@ The kit is in the private repository [Ownvero/Seo-Signal-Releases](https://githu
 The full guide is [OPERATIONS-V2.1.md](../OPERATIONS-V2.1.md). In short, on a Linux host with Docker Engine, Compose v2, OpenSSL and coreutils:
 
 ```bash
-mkdir signal-kit && cd signal-kit           # put the four kit files and SHA256SUMS here
+mkdir ownvero-rank-kit && cd ownvero-rank-kit           # put the four kit files and SHA256SUMS here
 sha256sum -c SHA256SUMS --ignore-missing    # every line must say OK
-bash install.sh                             # or: bash install.sh --dir signal-v2.1 --project signal
+bash install.sh                             # or: bash install.sh --dir ownvero-rank-v2.1 --project signal
 ```
 
 The installer prints the address, `http://127.0.0.1:5173` (loopback only), and how to create the owner account with the bootstrap token from `.env`.
@@ -61,7 +61,7 @@ The installer prints the address, `http://127.0.0.1:5173` (loopback only), and h
 ## Rebuilding
 
 ```bash
-bash scripts/build-release-kit.sh ../signal-kit e985bbf4bff87454932c64d53b662a9334b2842e
+bash scripts/build-release-kit.sh ../ownvero-rank-kit e985bbf4bff87454932c64d53b662a9334b2842e
 ```
 
 This needs Docker with arm64 emulation. Behind a TLS-inspecting proxy, also pass `BUILD_CA=<bundle>` and `EXTRA_BUILD_ARGS="--network host --build-arg HTTPS_PROXY=…"`. The source archive and installer rebuild byte for byte. The image archives do not, because Docker builds are not bit-reproducible, and the Alpine updates applied at build time move on. Treat a rebuilt kit as a new kit: give it its own `SHA256SUMS`, and install-test and scan it again.

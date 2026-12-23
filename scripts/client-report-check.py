@@ -5,15 +5,15 @@ from pathlib import Path
 from urllib.parse import urlparse
 from playwright.sync_api import expect, sync_playwright
 
-base = os.getenv('SIGNAL_WEB_URL', 'http://127.0.0.1:4197').rstrip('/')
+base = os.getenv('OWNVERO_RANK_WEB_URL', 'http://127.0.0.1:4197').rstrip('/')
 origin = urlparse(base)
 if (origin.scheme not in ('http', 'https') or origin.hostname not in ('localhost', '127.0.0.1', '::1')
         or origin.username or origin.password or origin.path or origin.query or origin.fragment):
     raise SystemExit('Use a disposable local Ownvero Rank server with a loopback origin.')
-out = Path(os.getenv('SIGNAL_SCREENSHOT_DIR', 'test-results/client'))
+out = Path(os.getenv('OWNVERO_RANK_SCREENSHOT_DIR', 'test-results/client'))
 out.mkdir(parents=True, exist_ok=True)
 axe = Path(os.environ['AXE_PATH'])
-headers = {'x-requested-with': 'signal', 'x-signal-tenant': 'tenant_demo'}
+headers = {'x-requested-with': 'ownvero-rank', 'x-ownvero-rank-tenant': 'tenant_demo'}
 grants = base + '/api/projects/proj_demo_drainage/client-grants'
 errors = []
 checks = []
@@ -36,7 +36,7 @@ with sync_playwright() as playwright:
     admin.set_default_timeout(90000)
     admin.on('pageerror', lambda error: errors.append(str(error)))
     login = admin.request.post(base + '/api/auth/login', headers=headers, max_redirects=0, data={
-        'email': 'qa@signal.test', 'password': 'signal-qa-password-2026',
+        'email': 'qa@ownvero-rank.test', 'password': 'ownvero-rank-qa-password-2026',
     })
     assert login.ok, 'Run the local QA bootstrap journey first.'
     admin.goto(base + '/?tenant=tenant_demo&project=proj_demo_drainage&section=settings&tab=members')

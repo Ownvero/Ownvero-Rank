@@ -12,8 +12,8 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 from playwright.sync_api import sync_playwright
 
-BASE_URL = os.environ.get("SIGNAL_WEB_URL", "http://127.0.0.1:4197")
-OUT_DIR = Path(os.environ.get("SIGNAL_SCREENSHOT_DIR", "test-results/screenshots_v3"))
+BASE_URL = os.environ.get("OWNVERO_RANK_WEB_URL", "http://127.0.0.1:4197")
+OUT_DIR = Path(os.environ.get("OWNVERO_RANK_SCREENSHOT_DIR", "test-results/screenshots_v3"))
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 
@@ -31,7 +31,7 @@ def run() -> None:
         context = browser.new_context(viewport={"width": 1440, "height": 900})
         page = context.new_page()
 
-        page.set_default_timeout(int(os.getenv("SIGNAL_BROWSER_TIMEOUT_MS", "9000")))
+        page.set_default_timeout(int(os.getenv("OWNVERO_RANK_BROWSER_TIMEOUT_MS", "9000")))
         page.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
         page.on("pageerror", lambda err: page_errors.append(str(err)))
 
@@ -42,9 +42,9 @@ def run() -> None:
             page.get_by_label("Your name").click()
             page.get_by_label("Your name").fill("QA Owner")
             page.get_by_label("Work email").click()
-            page.get_by_label("Work email").fill("qa@signal.test")
+            page.get_by_label("Work email").fill("qa@ownvero-rank.test")
             page.get_by_label("Password").click()
-            page.get_by_label("Password").fill("signal-qa-password-2026")
+            page.get_by_label("Password").fill("ownvero-rank-qa-password-2026")
             page.get_by_label("Workspace name").click()
             page.get_by_label("Workspace name").fill("Harbourline Agency")
             page.wait_for_timeout(300)
@@ -57,8 +57,8 @@ def run() -> None:
                 page.get_by_text("Ownvero Rank Demo Workspace (fictional data)").first.click()
             page.wait_for_selector("text=AI citation rate", timeout=15000)
         elif page.locator("text=Sign in").count() > 0:
-            page.get_by_label("Email", exact=True).fill("qa@signal.test")
-            page.get_by_label("Password").fill("signal-qa-password-2026")
+            page.get_by_label("Email", exact=True).fill("qa@ownvero-rank.test")
+            page.get_by_label("Password").fill("ownvero-rank-qa-password-2026")
             page.get_by_role("button", name="Sign in", exact=True).click()
             page.wait_for_load_state("networkidle")
             if page.get_by_text("No projects yet").count():
@@ -158,8 +158,8 @@ def run() -> None:
         tenant_id = qs.get("tenant", [""])[0]
         pdf_headers = {
             "content-type": "application/json",
-            "x-requested-with": "signal",
-            **({"x-signal-tenant": tenant_id} if tenant_id else {}),
+            "x-requested-with": "ownvero-rank",
+            **({"x-ownvero-rank-tenant": tenant_id} if tenant_id else {}),
         }
         pdf_create = page.request.post(
             f"{BASE_URL}/api/projects/{project_id}/reports/generate",
@@ -170,7 +170,7 @@ def run() -> None:
         pdf_meta = pdf_create.json()
         pdf_download = page.request.get(
             f"{BASE_URL}{pdf_meta['downloadUrl']}",
-            headers={"x-signal-tenant": tenant_id} if tenant_id else {},
+            headers={"x-ownvero-rank-tenant": tenant_id} if tenant_id else {},
         )
         pdf_bytes = pdf_download.body()
         pdf_ok = (

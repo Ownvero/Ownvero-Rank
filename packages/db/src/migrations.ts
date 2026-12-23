@@ -308,7 +308,7 @@ CREATE TABLE IF NOT EXISTS revenue_events (
   tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
   project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
   source_channel TEXT NOT NULL,
-  crm_adapter TEXT NOT NULL DEFAULT 'ovelio',
+  crm_adapter TEXT NOT NULL DEFAULT 'ownvero_crm',
   external_ref TEXT,
   landing_url TEXT NOT NULL,
   event_type TEXT NOT NULL,
@@ -595,15 +595,15 @@ export const MIGRATIONS: readonly Migration[] = [
   ` },
   { id: '0009_page_evidence_indexes', sql: `
     -- One fixed encoding for these exact-URL identifiers. Avoid indexing arbitrary-length URL text.
-    CREATE FUNCTION signal_page_key(text) RETURNS text
+    CREATE FUNCTION ownvero_rank_page_key(text) RETURNS text
       LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE AS $key$
         SELECT pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to($1, 'UTF8')), 'hex')
       $key$;
-    CREATE INDEX page_lookup_audit ON page_audits(tenant_id, project_id, signal_page_key(url));
-    CREATE INDEX page_lookup_keyword ON keywords(tenant_id, project_id, signal_page_key(target_url));
-    CREATE INDEX page_lookup_link ON backlinks(tenant_id, project_id, signal_page_key(target_url));
-    CREATE INDEX page_lookup_event ON revenue_events(tenant_id, project_id, signal_page_key(landing_url));
-    CREATE INDEX page_lookup_import ON search_performance(tenant_id, project_id, signal_page_key(page));
+    CREATE INDEX page_lookup_audit ON page_audits(tenant_id, project_id, ownvero_rank_page_key(url));
+    CREATE INDEX page_lookup_keyword ON keywords(tenant_id, project_id, ownvero_rank_page_key(target_url));
+    CREATE INDEX page_lookup_link ON backlinks(tenant_id, project_id, ownvero_rank_page_key(target_url));
+    CREATE INDEX page_lookup_event ON revenue_events(tenant_id, project_id, ownvero_rank_page_key(landing_url));
+    CREATE INDEX page_lookup_import ON search_performance(tenant_id, project_id, ownvero_rank_page_key(page));
   ` },
   crawlMigration,
   accessMigration,
@@ -619,14 +619,14 @@ export const MIGRATIONS: readonly Migration[] = [
   v21FinalWorkflowsMigration,
   // pg_dump restores with an empty search_path, so a function that an index
   // evaluates must qualify every object outside pg_catalog. 0015 called
-  // signal_page_key unqualified, which made dumps of 0015-0017 databases fail
+  // ownvero_rank_page_key unqualified, which made dumps of 0015-0017 databases fail
   // to restore when the GIN index was rebuilt. The result is unchanged.
   { id: '0018_restore_safe_citation_keys', sql: `
-    CREATE OR REPLACE FUNCTION signal_brand_citation_keys(jsonb) RETURNS text[]
+    CREATE OR REPLACE FUNCTION ownvero_rank_brand_citation_keys(jsonb) RETURNS text[]
       LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE AS $fn$
         SELECT COALESCE(
           ARRAY(
-            SELECT DISTINCT public.signal_page_key(c->>'url')
+            SELECT DISTINCT public.ownvero_rank_page_key(c->>'url')
             FROM pg_catalog.jsonb_array_elements($1) AS c
             WHERE c->>'belongsToBrand' = 'true' AND c->>'url' IS NOT NULL
           ),

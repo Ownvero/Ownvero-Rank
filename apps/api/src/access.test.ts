@@ -1,8 +1,8 @@
 import crypto from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createTestDatabase, DEMO_TENANT_ID as tenantId, seedDemoWorkspace, upsertMembership, type DatabaseHandle } from '@signal/db';
-import { DurableJobQueue } from '@signal/jobs';
+import { createTestDatabase, DEMO_TENANT_ID as tenantId, seedDemoWorkspace, upsertMembership, type DatabaseHandle } from '@ownvero-rank/db';
+import { DurableJobQueue } from '@ownvero-rank/jobs';
 import { buildApiServer } from './app.js';
 
 describe('Administrative controls and client access', () => {
@@ -13,7 +13,7 @@ describe('Administrative controls and client access', () => {
   const masterKey = crypto.randomBytes(32).toString('hex');
   const email = 'owner@access.example';
   const request = (method: 'POST' | 'DELETE' | 'GET', url: string, payload?: Record<string, unknown>, session = cookie, tenant = tenantId) =>
-    app.inject({ method, url, payload, headers: { cookie: session, 'x-signal-tenant': tenant, 'x-requested-with': 'signal' } });
+    app.inject({ method, url, payload, headers: { cookie: session, 'x-ownvero-rank-tenant': tenant, 'x-requested-with': 'ownvero-rank' } });
   const login = async (address: string) => {
     const res = await request('POST', '/api/auth/login', { email: address, password });
     expect(res.statusCode).toBe(200);
@@ -75,7 +75,7 @@ describe('Administrative controls and client access', () => {
     // Keep the five-per-minute approval limit independent of the other tests.
     const server = await buildApiServer({ db: db.db, masterKey });
     onTestFinished(async () => { await server.close(); });
-    const headers = { cookie, 'x-signal-tenant': tenant, 'x-requested-with': 'signal' };
+    const headers = { cookie, 'x-ownvero-rank-tenant': tenant, 'x-requested-with': 'ownvero-rank' };
     const post = (url: string, payload: Record<string, unknown>) => server.inject({ method: 'POST', url, headers, payload });
     const project = async (name: string) => (await post('/api/projects', {
       name, primaryDomain: name + '.example', monthlyBudgetCents: 100,
@@ -127,7 +127,7 @@ describe('Administrative controls and client access', () => {
     const wrongKey = await buildApiServer({ db: db.db, masterKey: crypto.randomBytes(32).toString('hex') });
     try {
       const response = await wrongKey.inject({
-        method: 'POST', url: restore, headers: { cookie, 'x-signal-tenant': tenantId, 'x-requested-with': 'signal' }, payload: sealed,
+        method: 'POST', url: restore, headers: { cookie, 'x-ownvero-rank-tenant': tenantId, 'x-requested-with': 'ownvero-rank' }, payload: sealed,
       });
       expect(response.statusCode).toBe(400);
       expect(response.body).not.toContain('harbourline');
@@ -192,7 +192,7 @@ describe('Administrative controls and client access', () => {
   });
 
   it('restricts staff details, approval evidence, raw answers and connector config for a read-only account', async () => {
-    const { createUser, publishConnectors } = await import('@signal/db');
+    const { createUser, publishConnectors } = await import('@ownvero-rank/db');
     const viewer = await createUser(db.db, { email: 'viewer@access.example', name: 'Staff', password });
     await upsertMembership(db.db, tenantId, viewer.id, 'viewer');
     const staff = await login(viewer.email);

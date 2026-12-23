@@ -4,8 +4,8 @@ import type { FastifyInstance } from 'fastify';
 import {
   createTestDatabase, createUser, crawlRuns, eq, jobs, pageAudits, seedDemoWorkspace, sql,
   upsertMembership, type DatabaseHandle,
-} from '@signal/db';
-import { DurableJobQueue, type JobRow } from '@signal/jobs';
+} from '@ownvero-rank/db';
+import { DurableJobQueue, type JobRow } from '@ownvero-rank/jobs';
 import { waitForCrawlSlot } from './crawl-slot.js';
 import { buildApiServer } from './app.js';
 import { runClaimedJob } from './job-runtime.js';
@@ -18,8 +18,8 @@ const site = vi.hoisted(() => ({
 
 // Exercise the real crawler, queue and worker. Only the web server and
 // request spacing are replaced to make the crash/retry boundary repeatable.
-vi.mock('@signal/search-infra', async (importOriginal) => {
-  const real = await importOriginal<typeof import('@signal/search-infra')>();
+vi.mock('@ownvero-rank/search-infra', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@ownvero-rank/search-infra')>();
   const fixture = (params: Parameters<typeof real.runMultiPageSiteCrawl>[0]) => ({
     ...params,
     requestDelayMs: 0,
@@ -50,7 +50,7 @@ describe('durable site crawl', () => {
   let projectId: string;
   let cookie: string;
   let viewerCookie: string;
-  const headers = () => ({ cookie, 'x-signal-tenant': tenantId, 'x-requested-with': 'signal' });
+  const headers = () => ({ cookie, 'x-ownvero-rank-tenant': tenantId, 'x-requested-with': 'ownvero-rank' });
   const enqueue = (payload: Record<string, unknown>, target = projectId, auth = headers()) => app.inject({
     method: 'POST', url: `/api/projects/${target}/crawls/queue`, headers: auth, payload,
   });
@@ -100,7 +100,7 @@ describe('durable site crawl', () => {
 
   it('authorises jobs and schedules, validates scope and budgets, strips untrusted fields and deduplicates', async () => {
     expect((await enqueue({}, projectId, { ...headers(), cookie: viewerCookie })).statusCode).toBe(403);
-    expect((await enqueue({}, projectId, { ...headers(), 'x-signal-tenant': 'other' })).statusCode).toBe(403);
+    expect((await enqueue({}, projectId, { ...headers(), 'x-ownvero-rank-tenant': 'other' })).statusCode).toBe(403);
     expect((await enqueue({}, 'unknown')).statusCode).toBe(404);
     for (const bad of [{ seedUrl: 'http://localhost' }, { maxPages: 100001 }, { maxPages: 100, seedUrl: 'https://unrelated.example/' }, { requestDelayMs: 0 }, { maxPages: 1.1 }]) {
       expect((await enqueue(bad)).statusCode).toBe(400);
@@ -229,7 +229,7 @@ describe('durable site crawl', () => {
 
   // This optional gate measures the final worker turn and evidence retrieval.
   // Seed completed records in SQL to avoid simulating 100,000 real network requests.
-  if (process.env.SIGNAL_CRAWL_SCALE === '1' && process.env.SIGNAL_TEST_PG_ADMIN_URL) {
+  if (process.env.OWNVERO_RANK_CRAWL_SCALE === '1' && process.env.OWNVERO_RANK_TEST_PG_ADMIN_URL) {
     it.each([100, 1000, 10000, 100000])('publishes %i staged URL records and retrieves the last evidence window', async maxPages => {
       const { job } = (await enqueue({ idempotencyKey: 'scale-' + maxPages, maxPages })).json();
       const origin = 'https://harbourline.example/';

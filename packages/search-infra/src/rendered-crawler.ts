@@ -3,8 +3,8 @@ import dns from 'node:dns';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { assertSafeOutboundUrl, isBlockedIpAddress } from '@signal/contracts';
-import type { PageAuditResult } from '@signal/contracts';
+import { assertSafeOutboundUrl, isBlockedIpAddress } from '@ownvero-rank/contracts';
+import type { PageAuditResult } from '@ownvero-rank/contracts';
 import { auditHtmlDocument } from './technical-auditor.js';
 import {
   computeContentSimhash,
@@ -30,7 +30,7 @@ export interface AllowedSubrequest {
 }
 
 export interface RenderedCrawlOptions {
-  /** Override Chrome/Chromium executable path (defaults to env SIGNAL_CHROME_PATH or system binary). */
+  /** Override Chrome/Chromium executable path (defaults to env OWNVERO_RANK_CHROME_PATH or system binary). */
   chromePath?: string;
   /** Maximum wall-clock render timeout in milliseconds (default 15000, max 30000). */
   timeoutMs?: number;
@@ -78,7 +78,7 @@ export interface RenderedCrawlResult {
 }
 
 const DEFAULT_CHROME_CANDIDATES = [
-  process.env.SIGNAL_CHROME_PATH,
+  process.env.OWNVERO_RANK_CHROME_PATH,
   process.env.CHROME_PATH,
   '/usr/bin/google-chrome',
   '/usr/bin/google-chrome-stable',
@@ -105,7 +105,7 @@ export function resolveChromeBinary(explicitPath?: string): string {
     if (candidate && fs.existsSync(candidate)) return candidate;
   }
   throw new Error(
-    'RENDERED_CRAWLER_UNAVAILABLE: No Chromium/Chrome binary found. Set SIGNAL_CHROME_PATH or install chromium.',
+    'RENDERED_CRAWLER_UNAVAILABLE: No Chromium/Chrome binary found. Set OWNVERO_RANK_CHROME_PATH or install chromium.',
   );
 }
 
@@ -355,7 +355,7 @@ export async function crawlRenderedPage(
   }
 
   const chromePath = resolveChromeBinary(options.chromePath);
-  const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), 'signal-render-'));
+  const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ownvero-rank-render-'));
   fs.chmodSync(profileDir, 0o700);
 
   const args = [

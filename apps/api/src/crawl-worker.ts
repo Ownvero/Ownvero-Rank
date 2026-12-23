@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { crawlRuns, eq, sql, type SignalDb } from '@signal/db';
-import { DurableJobQueue, type JobRow } from '@signal/jobs';
+import { crawlRuns, eq, sql, type OwnveroRankDb } from '@ownvero-rank/db';
+import { DurableJobQueue, type JobRow } from '@ownvero-rank/jobs';
 import {
   CrawlPolicyError, CrawlRateLimitError, extractSitemapUrls, openCrawlSession, RedirectLoopError,
   type MultiPageCrawlPage, type RobotsPolicySummary,
-} from '@signal/search-infra';
+} from '@ownvero-rank/search-infra';
 import { waitForCrawlSlot } from './crawl-slot.js';
 import { summarizeCrawl } from './crawl-summary.js';
 import { synthesizeAndPersistOpportunities } from './workforce-runtime.js';
@@ -31,7 +31,7 @@ export function checkCrawlHost(seed: string, maxPages: number, project: { primar
 // A completed slice is a new claim, not a failed attempt. Keep attempts monotone
 // so a second claim by the same worker ID still fences old responses.
 export class CrawlYield extends Error {}
-export async function continueCrawl(db: SignalDb, job: JobRow) {
+export async function continueCrawl(db: OwnveroRankDb, job: JobRow) {
   await db.execute(sql`
     UPDATE jobs SET status = 'queued', run_after = now(), updated_at = now(), error_message = NULL,
       lease_expires_at = NULL, lease_owner = NULL, max_attempts = max_attempts + 1
@@ -86,7 +86,7 @@ async function inspect(session: Session, step: Step, maxPages: number): Promise<
 
 // Ordered, per-job deduplication. Exclude already known items before taking
 // the remaining budget so repeated navigation cannot crowd out new pages.
-async function enqueue(tx: SignalDb, jobId: string, kind: Step['kind'], urls: string[], room: number, sitemap = false) {
+async function enqueue(tx: OwnveroRankDb, jobId: string, kind: Step['kind'], urls: string[], room: number, sitemap = false) {
   if (!urls.length || room <= 0) return 0;
   const result = await tx.execute(sql`
     INSERT INTO crawl_frontier(job_id, kind, url, in_sitemap)
@@ -94,14 +94,14 @@ async function enqueue(tx: SignalDb, jobId: string, kind: Step['kind'], urls: st
     FROM jsonb_array_elements_text(${JSON.stringify(urls)}::jsonb) WITH ORDINALITY AS u(candidate, n)
     WHERE NOT EXISTS (
       SELECT 1 FROM crawl_frontier f WHERE f.job_id = ${jobId} AND f.kind = ${kind}
-        AND signal_page_key(f.url) = signal_page_key(candidate) AND f.url = candidate
+        AND ownvero_rank_page_key(f.url) = ownvero_rank_page_key(candidate) AND f.url = candidate
     )
     ORDER BY n LIMIT ${room} ON CONFLICT DO NOTHING RETURNING 1
   `);
   return result.rows.length;
 }
 
-export async function collectCrawl(db: SignalDb, job: JobRow, target: string, maxPages: number, delay: number, deadlineMs?: number) {
+export async function collectCrawl(db: OwnveroRankDb, job: JobRow, target: string, maxPages: number, delay: number, deadlineMs?: number) {
   const controller = new AbortController();
   const duration = Math.max(1, Math.min(45_000, deadlineMs ?? 45_000));
   const stopAt = Date.now() + duration;
@@ -113,7 +113,7 @@ export async function collectCrawl(db: SignalDb, job: JobRow, target: string, ma
   const result = () => ({
     crawlCheckpoint: progress, progress: { pagesCrawled: progress.pages, maxPages },
   });
-  async function fence(tx: SignalDb, save = false) {
+  async function fence(tx: OwnveroRankDb, save = false) {
     if (!await new DurableJobQueue(tx).checkpoint(job, save ? result() : undefined)) {
       throw new CrawlPolicyError('Crawl cancelled or lease lost.');
     }
@@ -189,7 +189,7 @@ function publication(job: JobRow, target: string, maxPages: number, progress: Pr
   const { tenantId, projectId } = job;
   return {
     result: { crawlRunId, pagesCrawled: progress.pages }, actualCostCents: 0,
-    async persist(tx: SignalDb) {
+    async persist(tx: OwnveroRankDb) {
       const summary = await summarizeCrawl(tx, job.id, target, robots);
       if (summary.pagesCrawled !== progress.pages || !progress.pages) {
         throw new CrawlPolicyError('Stored crawl coverage is incomplete.');
@@ -204,7 +204,7 @@ function publication(job: JobRow, target: string, maxPages: number, progress: Pr
         WHERE f.job_id = ${job.id} AND f.audit IS NOT NULL AND f.audit->>'contentHash' = (
           SELECT content_hash FROM page_audits a
           WHERE a.tenant_id = ${tenantId} AND a.project_id = ${projectId}
-            AND a.data_origin = 'live_observed' AND signal_page_key(a.url) = signal_page_key(f.url)
+            AND a.data_origin = 'live_observed' AND ownvero_rank_page_key(a.url) = ownvero_rank_page_key(f.url)
             AND a.url = f.url AND a.fetched_at < (f.audit->>'fetchedAt')::timestamptz
           ORDER BY a.fetched_at DESC, a.id DESC LIMIT 1
         )

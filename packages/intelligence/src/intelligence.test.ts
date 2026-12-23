@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { auditHtmlDocument } from '@signal/search-infra';
+import { auditHtmlDocument } from '@ownvero-rank/search-infra';
 import {
   aggregateAnonymisedBenchmarks,
   buildProjectKnowledgeGraph,
@@ -49,7 +49,7 @@ const STRATEGIES: StrategyRecord[] = [
   },
 ];
 
-describe('@signal/intelligence', () => {
+describe('@ownvero-rank/intelligence', () => {
   it('checks evidence even for short answers and gives no score advantage to padding', () => {
     const check = (candidateText: string) => evaluateFactualFidelity({
       candidateText, sourceEvidenceText: 'The standard tier covers inspections. Completion rate 42%.', brandName: 'Acme',

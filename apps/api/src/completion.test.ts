@@ -9,13 +9,13 @@ import {
   seedDemoWorkspace,
   upsertMembership,
   type DatabaseHandle,
-} from '@signal/db';
+} from '@ownvero-rank/db';
 import { buildApiServer } from './app.js';
 
 const MASTER_KEY = crypto.randomBytes(48).toString('base64');
 const PASSWORD = 'completion-test-password-123';
 
-describe('@signal/api completion endpoints', () => {
+describe('@ownvero-rank/api completion endpoints', () => {
   let dbHandle: DatabaseHandle;
   let app: FastifyInstance;
   let tenantId: string;
@@ -25,8 +25,8 @@ describe('@signal/api completion endpoints', () => {
 
   const owner = (extra: Record<string, string> = {}) => ({
     cookie: ownerCookie,
-    'x-requested-with': 'signal',
-    'x-signal-tenant': tenantId,
+    'x-requested-with': 'ownvero-rank',
+    'x-ownvero-rank-tenant': tenantId,
     ...extra,
   });
 
@@ -69,7 +69,7 @@ describe('@signal/api completion endpoints', () => {
     const before = await app.inject({ method: 'GET', url: '/api/integrations/status', headers: owner() });
     expect(before.statusCode).toBe(200);
     expect(before.json().integrations.length).toBe(14);
-    expect(before.json().integrations.some((i: { provider: string }) => i.provider === 'ovelio')).toBe(true);
+    expect(before.json().integrations.some((i: { provider: string }) => i.provider === 'ownvero_crm')).toBe(true);
     expect(before.json().integrations.find((i: { provider: string }) => i.provider === 'dataforseo').configured).toBe(false);
 
     const store = await app.inject({
@@ -242,7 +242,7 @@ describe('@signal/api completion endpoints', () => {
       url: `/api/projects/${projectId}/automation/tasks`,
       headers: owner(),
       payload: {
-        agentId: 'signal_assistant',
+        agentId: 'ownvero_rank_assistant',
         prompt: 'Analyze our AI visibility citation gaps across ChatGPT and Perplexity',
       },
     });
@@ -255,7 +255,7 @@ describe('@signal/api completion endpoints', () => {
       url: `/api/projects/${projectId}/automation/tasks`,
       headers: owner(),
       payload: {
-        agentId: 'signal_assistant',
+        agentId: 'ownvero_rank_assistant',
         prompt: 'Audit our technical schema and canonical issues and queue a remediation plan',
       },
     });
@@ -335,7 +335,7 @@ describe('@signal/api completion endpoints', () => {
     expect(svList.json().savedViews.some((v: { id: string }) => v.id === sv.json().savedView.id)).toBe(true);
 
     // RBAC: viewer cannot create connectors or update branding
-    const viewerHeaders = { cookie: viewerCookie, 'x-requested-with': 'signal', 'x-signal-tenant': tenantId };
+    const viewerHeaders = { cookie: viewerCookie, 'x-requested-with': 'ownvero-rank', 'x-ownvero-rank-tenant': tenantId };
     const viewerConn = await app.inject({
       method: 'POST',
       url: `/api/projects/${projectId}/connectors`,
@@ -357,7 +357,7 @@ describe('@signal/api completion endpoints', () => {
     const crossDownload = await app.inject({
       method: 'GET',
       url: `/api/reports/${htmlRep.json().report.id}/download`,
-      headers: owner({ 'x-signal-tenant': foreign.id }),
+      headers: owner({ 'x-ownvero-rank-tenant': foreign.id }),
     });
     expect(crossDownload.statusCode).toBe(403);
   });

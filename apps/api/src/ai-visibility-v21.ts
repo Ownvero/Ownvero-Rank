@@ -8,22 +8,22 @@ import {
   opportunities,
   projects,
   visibilityObservations,
-  type SignalDb,
-} from '@signal/db';
+  type OwnveroRankDb,
+} from '@ownvero-rank/db';
 import {
   computeClusteredVisibilityMetrics,
   normalizeSurfaceEvidence,
   reconcileAnswerWithApprovedFacts,
   runLocalModelProbe,
   type ApprovedCompanyFact,
-} from '@signal/ai-visibility';
+} from '@ownvero-rank/ai-visibility';
 import { httpError, requirePermission } from './auth.js';
 import { assertTenantNotSuspended } from './governance.js';
 import { persistObservation } from './job-runtime.js';
 
 export function registerAiVisibilityV21(
   app: FastifyInstance,
-  deps: { db: SignalDb; fetchImpl?: typeof fetch },
+  deps: { db: OwnveroRankDb; fetchImpl?: typeof fetch },
 ) {
   const { db, fetchImpl } = deps;
 
@@ -256,10 +256,10 @@ export function registerAiVisibilityV21(
     };
     const query = (body.query ?? '').trim();
     const model = (body.model ?? '').trim();
-    const baseUrl = (body.baseUrl ?? process.env.SIGNAL_LOCAL_MODEL_BASE_URL ?? '').trim();
+    const baseUrl = (body.baseUrl ?? process.env.OWNVERO_RANK_LOCAL_MODEL_BASE_URL ?? '').trim();
 
     if (!query || !model || !baseUrl) {
-      throw httpError(400, 'query, model, and baseUrl (or SIGNAL_LOCAL_MODEL_BASE_URL) are required.');
+      throw httpError(400, 'query, model, and baseUrl (or OWNVERO_RANK_LOCAL_MODEL_BASE_URL) are required.');
     }
 
     const profileFacts = ((project.businessProfile as { approvedFacts?: ApprovedCompanyFact[] } | null)?.approvedFacts) ?? [];

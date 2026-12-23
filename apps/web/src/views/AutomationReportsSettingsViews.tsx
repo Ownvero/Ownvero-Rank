@@ -19,7 +19,7 @@ import { Token } from '@astryxdesign/core/Token';
 import {
   authApi,
   formatCostPence,
-  signalApi,
+  ownveroRankApi,
   type IntegrationStatusItem,
   type MembershipRecord,
   type OverviewResponse,
@@ -29,7 +29,7 @@ import {
 } from '../api.js';
 import { ClientAccess } from '../components/ClientAccess.js';
 import { EmergencySuspensionCard, ProjectScopedAccessCard } from '../components/GovernanceControls.js';
-import { OriginToken, StatMetric } from '../components/SignalPrimitives.js';
+import { OriginToken, StatMetric } from '../components/RankPrimitives.js';
 
 // ============================================================================
 // 7. AUTOMATION SECTION (Central Assistant + 6 Specialists, Approvals, Schedules, Lab, Memory)
@@ -54,7 +54,7 @@ export function AutomationSection({
   const [notice, setNotice] = useState<{ status: 'info' | 'error'; text: string } | null>(null);
 
   // Workforce state
-  const [selectedAgent, setSelectedAgent] = useState('signal_assistant');
+  const [selectedAgent, setSelectedAgent] = useState('ownvero_rank_assistant');
   const [assistantPrompt, setAssistantPrompt] = useState('');
 
   // Approval publish state
@@ -80,7 +80,7 @@ export function AutomationSection({
   const [loopEvidence, setLoopEvidence] = useState(
     'Residential CCTV drain surveys in Kent start from £195 with a same-day WRc MSCC5 video report and fixed-fee repair quote.',
   );
-  const [loopTrace, setLoopTrace] = useState<Awaited<ReturnType<typeof signalApi.runOptimisationLoop>>['trace'] | null>(null);
+  const [loopTrace, setLoopTrace] = useState<Awaited<ReturnType<typeof ownveroRankApi.runOptimisationLoop>>['trace'] | null>(null);
 
   // Schedules state
   const [schedules, setSchedules] = useState<ScheduleRecord[]>([]);
@@ -91,9 +91,9 @@ export function AutomationSection({
   const [schedEvery, setSchedEvery] = useState('10080');
 
   // Adaptive vs Fixed Benchmark & Network state
-  const [benchmarkMeta, setBenchmarkMeta] = useState<Awaited<ReturnType<typeof signalApi.getAdaptiveBenchmark>> | null>(null);
+  const [benchmarkMeta, setBenchmarkMeta] = useState<Awaited<ReturnType<typeof ownveroRankApi.getAdaptiveBenchmark>> | null>(null);
   const benchmark = benchmarkMeta?.benchmark ?? null;
-  const [network, setNetwork] = useState<Awaited<ReturnType<typeof signalApi.getBenchmarkNetwork>> | null>(null);
+  const [network, setNetwork] = useState<Awaited<ReturnType<typeof ownveroRankApi.getBenchmarkNetwork>> | null>(null);
 
   useEffect(() => {
     if (labPrefill) {
@@ -104,7 +104,7 @@ export function AutomationSection({
 
   async function loadSchedules() {
     try {
-      const res = await signalApi.listSchedules(data.project.id);
+      const res = await ownveroRankApi.listSchedules(data.project.id);
       setSchedules(res.schedules);
     } catch {
       setNotice({ status: 'error', text: 'Could not refresh schedules. Reload before making changes.' });
@@ -113,8 +113,8 @@ export function AutomationSection({
 
   useEffect(() => {
     void loadSchedules();
-    void signalApi.getAdaptiveBenchmark().then(setBenchmarkMeta).catch(() => undefined);
-    void signalApi.getBenchmarkNetwork().then(setNetwork).catch(() => undefined);
+    void ownveroRankApi.getAdaptiveBenchmark().then(setBenchmarkMeta).catch(() => undefined);
+    void ownveroRankApi.getBenchmarkNetwork().then(setNetwork).catch(() => undefined);
   }, [data.project.id]);
 
   async function handleRunAgent(agentId: string, promptText: string) {
@@ -122,7 +122,7 @@ export function AutomationSection({
     setBusy(true);
     setNotice(null);
     try {
-      const res = await signalApi.runSpecialistTask(data.project.id, { agentId, prompt: promptText.trim() });
+      const res = await ownveroRankApi.runSpecialistTask(data.project.id, { agentId, prompt: promptText.trim() });
       setNotice({
         status: 'info',
         text: `${res.task.agentId.replace(/_/g, ' ')} finished (${res.task.status.replace(/_/g, ' ')}): ${res.task.summary ?? 'Task recorded.'}`,
@@ -140,7 +140,7 @@ export function AutomationSection({
     setBusy(true);
     setNotice(null);
     try {
-      await signalApi.cancelAutomationTask(taskId);
+      await ownveroRankApi.cancelAutomationTask(taskId);
       setNotice({ status: 'info', text: `Cancelled specialist task ${taskId}.` });
       await onRefresh();
     } catch (err) {
@@ -154,7 +154,7 @@ export function AutomationSection({
     setBusy(true);
     setNotice(null);
     try {
-      await signalApi.decideApproval(approvalId, decision, decisionNote);
+      await ownveroRankApi.decideApproval(approvalId, decision, decisionNote);
       setNotice({ status: 'info', text: `Approval ${approvalId} marked as ${decision.replace(/_/g, ' ')}.` });
       await onRefresh();
     } catch (err) {
@@ -168,7 +168,7 @@ export function AutomationSection({
     setBusy(true);
     setNotice(null);
     try {
-      const res = await signalApi.publishApprovalExternal(approvalId, { connectorId: connectorId ?? undefined });
+      const res = await ownveroRankApi.publishApprovalExternal(approvalId, { connectorId: connectorId ?? undefined });
       const outcome = res.receipt.confirmation === 'wordpress_published' ? 'WordPress content verified' :
         res.receipt.confirmation === 'pull_request_opened' ? 'Pull request opened' : 'Webhook acknowledged';
       setNotice({ status: 'info', text: outcome + ' · ' + res.receipt.externalUrl });
@@ -185,7 +185,7 @@ export function AutomationSection({
     setBusy(true);
     setNotice(null);
     try {
-      const res = await signalApi.rollbackApprovalExternal(approvalId);
+      const res = await ownveroRankApi.rollbackApprovalExternal(approvalId);
       setNotice({ status: 'info', text: res.rollback.details });
       await onRefresh();
     } catch (err) {
@@ -199,7 +199,7 @@ export function AutomationSection({
     if (!window.confirm('Confirm you checked the remote system and restored or verified the pre-publication state. This retires the approval without sending another request.')) return;
     setBusy(true);
     try {
-      await signalApi.reconcileApproval(approvalId, version, decisionNote.trim());
+      await ownveroRankApi.reconcileApproval(approvalId, version, decisionNote.trim());
       setDecisionNote('');
       setNotice({ status: 'info', text: 'Owner check recorded. The draft needs a new approval.' });
       await onRefresh();
@@ -214,7 +214,7 @@ export function AutomationSection({
     setBusy(true);
     setNotice(null);
     try {
-      const res = await signalApi.runOptimisationLoop(data.project.id, {
+      const res = await ownveroRankApi.runOptimisationLoop(data.project.id, {
         query: loopQuery.trim(),
         engine: loopEngine,
         intent: 'commercial',
@@ -244,8 +244,8 @@ export function AutomationSection({
     setBusy(true);
     setNotice(null);
     try {
-      if (remove) await signalApi.deleteSchedule(row.id);
-      else await signalApi.toggleSchedule(row.id, !row.enabled);
+      if (remove) await ownveroRankApi.deleteSchedule(row.id);
+      else await ownveroRankApi.toggleSchedule(row.id, !row.enabled);
       await loadSchedules();
     } catch (err) {
       setNotice({ status: 'error', text: err instanceof Error ? err.message : 'Unable to change schedule.' });
@@ -266,11 +266,11 @@ export function AutomationSection({
           : { format: 'html', dataset: 'executive' },
       };
       if (meteredSchedule) {
-        const preview = await signalApi.previewSchedule(data.project.id, input);
+        const preview = await ownveroRankApi.previewSchedule(data.project.id, input);
         if (!window.confirm('Allow recurring provider requests every ' + Number(schedEvery) / 60 + ' hours? Estimated reservation per run is ' +
           preview.estimatedCostCents + ' USD cents. Actual provider charges may differ. The first run is due immediately.')) return;
       }
-      await signalApi.createSchedule(data.project.id, input);
+      await ownveroRankApi.createSchedule(data.project.id, input);
       setNotice({ status: 'info', text: `Created recurring ${schedJobType.replace(/_/g, ' ')} schedule.` });
       await loadSchedules();
     } catch (err) {
@@ -404,7 +404,7 @@ export function AutomationSection({
                                 isDisabled={busy}
                                 onClick={() => {
                                   setBusy(true);
-                                  void signalApi
+                                  void ownveroRankApi
                                     .retryAutomationTask(t.id)
                                     .then(() => {
                                       setNotice({ status: 'info', text: `Retried task "${t.title}".` });
@@ -449,7 +449,7 @@ export function AutomationSection({
                               variant="secondary"
                               size="sm"
                               onClick={() =>
-                                void signalApi
+                                void ownveroRankApi
                                   .downloadReport(repId, `${repId}.html`)
                                   .catch((err) => setNotice({ status: 'error', text: err instanceof Error ? err.message : 'Download failed.' }))
                               }
@@ -760,7 +760,7 @@ export function AutomationSection({
                         isDisabled={busy}
                         onClick={() => {
                           setBusy(true);
-                          void signalApi
+                          void ownveroRankApi
                             .rollbackStrategy(s.id)
                             .then((res) => {
                               setNotice({
@@ -809,7 +809,7 @@ export function ReportsSection({
   data: OverviewResponse;
   onRefresh: () => Promise<void>;
 }) {
-  const [reports, setReports] = useState<Awaited<ReturnType<typeof signalApi.listReports>>['reports']>([]);
+  const [reports, setReports] = useState<Awaited<ReturnType<typeof ownveroRankApi.listReports>>['reports']>([]);
   const defaultSource = data.project.dataOrigin === 'demo_seed' ? 'demo_seed' : 'live_observed';
   const [selection, setSelection] = useState<{project: string; source: 'live_observed' | 'imported' | 'demo_seed'}>();
   const reportSource = selection?.project === data.project.id ? selection.source : defaultSource;
@@ -827,7 +827,7 @@ export function ReportsSection({
 
   async function loadReports() {
     try {
-      const res = await signalApi.listReports(data.project.id);
+      const res = await ownveroRankApi.listReports(data.project.id);
       setReports(res.reports);
     } catch {
       setNotice({ status: 'error', text: 'Unable to refresh the report archive.' });
@@ -859,9 +859,9 @@ export function ReportsSection({
     setBusy(true);
     setNotice(null);
     try {
-      const res = await signalApi.generateReport(data.project.id, { format: 'pdf', dataset: 'executive', source: reportSource });
+      const res = await ownveroRankApi.generateReport(data.project.id, { format: 'pdf', dataset: 'executive', source: reportSource });
       setNotice({ status: 'info', text: `Generated binary PDF report "${res.report.title}".` });
-      await signalApi.downloadReport(res.report.id, `${res.report.id}.pdf`);
+      await ownveroRankApi.downloadReport(res.report.id, `${res.report.id}.pdf`);
       await loadReports();
     } catch (err) {
       setNotice({ status: 'error', text: err instanceof Error ? err.message : 'Unable to generate PDF report.' });
@@ -874,7 +874,7 @@ export function ReportsSection({
     setBusy(true);
     setNotice(null);
     try {
-      const res = await signalApi.generateReport(data.project.id, { format: 'html', dataset: 'executive', source: reportSource });
+      const res = await ownveroRankApi.generateReport(data.project.id, { format: 'html', dataset: 'executive', source: reportSource });
       setNotice({ status: 'info', text: `Generated white-label HTML report "${res.report.title}".` });
       if (res.payloadText) openHtmlPrintPreview(res.payloadText);
       await loadReports();
@@ -889,7 +889,7 @@ export function ReportsSection({
     setBusy(true);
     setNotice(null);
     try {
-      await signalApi.createSchedule(data.project.id, {
+      await ownveroRankApi.createSchedule(data.project.id, {
         jobType: 'report_generate',
         everyMinutes: 10080,
         payload: { format: 'html', dataset: 'executive' },
@@ -906,8 +906,8 @@ export function ReportsSection({
     setBusy(true);
     setNotice(null);
     try {
-      const res = await signalApi.generateReport(data.project.id, { format, dataset: csvDataset });
-      if (format === 'xlsx') await signalApi.downloadReport(res.report.id,`${data.project.slug}-${csvDataset}.xlsx`);
+      const res = await ownveroRankApi.generateReport(data.project.id, { format, dataset: csvDataset });
+      if (format === 'xlsx') await ownveroRankApi.downloadReport(res.report.id,`${data.project.slug}-${csvDataset}.xlsx`);
       else downloadFile(`${data.project.slug}-${csvDataset}.csv`, res.payloadText ?? '', 'text/csv;charset=utf-8');
       setNotice({ status: 'info', text: `Exported ${csvDataset} dataset as ${format.toUpperCase()}.` });
       await loadReports();
@@ -923,7 +923,7 @@ export function ReportsSection({
     setBusy(true);
     setNotice(null);
     try {
-      const res = await signalApi.runProspectAudit({
+      const res = await ownveroRankApi.runProspectAudit({
         url: prospectUrl.trim(),
         prospectName: prospectName.trim() || undefined,
         ...(prospectHtml.trim() ? { html: prospectHtml } : {}),
@@ -941,14 +941,14 @@ export function ReportsSection({
     }
   }
 
-  async function handleRecordOvelio() {
+  async function handleRecordOwnveroCrm() {
     setBusy(true);
     setNotice(null);
     try {
       if (!ovRef.trim() || !/^\d+(?:\.\d{1,2})?$/.test(ovValue.trim()) || Number(ovValue) > 21_474_836.47) {
         throw new Error('Enter an external reference and a non-negative value with up to two decimal places.');
       }
-      const outcome = await signalApi.ingestOvelioEvent(data.project.id, {
+      const outcome = await ownveroRankApi.ingestOwnveroCrmEvent(data.project.id, {
         externalRef: ovRef.trim(),
         eventType: ovEventType,
         referrer: ovReferrer.trim(),
@@ -1086,7 +1086,7 @@ export function ReportsSection({
             <TextInput label={`Value (${currency})`} value={ovValue} onChange={setOvValue} size="sm" />
             <TextInput label="Landing URL" value={ovLanding} onChange={setOvLanding} size="sm" />
             <Stack justify="end">
-              <Button label="Record event" variant="primary" size="sm" isDisabled={busy} onClick={() => void handleRecordOvelio()} />
+              <Button label="Record event" variant="primary" size="sm" isDisabled={busy} onClick={() => void handleRecordOwnveroCrm()} />
             </Stack>
           </Grid>
           <Table
@@ -1119,7 +1119,7 @@ export function ReportsSection({
                   variant="secondary"
                   size="sm"
                   onClick={() =>
-                    void signalApi
+                    void ownveroRankApi
                       .downloadReport(r.id, `${r.id}.${r.format}`)
                       .catch((err) => setNotice({ status: 'error', text: err instanceof Error ? err.message : 'Unable to download report.' }))
                   }
@@ -1206,14 +1206,14 @@ export function SettingsSection({
   const [mintedToken, setMintedToken] = useState<string | null>(null);
 
   // Branding, license & tenant state
-  const [tenant, setTenant] = useState<Awaited<ReturnType<typeof signalApi.getTenant>>['tenant'] | null>(null);
-  const [license, setLicense] = useState<Awaited<ReturnType<typeof signalApi.getTenant>>['tenant']['license'] | null>(null);
+  const [tenant, setTenant] = useState<Awaited<ReturnType<typeof ownveroRankApi.getTenant>>['tenant'] | null>(null);
+  const [license, setLicense] = useState<Awaited<ReturnType<typeof ownveroRankApi.getTenant>>['tenant']['license'] | null>(null);
   const [licenseKeyInput, setLicenseKeyInput] = useState('');
   const [brandName, setBrandName] = useState('Ownvero Rank Search Intelligence');
   const [reportFooter, setReportFooter] = useState('Generated by Ownvero Rank · Evidence-led Search Intelligence');
 
   // Audit logs
-  const [auditLogs, setAuditLogs] = useState<Awaited<ReturnType<typeof signalApi.listAuditLogs>>['auditLogs']>([]);
+  const [auditLogs, setAuditLogs] = useState<Awaited<ReturnType<typeof ownveroRankApi.listAuditLogs>>['auditLogs']>([]);
 
   async function loadProjectConnectors() {
     if (!activeProjectId) {
@@ -1221,7 +1221,7 @@ export function SettingsSection({
       return;
     }
     try {
-      const res = await signalApi.listConnectors(activeProjectId);
+      const res = await ownveroRankApi.listConnectors(activeProjectId);
       setProjectConnectors(res.connectors);
     } catch {
       setProjectConnectors([]);
@@ -1231,7 +1231,7 @@ export function SettingsSection({
   async function loadAdminData() {
     try {
       const [tRes, mRes, tokRes] = await Promise.all([
-        signalApi.getTenant(),
+        ownveroRankApi.getTenant(),
         authApi.listMembers().catch(() => ({ members: [] })),
         authApi.listTokens().catch(() => ({ tokens: [] })),
       ]);
@@ -1241,7 +1241,7 @@ export function SettingsSection({
       if (tRes.tenant.whiteLabelBrand?.reportFooter) setReportFooter(tRes.tenant.whiteLabelBrand.reportFooter);
       setMembers(mRes.members);
       setTokens(tokRes.tokens);
-      const logs = await signalApi.listAuditLogs().catch(() => ({ auditLogs: [] }));
+      const logs = await ownveroRankApi.listAuditLogs().catch(() => ({ auditLogs: [] }));
       setAuditLogs(logs.auditLogs);
     } catch {
       // ignore if viewer lacks admin permissions
@@ -1261,7 +1261,7 @@ export function SettingsSection({
     setBusy(true);
     setNotice(null);
     try {
-      const res = await signalApi.activateLicense(licenseKeyInput.trim());
+      const res = await ownveroRankApi.activateLicense(licenseKeyInput.trim());
       setLicenseKeyInput('');
       setNotice({ status: 'info', text: `Activated offline perpetual ${res.license.tier} license (${res.license.verificationMode ?? 'verified'}).` });
       await loadAdminData();
@@ -1278,7 +1278,7 @@ export function SettingsSection({
     setNotice(null);
     const meta = integrations.find((i) => i.provider === selectedProvider);
     try {
-      await signalApi.storeSecret({
+      await ownveroRankApi.storeSecret({
         provider: selectedProvider,
         keyName: meta?.keyName ?? 'api_key',
         value: secretValue.trim(),
@@ -1300,7 +1300,7 @@ export function SettingsSection({
     setBusy(true);
     setNotice(null);
     try {
-      const res = await signalApi.testIntegration(provider, undefined, activeProjectId || undefined);
+      const res = await ownveroRankApi.testIntegration(provider, undefined, activeProjectId || undefined);
       setNotice({
         status: res.ok || res.status === 'unverified' ? 'info' : 'error',
         text: `${provider}: ${res.message} (${res.latencyMs}ms)`,
@@ -1320,7 +1320,7 @@ export function SettingsSection({
     setBusy(true);
     setNotice(null);
     try {
-      await signalApi.revokeSecret(provider, storedKeyName ?? keyName, projectId ?? undefined);
+      await ownveroRankApi.revokeSecret(provider, storedKeyName ?? keyName, projectId ?? undefined);
       setNotice({ status: 'info', text: `Revoked encrypted credential for ${provider}.` });
       await onRefreshIntegrations();
     } catch (err) {
@@ -1341,9 +1341,9 @@ export function SettingsSection({
         connKind === 'wordpress'
           ? { siteUrl: connTarget.trim() }
           : connKind === 'github_pr'
-            ? { owner, repo, baseBranch: 'main', filePath: 'content/signal-update.md' }
+            ? { owner, repo, baseBranch: 'main', filePath: 'content/ownvero-rank-update.md' }
             : { endpointUrl: connTarget.trim() };
-      await signalApi.createConnector(activeProjectId, { kind: connKind, name: connName.trim(), config });
+      await ownveroRankApi.createConnector(activeProjectId, { kind: connKind, name: connName.trim(), config });
       setConnName('');
       setConnTarget('');
       setNotice({ status: 'info', text: `Created ${connKind} publishing connector.` });
@@ -1398,7 +1398,7 @@ export function SettingsSection({
     setBusy(true);
     setNotice(null);
     try {
-      await signalApi.updateBranding({ brandName, reportFooter });
+      await ownveroRankApi.updateBranding({ brandName, reportFooter });
       setNotice({ status: 'info', text: 'Updated white-label branding for all client and prospect reports.' });
       await loadAdminData();
     } catch (err) {
@@ -1411,12 +1411,12 @@ export function SettingsSection({
   async function handleExportBackup() {
     setBusy(true);
     try {
-      const bundle = await signalApi.exportBackup();
+      const bundle = await ownveroRankApi.exportBackup();
       const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `signal-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `ownvero-rank-backup-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
       setNotice({ status: 'info', text: 'Downloaded an encrypted backup. Keep the original master key separately.' });
@@ -1568,7 +1568,7 @@ export function SettingsSection({
                           isDisabled={busy}
                           onClick={() => {
                             setBusy(true);
-                            void signalApi
+                            void ownveroRankApi
                               .deleteConnector(activeProjectId, c.id)
                               .then(() => {
                                 setNotice({ status: 'info', text: `Disconnected connector "${c.name}".` });
@@ -1697,7 +1697,7 @@ export function SettingsSection({
             <Stack direction="vertical" gap={3}>
               <Text type="large" size="base" weight="medium">Create tenant-scoped API token</Text>
               <Text type="supporting" size="sm" color="secondary">
-                Use for the Ownvero Rank MCP server (`SIGNAL_API_TOKEN`), CI pipelines, or headless workers. Tokens are shown once and stored hashed.
+                Use for the Ownvero Rank MCP server (`OWNVERO_RANK_API_TOKEN`), CI pipelines, or headless workers. Tokens are shown once and stored hashed.
               </Text>
               <TextInput label="Token name" value={tokenName} onChange={setTokenName} />
               <Selector
@@ -1792,7 +1792,7 @@ export function SettingsSection({
                       variant="ghost"
                       size="sm"
                       onClick={() =>
-                        void signalApi
+                        void ownveroRankApi
                           .deleteSavedView(v.id)
                           .then(onRefreshSavedViews)
                           .catch((err) => setNotice({ status: 'error', text: err instanceof Error ? err.message : 'Unable to delete saved view.' }))

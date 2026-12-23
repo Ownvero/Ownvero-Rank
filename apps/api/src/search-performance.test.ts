@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { auditLogs, createTestDatabase, createUser, DEMO_TENANT_ID as tenant, eq, exportTenantBackup,
-  restoreTenantBackup, searchPerformance, seedDemoWorkspace, upsertMembership, type DatabaseHandle } from '@signal/db';
+  restoreTenantBackup, searchPerformance, seedDemoWorkspace, upsertMembership, type DatabaseHandle } from '@ownvero-rank/db';
 import { buildApiServer } from './app.js';
 
 describe('Imported Search Console evidence', () => {
@@ -14,7 +14,7 @@ describe('Imported Search Console evidence', () => {
   const root = '/api/projects/proj_demo_drainage/search-performance';
   const header = 'Date,Query,Page,Clicks,Impressions,Position';
   const landing = 'https://harbourline.example/service';
-  const headers = (cookie = owner, id = tenant) => ({ cookie, 'x-signal-tenant': id, 'x-requested-with': 'signal' });
+  const headers = (cookie = owner, id = tenant) => ({ cookie, 'x-ownvero-rank-tenant': id, 'x-requested-with': 'ownvero-rank' });
   const date = (i: number) => '2025-03-' + String(i).padStart(2, '0');
   const upload = (csv: string, cookie = owner) => app.inject({ method: 'POST', url: root + '/import', headers: headers(cookie), payload: { csv } });
   const grid = (input: object = {}) => app.inject({ method: 'POST', url: root, headers: headers(viewer), payload: { range: '7d', ...input } });

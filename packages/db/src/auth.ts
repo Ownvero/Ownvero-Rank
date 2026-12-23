@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { and, asc, eq, gt, isNull, or, sql } from 'drizzle-orm';
-import { isRole, minRole, type Role, type TenantContext } from '@signal/contracts';
-import type { SignalDb } from './client.js';
+import { isRole, minRole, type Role, type TenantContext } from '@ownvero-rank/contracts';
+import type { OwnveroRankDb } from './client.js';
 import { hashPassword, verifyPassword } from './crypto.js';
 import { apiTokens, memberships, projectMemberships, projects, sessions, tenants, users } from './schema.js';
 
@@ -78,13 +78,13 @@ export interface AuthenticatedUser {
   name: string;
 }
 
-export async function countUsers(db: SignalDb): Promise<number> {
+export async function countUsers(db: OwnveroRankDb): Promise<number> {
   const [row] = await db.select({ n: sql<number>`count(*)::int` }).from(users);
   return Number(row?.n ?? 0);
 }
 
 export async function createUser(
-  db: SignalDb,
+  db: OwnveroRankDb,
   input: { email: string; name: string; password: string },
 ): Promise<AuthenticatedUser> {
   assertCredentialsInput(input.email, input.password, input.name);
@@ -96,7 +96,7 @@ export async function createUser(
   return { id, email, name: input.name.trim() };
 }
 
-export async function createTenant(db: SignalDb, input: { name: string }): Promise<{ id: string; name: string }> {
+export async function createTenant(db: OwnveroRankDb, input: { name: string }): Promise<{ id: string; name: string }> {
   const name = input.name.trim();
   if (!name) throw new AuthError('INVALID_INPUT', 'Workspace name is required');
   const id = newId('ten');
@@ -112,7 +112,7 @@ export async function createTenant(db: SignalDb, input: { name: string }): Promi
 }
 
 export async function upsertMembership(
-  db: SignalDb,
+  db: OwnveroRankDb,
   tenantId: string,
   userId: string,
   role: Role,
@@ -133,7 +133,7 @@ export async function upsertMembership(
  * Refuses once any user exists, so it cannot be used to mint a second owner.
  */
 export async function bootstrapFirstOwner(
-  db: SignalDb,
+  db: OwnveroRankDb,
   input: { email: string; name: string; password: string; workspaceName: string },
 ): Promise<{ user: AuthenticatedUser; tenantId: string }> {
   if ((await countUsers(db)) > 0) {
@@ -145,7 +145,7 @@ export async function bootstrapFirstOwner(
   return { user, tenantId: tenant.id };
 }
 
-export async function verifyLogin(db: SignalDb, email: string, password: string): Promise<AuthenticatedUser> {
+export async function verifyLogin(db: OwnveroRankDb, email: string, password: string): Promise<AuthenticatedUser> {
   const [row] = await db.select().from(users).where(eq(users.email, normalizeEmail(email)));
   const ok = verifyPassword(password, row?.passwordHash ?? DUMMY_PASSWORD_HASH);
   if (!row || !ok || row.disabledAt) {
@@ -155,7 +155,7 @@ export async function verifyLogin(db: SignalDb, email: string, password: string)
 }
 
 export async function createSession(
-  db: SignalDb,
+  db: OwnveroRankDb,
   userId: string,
   meta?: { userAgent?: string },
 ): Promise<{ token: string; expiresAt: Date }> {
@@ -170,15 +170,15 @@ export async function createSession(
   return { token, expiresAt };
 }
 
-export async function revokeSession(db: SignalDb, token: string): Promise<void> {
+export async function revokeSession(db: OwnveroRankDb, token: string): Promise<void> {
   await db.delete(sessions).where(eq(sessions.tokenHash, hashToken(token)));
 }
 
-export async function revokeAllSessionsForUser(db: SignalDb, userId: string): Promise<void> {
+export async function revokeAllSessionsForUser(db: OwnveroRankDb, userId: string): Promise<void> {
   await db.delete(sessions).where(eq(sessions.userId, userId));
 }
 
-export async function resolveSessionUser(db: SignalDb, token: string): Promise<AuthenticatedUser | null> {
+export async function resolveSessionUser(db: OwnveroRankDb, token: string): Promise<AuthenticatedUser | null> {
   if (!token.startsWith(SESSION_PREFIX)) return null;
   const tokenHash = hashToken(token);
   const [row] = await db
@@ -194,7 +194,7 @@ export async function resolveSessionUser(db: SignalDb, token: string): Promise<A
   return { id: row.id, email: row.email, name: row.name };
 }
 
-export async function listMemberships(db: SignalDb, userId: string): Promise<Array<MembershipSummary & { projectScoped: boolean }>> {
+export async function listMemberships(db: OwnveroRankDb, userId: string): Promise<Array<MembershipSummary & { projectScoped: boolean }>> {
   const rows = await db
     .select({
       tenantId: memberships.tenantId,
@@ -210,7 +210,7 @@ export async function listMemberships(db: SignalDb, userId: string): Promise<Arr
 }
 
 async function resolveProjectScope(
-  db: SignalDb,
+  db: OwnveroRankDb,
   tenantId: string,
   userId: string,
   role: Role,
@@ -238,7 +238,7 @@ async function resolveProjectScope(
  * it must match an existing membership, and the role always comes from that membership.
  */
 export async function resolveTenantContext(
-  db: SignalDb,
+  db: OwnveroRankDb,
   userId: string,
   requestedTenantId?: string,
 ): Promise<TenantContext | null> {
@@ -258,7 +258,7 @@ export async function resolveTenantContext(
 }
 
 export async function createApiToken(
-  db: SignalDb,
+  db: OwnveroRankDb,
   ctx: TenantContext,
   input: { name: string; role?: Role; expiresInDays?: number },
 ): Promise<{ id: string; token: string; role: Role; expiresAt: Date | null }> {
@@ -277,7 +277,7 @@ export async function createApiToken(
 }
 
 /** Resolves an API token to a tenant context, re-capping its role by the creator's live membership. */
-export async function resolveApiToken(db: SignalDb, token: string): Promise<TenantContext | null> {
+export async function resolveApiToken(db: OwnveroRankDb, token: string): Promise<TenantContext | null> {
   if (!token.startsWith(API_TOKEN_PREFIX)) return null;
   const [row] = await db
     .select({
@@ -315,7 +315,7 @@ export async function resolveApiToken(db: SignalDb, token: string): Promise<Tena
   };
 }
 
-export async function listApiTokens(db: SignalDb, ctx: TenantContext) {
+export async function listApiTokens(db: OwnveroRankDb, ctx: TenantContext) {
   return db
     .select({
       id: apiTokens.id,
@@ -332,7 +332,7 @@ export async function listApiTokens(db: SignalDb, ctx: TenantContext) {
 }
 
 /** Members revoke their own tokens; members:manage roles may revoke any token in the tenant. */
-export async function revokeApiToken(db: SignalDb, ctx: TenantContext, tokenId: string, canManageAll: boolean): Promise<boolean> {
+export async function revokeApiToken(db: OwnveroRankDb, ctx: TenantContext, tokenId: string, canManageAll: boolean): Promise<boolean> {
   const scope = canManageAll
     ? and(eq(apiTokens.id, tokenId), eq(apiTokens.tenantId, ctx.tenantId))
     : and(eq(apiTokens.id, tokenId), eq(apiTokens.tenantId, ctx.tenantId), eq(apiTokens.userId, ctx.userId));
@@ -342,7 +342,7 @@ export async function revokeApiToken(db: SignalDb, ctx: TenantContext, tokenId: 
   return true;
 }
 
-export async function listTenantMembers(db: SignalDb, tenantId: string) {
+export async function listTenantMembers(db: OwnveroRankDb, tenantId: string) {
   return db
     .select({
       userId: users.id,
@@ -358,7 +358,7 @@ export async function listTenantMembers(db: SignalDb, tenantId: string) {
     .orderBy(asc(memberships.createdAt));
 }
 
-export async function listProjectMemberships(db: SignalDb, tenantId: string, filterUserId?: string) {
+export async function listProjectMemberships(db: OwnveroRankDb, tenantId: string, filterUserId?: string) {
   const cond = filterUserId
     ? and(eq(projectMemberships.tenantId, tenantId), eq(projectMemberships.userId, filterUserId))
     : eq(projectMemberships.tenantId, tenantId);
@@ -382,7 +382,7 @@ export async function listProjectMemberships(db: SignalDb, tenantId: string, fil
 }
 
 export async function upsertProjectMembership(
-  db: SignalDb,
+  db: OwnveroRankDb,
   input: { tenantId: string; projectId: string; userId: string; role: Role; grantedBy: string },
 ): Promise<void> {
   const [proj] = await db.select({ id: projects.id }).from(projects).where(and(eq(projects.id, input.projectId), eq(projects.tenantId, input.tenantId)));
@@ -405,7 +405,7 @@ export async function upsertProjectMembership(
     });
 }
 
-export async function removeProjectMembership(db: SignalDb, tenantId: string, projectId: string, userId: string): Promise<void> {
+export async function removeProjectMembership(db: OwnveroRankDb, tenantId: string, projectId: string, userId: string): Promise<void> {
   await db.delete(projectMemberships).where(and(
     eq(projectMemberships.tenantId, tenantId),
     eq(projectMemberships.projectId, projectId),
@@ -413,7 +413,7 @@ export async function removeProjectMembership(db: SignalDb, tenantId: string, pr
   ));
 }
 
-async function countOwners(db: SignalDb, tenantId: string): Promise<number> {
+async function countOwners(db: OwnveroRankDb, tenantId: string): Promise<number> {
   const [row] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(memberships)
@@ -421,7 +421,7 @@ async function countOwners(db: SignalDb, tenantId: string): Promise<number> {
   return Number(row?.n ?? 0);
 }
 
-export async function getMembershipRole(db: SignalDb, tenantId: string, userId: string): Promise<Role | null> {
+export async function getMembershipRole(db: OwnveroRankDb, tenantId: string, userId: string): Promise<Role | null> {
   const [row] = await db
     .select({ role: memberships.role })
     .from(memberships)
@@ -430,21 +430,21 @@ export async function getMembershipRole(db: SignalDb, tenantId: string, userId: 
 }
 
 /** Changing or removing a member must never leave a tenant without an owner. */
-export async function assertOwnerRemains(db: SignalDb, tenantId: string, userId: string, nextRole: Role | null) {
+export async function assertOwnerRemains(db: OwnveroRankDb, tenantId: string, userId: string, nextRole: Role | null) {
   const current = await getMembershipRole(db, tenantId, userId);
   if (current === 'owner' && nextRole !== 'owner' && (await countOwners(db, tenantId)) <= 1) {
     throw new AuthError('LAST_OWNER', 'A workspace must keep at least one owner', 409);
   }
 }
 
-export async function removeMembership(db: SignalDb, tenantId: string, userId: string): Promise<void> {
+export async function removeMembership(db: OwnveroRankDb, tenantId: string, userId: string): Promise<void> {
   await assertOwnerRemains(db, tenantId, userId, null);
   await db.delete(projectMemberships).where(and(eq(projectMemberships.tenantId, tenantId), eq(projectMemberships.userId, userId)));
   await db.delete(memberships).where(and(eq(memberships.tenantId, tenantId), eq(memberships.userId, userId)));
   await db.update(apiTokens).set({ revokedAt: new Date() }).where(and(eq(apiTokens.tenantId, tenantId), eq(apiTokens.userId, userId)));
 }
 
-export async function findUserByEmail(db: SignalDb, email: string) {
+export async function findUserByEmail(db: OwnveroRankDb, email: string) {
   const [row] = await db.select({ id: users.id, email: users.email, name: users.name }).from(users).where(eq(users.email, normalizeEmail(email)));
   return row ?? null;
 }

@@ -13,9 +13,9 @@ import {
   verifyPassword,
 } from './index.js';
 
-describe('@signal/db', () => {
+describe('@ownvero-rank/db', () => {
   it('encrypts and decrypts secrets with AES-256-GCM and rejects tampering', () => {
-    const key = 'signal-test-master-key-2026-secure';
+    const key = 'ownvero-rank-test-master-key-2026-secure';
     const enc = encryptSecret('sk-live-secret-123', key);
     expect(enc.ciphertext).not.toContain('sk-live-secret-123');
     expect(decryptSecret(enc, key)).toBe('sk-live-secret-123');

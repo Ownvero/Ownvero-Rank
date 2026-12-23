@@ -1,6 +1,6 @@
 # Ownvero Rank V2 completion register
 
-Working branch [completion/signal-v2](https://github.com/Ownvero/Seo-Signal/tree/completion/signal-v2), from [dfc788c7](https://github.com/Ownvero/Seo-Signal/pull/3), 14 December 2026. This addendum supersedes individual rows of [coverage](COVERAGE.md) where evidence is newer. No production use or distribution is authorised by a test result.
+Working branch [completion/ownvero-rank-v2](https://github.com/Ownvero/Ownvero-Rank/tree/completion/ownvero-rank-v2), from [dfc788c7](https://github.com/Ownvero/Ownvero-Rank/pull/3), 14 December 2026. This addendum supersedes individual rows of [coverage](COVERAGE.md) where evidence is newer. No production use or distribution is authorised by a test result.
 
 ## Release decision · PARTIAL
 
@@ -80,7 +80,7 @@ Each status applies to the full requested area. A passing local component does n
 
 ## Ownvero Rank V2.1 Addendum (15 December 2026)
 
-Branch `completion/signal-v2.1` (from `06bad116673b3d8477063e0be8e371095592eef3`) reconciles the software deficiencies reported above while preserving the honest separation between locally verified engineering controls and externally blocked live/legal gates. See [V2.1-COMPLETION.md](V2.1-COMPLETION.md) for the complete register, exact commit SHAs, and benchmark tables.
+Branch `completion/ownvero-rank-v2.1` (from `06bad116673b3d8477063e0be8e371095592eef3`) reconciles the software deficiencies reported above while preserving the honest separation between locally verified engineering controls and externally blocked live/legal gates. See [V2.1-COMPLETION.md](V2.1-COMPLETION.md) for the complete register, exact commit SHAs, and benchmark tables.
 
 - **D13 (Scale & Performance) -> VERIFIED (local PostgreSQL 16.16)**: Statement-triggered page intelligence snapshots (`0015_v21_scale_and_governance`), GIN brand-citation index, and SQL executive summaries reduced 100,000-URL `attention` p95 from `4,270.09 ms` (and `19,283.69 ms` on shared host) to **`14.98 ms`** (285x faster p95), `filtered` p95 to **`255.17 ms`**, and `detail` p95 to **`18.73 ms`** with 100% parity across all segment counts, rows, and evidence assertions.
 - **Governance, Client Isolation & Serving Edge -> VERIFIED**: Added project-scoped staff and named `'client'` roles enforced across API, downloads, portfolio, API tokens, and MCP tools; added one-click global emergency suspension (`HTTP 423` + worker fail-closed); added optional dual-approval cosign for destructive deletions; hardened `deploy/nginx.conf` with strict CSP, `/assets/` headers, `server_tokens off`, and `2m` global / `16m` restore-only upload caps.

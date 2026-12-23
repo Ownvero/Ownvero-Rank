@@ -5,7 +5,7 @@ function jsonResp(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 }
 
-describe('@signal/ai-visibility multi-engine contract adapters', () => {
+describe('@ownvero-rank/ai-visibility multi-engine contract adapters', () => {
   const baseReq = {
     projectId: 'proj_1',
     query: 'best screenwriting software for UK TV writers',

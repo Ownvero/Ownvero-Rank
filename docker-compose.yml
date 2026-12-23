@@ -3,15 +3,15 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: signal
+      POSTGRES_USER: ownvero_rank
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
-      POSTGRES_DB: signal
+      POSTGRES_DB: ownvero_rank
     ports:
       - "127.0.0.1:5432:5432" # never expose Postgres publicly
     volumes:
-      - signal_pgdata:/var/lib/postgresql/data
+      - ownvero_rank_pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U signal -d signal"]
+      test: ["CMD-SHELL", "pg_isready -U ownvero_rank -d signal"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -29,11 +29,11 @@ services:
       NODE_ENV: production
       PORT: "4000"
       HOST: "0.0.0.0"
-      DATABASE_URL: postgres://signal:${POSTGRES_PASSWORD}@postgres:5432/signal
-      SIGNAL_MASTER_KEY: ${SIGNAL_MASTER_KEY:?Set SIGNAL_MASTER_KEY (openssl rand -base64 48)}
-      SIGNAL_BOOTSTRAP_TOKEN: ${SIGNAL_BOOTSTRAP_TOKEN:?Set SIGNAL_BOOTSTRAP_TOKEN to claim the first owner account}
-      SIGNAL_ALLOWED_ORIGINS: ${SIGNAL_ALLOWED_ORIGINS:-}
-      SIGNAL_LICENSE_PUBLIC_KEY: ${SIGNAL_LICENSE_PUBLIC_KEY:-}
+      DATABASE_URL: postgres://ownvero_rank:${POSTGRES_PASSWORD}@postgres:5432/ownvero_rank
+      OWNVERO_RANK_MASTER_KEY: ${OWNVERO_RANK_MASTER_KEY:?Set OWNVERO_RANK_MASTER_KEY (openssl rand -base64 48)}
+      OWNVERO_RANK_BOOTSTRAP_TOKEN: ${OWNVERO_RANK_BOOTSTRAP_TOKEN:?Set OWNVERO_RANK_BOOTSTRAP_TOKEN to claim the first owner account}
+      OWNVERO_RANK_ALLOWED_ORIGINS: ${OWNVERO_RANK_ALLOWED_ORIGINS:-}
+      OWNVERO_RANK_LICENSE_PUBLIC_KEY: ${OWNVERO_RANK_LICENSE_PUBLIC_KEY:-}
       CRON_SECRET: ${CRON_SECRET:-}
     ports:
       - "127.0.0.1:4000:4000" # put a TLS reverse proxy in front for remote access
@@ -57,8 +57,8 @@ services:
         condition: service_healthy
     environment:
       NODE_ENV: production
-      DATABASE_URL: postgres://signal:${POSTGRES_PASSWORD}@postgres:5432/signal
-      SIGNAL_MASTER_KEY: ${SIGNAL_MASTER_KEY:?Set SIGNAL_MASTER_KEY}
+      DATABASE_URL: postgres://ownvero_rank:${POSTGRES_PASSWORD}@postgres:5432/ownvero_rank
+      OWNVERO_RANK_MASTER_KEY: ${OWNVERO_RANK_MASTER_KEY:?Set OWNVERO_RANK_MASTER_KEY}
     command: ["node", "apps/api/dist/worker.mjs"]
     healthcheck:
       test: ["CMD", "node", "-e", "process.exit(0)"]
@@ -94,4 +94,4 @@ services:
     command: ["python3", "worker.py"]
 
 volumes:
-  signal_pgdata:
+  ownvero_rank_pgdata:

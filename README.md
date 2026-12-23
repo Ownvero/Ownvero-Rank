@@ -15,24 +15,24 @@ Ownvero Rank connects site audits, search terms, AI answers and conversion event
 ```bash
 pnpm install
 # Optional: enable fictional demo workspaces (development only; ignored in NODE_ENV=production)
-SIGNAL_SEED_DEMO=true pnpm dev
+OWNVERO_RANK_SEED_DEMO=true pnpm dev
 ```
 
 - **Web App (Ownvero Rank workspace)**: `http://localhost:5173`
-- **Fastify REST API**: `http://localhost:4000` (uses embedded PGlite at `.signal-data/pglite` in development; requires PostgreSQL `DATABASE_URL` in production)
-- **MCP Server**: `SIGNAL_API_TOKEN=<token> pnpm dev:mcp`
+- **Fastify REST API**: `http://localhost:4000` (uses embedded PGlite at `.ownvero-rank-data/pglite` in development; requires PostgreSQL `DATABASE_URL` in production)
+- **MCP Server**: `OWNVERO_RANK_API_TOKEN=<token> pnpm dev:mcp`
 
 ## Commercial Deployment
 
 - **Self-Hosted Docker Compose (Customer-Owned Infrastructure)**:
   ```bash
   cp .env.example .env
-  # Fill POSTGRES_PASSWORD, SIGNAL_MASTER_KEY (openssl rand -base64 48), SIGNAL_BOOTSTRAP_TOKEN
+  # Fill POSTGRES_PASSWORD, OWNVERO_RANK_MASTER_KEY (openssl rand -base64 48), OWNVERO_RANK_BOOTSTRAP_TOKEN
   docker compose up -d --build
   ```
   Starts hardened `postgres:16-alpine`, non-root Ownvero Rank API (`127.0.0.1:4000`), persistent background worker (`worker.mjs`), and Nginx web frontend (`127.0.0.1:5173`). Put Caddy/Nginx/Traefik TLS in front for public HTTPS.
 - **Hosted Vercel + Neon PostgreSQL**:
-  `pnpm build:vercel` runs checksummed migrations over `DATABASE_URL_UNPOOLED`, builds `@signal/web`, bundles `@signal/api` into Vercel Build Output API v3 (`.vercel/output`), and registers `/api/cron/tick` with production security headers. For high-frequency crawls/schedules beyond serverless limits, run the Docker `worker` service against the same Neon database.
+  `pnpm build:vercel` runs checksummed migrations over `DATABASE_URL_UNPOOLED`, builds `@ownvero-rank/web`, bundles `@ownvero-rank/api` into Vercel Build Output API v3 (`.vercel/output`), and registers `/api/cron/tick` with production security headers. For high-frequency crawls/schedules beyond serverless limits, run the Docker `worker` service against the same Neon database.
 
 See [Deployment, Self-Hosting & Migration Guide](docs/DEPLOYMENT_GUIDE.md) for full instructions covering backups (`scripts/pg-backup.sh`), restores (`scripts/pg-restore.sh`), upgrades, rollbacks, HTTPS, and offline perpetual licensing.
 
@@ -60,6 +60,6 @@ python3 scripts/e2e_browser_check.py  # Live Playwright E2E across all 9 section
 ## Provenance & Honesty Policy
 
 - Live customer workspaces start cleanly via URL-first evidence-backed onboarding (`POST /api/onboarding/discover` → `POST /api/onboarding/complete`).
-- Optional fictional demo workspaces (`Harbourline Drainage (Demo)`, `Ledgerly Ops (Demo)`, `Brightside Events (Demo)`) are strictly opt-in (`SIGNAL_SEED_DEMO=true`), disabled in `NODE_ENV=production`, and explicitly tagged `Demo data` (`demo_seed`).
+- Optional fictional demo workspaces (`Harbourline Drainage (Demo)`, `Ledgerly Ops (Demo)`, `Brightside Events (Demo)`) are strictly opt-in (`OWNVERO_RANK_SEED_DEMO=true`), disabled in `NODE_ENV=production`, and explicitly tagged `Demo data` (`demo_seed`).
 - Missing third-party BYOK credentials never trigger fabricated responses; API routes return honest `409`/`424 PROVIDER_UNAVAILABLE` responses and unknown metrics remain `null` / `—`.
 - Offline perpetual software licensing (`SIG-PERP-V2-*` Ed25519 signed keys and `SIG-PERP-*` offline keys) operates with zero external license-server phone-home and cleanly separates software usage rights from customer-borne hosting, search-data, and AI inference costs.

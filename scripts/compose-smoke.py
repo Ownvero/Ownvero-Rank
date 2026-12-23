@@ -45,11 +45,11 @@ class Client:
         if data is not None:
             req.add_header("content-type", "application/json")
         if csrf:
-            req.add_header("x-requested-with", "signal")
+            req.add_header("x-requested-with", "ownvero-rank")
         if self.cookie:
             req.add_header("cookie", self.cookie)
         if self.tenant:
-            req.add_header("x-signal-tenant", self.tenant)
+            req.add_header("x-ownvero-rank-tenant", self.tenant)
         try:
             with urllib.request.urlopen(req, timeout=30) as res:
                 status, headers, raw = res.status, dict(res.headers), res.read()
@@ -111,20 +111,20 @@ def setup(args: argparse.Namespace) -> None:
     status, body, _ = c.call("GET", "/api/auth/status")
     check("setup is open and requires a token", status == 200 and body.get("bootstrapTokenRequired") is True, body)
 
-    email = f"owner-{secrets.token_hex(4)}@signal.invalid"
+    email = f"owner-{secrets.token_hex(4)}@ownvero-rank.invalid"
     password = secrets.token_urlsafe(18)
     creds = {"email": email, "name": "Smoke Owner", "password": password, "workspaceName": "Smoke Workspace"}
     status, _, _ = c.call("POST", "/api/auth/bootstrap", {**creds, "bootstrapToken": "wrong-token"})
     check("bootstrap with a wrong token is refused", status == 403, status)
-    status, body, _ = c.call("POST", "/api/auth/bootstrap", {**creds, "bootstrapToken": env["SIGNAL_BOOTSTRAP_TOKEN"]})
+    status, body, _ = c.call("POST", "/api/auth/bootstrap", {**creds, "bootstrapToken": env["OWNVERO_RANK_BOOTSTRAP_TOKEN"]})
     check("first owner bootstrapped", status == 201 and bool(c.cookie), status)
     c.tenant = body["memberships"][0]["tenantId"]
-    status, _, _ = c.call("POST", "/api/auth/bootstrap", {**creds, "email": "second@signal.invalid", "bootstrapToken": env["SIGNAL_BOOTSTRAP_TOKEN"]})
+    status, _, _ = c.call("POST", "/api/auth/bootstrap", {**creds, "email": "second@ownvero-rank.invalid", "bootstrapToken": env["OWNVERO_RANK_BOOTSTRAP_TOKEN"]})
     check("a second bootstrap is refused", status in (403, 409), status)
 
     status, _, _ = c.call("POST", "/api/projects", {"name": "Forged", "primaryDomain": "forged.invalid"}, csrf=False)
     check("cookie-authenticated write without the CSRF header is refused", status == 403, status)
-    status, body, _ = c.call("POST", "/api/projects", {"name": "Smoke Project", "primaryDomain": "signal-smoke.invalid"})
+    status, body, _ = c.call("POST", "/api/projects", {"name": "Smoke Project", "primaryDomain": "ownvero-rank-smoke.invalid"})
     check("project created", status == 201, status)
     project_id = body["project"]["id"]
 
@@ -134,10 +134,10 @@ def setup(args: argparse.Namespace) -> None:
     html = (
         "<!doctype html><html lang=en><head><title>Smoke page</title>"
         "<meta name=description content='Fictional page for the installation smoke test.'>"
-        "<link rel=canonical href='https://signal-smoke.invalid/'></head>"
+        "<link rel=canonical href='https://ownvero-rank-smoke.invalid/'></head>"
         "<body><h1>Smoke page</h1><p>Evidence recorded from pasted HTML.</p></body></html>"
     )
-    status, body, _ = c.call("POST", f"/api/projects/{project_id}/audits", {"url": "https://signal-smoke.invalid/", "html": html})
+    status, body, _ = c.call("POST", f"/api/projects/{project_id}/audits", {"url": "https://ownvero-rank-smoke.invalid/", "html": html})
     check("pasted-HTML audit recorded", status in (200, 201), status)
     pages = wait_for_pages(c, project_id, 1, args.legacy)
     check("page inventory becomes fresh with the audited page", pages.get("status") == 200 and (pages.get("total") or 0) >= 1, pages)

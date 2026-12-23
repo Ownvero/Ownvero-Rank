@@ -1,5 +1,5 @@
 {
-  "name": "@signal/mcp",
+  "name": "@ownvero-rank/mcp",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -9,12 +9,12 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@signal/contracts": "workspace:*",
-    "@signal/db": "workspace:*",
-    "@signal/search-infra": "workspace:*",
-    "@signal/ai-visibility": "workspace:*",
-    "@signal/intelligence": "workspace:*",
-    "@signal/content-execution": "workspace:*",
+    "@ownvero-rank/contracts": "workspace:*",
+    "@ownvero-rank/db": "workspace:*",
+    "@ownvero-rank/search-infra": "workspace:*",
+    "@ownvero-rank/ai-visibility": "workspace:*",
+    "@ownvero-rank/intelligence": "workspace:*",
+    "@ownvero-rank/content-execution": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.11.0",
     "zod": "4.6.7"
   }

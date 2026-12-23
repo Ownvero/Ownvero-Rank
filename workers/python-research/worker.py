@@ -52,7 +52,7 @@ def extract_main_content(html: str) -> dict[str, Any]:
         "text": text,
         "word_count": len(words),
         "char_count": len(text),
-        "extractor": "signal-python-stdlib-v1",
+        "extractor": "ownvero-rank-python-stdlib-v1",
     }
 
 
@@ -133,7 +133,7 @@ def score_citation_prominence(query: str, passages: list[dict[str, str]]) -> lis
 
 def main() -> None:
     if len(sys.argv) < 2:
-        print(json.dumps({"status": "ready", "worker": "signal-python-research"}))
+        print(json.dumps({"status": "ready", "worker": "ownvero-rank-python-research"}))
         return
     cmd = sys.argv[1]
     payload = json.loads(sys.stdin.read() or "{}")

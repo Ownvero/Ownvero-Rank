@@ -6,7 +6,7 @@ coverage/
 *.log
 .env
 .env.local
-.signal-data/
+.ownvero-rank-data/
 __pycache__/
 *.pyc
 .pytest_cache/

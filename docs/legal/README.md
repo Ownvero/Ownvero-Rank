@@ -3,8 +3,8 @@
 **Draft for legal review. Nothing here has been reviewed by a lawyer, and nothing here is a licensing decision.**
 
 Generated on 15 December 2026 by `scripts/legal-inventory.py` from the four release images, after the web-image security rebuild:
-- `signal-runtime` (amd64, arm64): Alpine 3.25.0, Node.js 22.24.0
-- `signal-web` (amd64, arm64): Alpine 3.24.4, nginx 1.30.9
+- `ownvero-rank-runtime` (amd64, arm64): Alpine 3.25.0, Node.js 22.24.0
+- `ownvero-rank-web` (amd64, arm64): Alpine 3.24.4, nginx 1.30.9
 
 | File | What it is |
 | --- | --- |
@@ -33,6 +33,6 @@ pnpm -r licenses list --prod --json --long > /tmp/pnpm-licenses.json
 curl -sSfO https://nodejs.org/dist/v22.24.0/node-v22.24.0-linux-x64.tar.xz   # then extract */LICENSE to /tmp/node-LICENSE.txt
 python3 -I scripts/legal-inventory.py --out docs/legal --pnpm /tmp/pnpm-licenses.json \
   --node-license /tmp/node-LICENSE.txt --node-version 22.24.0 \
-  --image runtime-amd64=signal-runtime:amd64 --image runtime-arm64=signal-runtime:arm64 \
-  --image web-amd64=signal-web:amd64 --image web-arm64=signal-web:arm64
+  --image runtime-amd64=ownvero-rank-runtime:amd64 --image runtime-arm64=ownvero-rank-runtime:arm64 \
+  --image web-amd64=ownvero-rank-web:amd64 --image web-arm64=ownvero-rank-web:arm64
 ```

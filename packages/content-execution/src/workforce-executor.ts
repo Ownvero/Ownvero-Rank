@@ -1,8 +1,8 @@
-import { sanitizeUntrustedContent } from '@signal/contracts';
+import { sanitizeUntrustedContent } from '@ownvero-rank/contracts';
 
 /**
  * Executable Ownvero Automate:
- * One Central Assistant (`signal_assistant`) + Six Executable Specialists:
+ * One Central Assistant (`ownvero_rank_assistant`) + Six Executable Specialists:
  * 1. Search Strategist (`search_strategist`)
  * 2. Technical Engineer (`technical_engineer`)
  * 3. Market Researcher (`market_researcher`)
@@ -16,7 +16,7 @@ import { sanitizeUntrustedContent } from '@signal/contracts';
  */
 
 export type SpecialistAgentId =
-  | 'signal_assistant'
+  | 'ownvero_rank_assistant'
   | 'search_strategist'
   | 'technical_engineer'
   | 'market_researcher'
@@ -38,7 +38,7 @@ export interface ExecutableAgentSpec {
 
 export const EXECUTABLE_WORKFORCE: readonly ExecutableAgentSpec[] = [
   {
-    id: 'signal_assistant',
+    id: 'ownvero_rank_assistant',
     name: 'Ownvero Rank Central Assistant',
     role: 'Routes user goals to the right specialist, synthesizes cross-module evidence, and tracks open approvals',
     isCentralAssistant: true,
@@ -187,7 +187,7 @@ export function executeSpecialistTask(params: {
     else if (/visibility|citation|chatgpt|perplexity|gemini|claude|grok/i.test(lower)) effectiveAgent = 'ai_visibility_analyst';
     else if (/content|brief|draft|publish|article|rewrite/i.test(lower)) effectiveAgent = 'content_strategist';
     else if (/competitor|backlink|market|source/i.test(lower)) effectiveAgent = 'market_researcher';
-    else if (/revenue|roi|lighthouse|speed|commerce|experiment|ovelio/i.test(lower)) effectiveAgent = 'performance_auditor';
+    else if (/revenue|roi|lighthouse|speed|commerce|experiment|ownvero-crm/i.test(lower)) effectiveAgent = 'performance_auditor';
     else effectiveAgent = 'search_strategist';
 
     steps.push({

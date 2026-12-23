@@ -6,12 +6,12 @@ from uuid import uuid4
 
 from playwright.sync_api import expect, sync_playwright
 
-base = os.environ.get("SIGNAL_WEB_URL", "http://127.0.0.1:4197").rstrip("/")
+base = os.environ.get("OWNVERO_RANK_WEB_URL", "http://127.0.0.1:4197").rstrip("/")
 if urlparse(base).hostname not in {"127.0.0.1", "localhost", "::1"}:
     raise SystemExit("Requires a disposable loopback demo.")
-out = Path(os.environ.get("SIGNAL_SCREENSHOT_DIR", "test-results/editorial"))
+out = Path(os.environ.get("OWNVERO_RANK_SCREENSHOT_DIR", "test-results/editorial"))
 out.mkdir(parents=True, exist_ok=True)
-headers = {"x-requested-with": "signal", "x-signal-tenant": "tenant_demo"}
+headers = {"x-requested-with": "ownvero-rank", "x-ownvero-rank-tenant": "tenant_demo"}
 errors = []
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.environ.get("CHROME_PATH") or None)
@@ -20,7 +20,7 @@ with sync_playwright() as pw:
     expect.set_options(timeout=30000)
     page.on("pageerror", lambda err: errors.append(str(err)))
     auth = page.request.post(base + "/api/auth/login", headers=headers, data={
-        "email": "qa@signal.test", "password": "signal-qa-password-2026",
+        "email": "qa@ownvero-rank.test", "password": "ownvero-rank-qa-password-2026",
     })
     assert auth.ok, auth.status
     title = "Inspection checklist " + uuid4().hex[:6]

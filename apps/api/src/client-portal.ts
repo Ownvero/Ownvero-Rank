@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import { auditLogs, hashToken, sql, type SignalDb } from '@signal/db';
-import type { PeriodMetrics } from '@signal/contracts';
+import { auditLogs, hashToken, sql, type OwnveroRankDb } from '@ownvero-rank/db';
+import type { PeriodMetrics } from '@ownvero-rank/contracts';
 import { httpError, requirePermission } from './auth.js';
 import { readPortfolio } from './portfolio.js';
 
@@ -17,7 +17,7 @@ function reportPeriod(metrics: PeriodMetrics) {
   return { observations, mentions, citations, recommendations, pages, readiness, events, conversions, lastEvidence };
 }
 
-export function registerClientPortal(app: FastifyInstance, db: SignalDb) {
+export function registerClientPortal(app: FastifyInstance, db: OwnveroRankDb) {
   const path = '/api/projects/:projectId/client-grants';
   app.post(path, { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req, reply) => {
     const { tenantId, projectId, userId } = manager(req);

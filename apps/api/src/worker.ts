@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { createDatabase } from '@signal/db';
+import { createDatabase } from '@ownvero-rank/db';
 import { drainQueue } from './job-runtime.js';
 
 /**
@@ -10,15 +10,15 @@ const workerId = `worker-${process.env.HOSTNAME ?? 'local'}-${crypto.randomUUID(
 let stopping = false;
 
 async function main() {
-  const masterKey = process.env.SIGNAL_MASTER_KEY;
-  if (!masterKey || masterKey.length < 32) throw new Error('SIGNAL_MASTER_KEY (>= 32 chars) is required');
+  const masterKey = process.env.OWNVERO_RANK_MASTER_KEY;
+  if (!masterKey || masterKey.length < 32) throw new Error('OWNVERO_RANK_MASTER_KEY (>= 32 chars) is required');
   const { db, close } = await createDatabase({
     databaseUrl: process.env.DATABASE_URL,
     migrationUrl: process.env.DATABASE_URL_UNPOOLED,
-    pglitePath: process.env.SIGNAL_PGLITE_PATH,
+    pglitePath: process.env.OWNVERO_RANK_PGLITE_PATH,
     poolMax: 4,
   });
-  const idleMs = Number(process.env.SIGNAL_WORKER_IDLE_MS ?? 5000);
+  const idleMs = Number(process.env.OWNVERO_RANK_WORKER_IDLE_MS ?? 5000);
   console.log(`[Ownvero Rank worker] ${workerId} started`);
   const shutdown = () => {
     stopping = true;

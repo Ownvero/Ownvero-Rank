@@ -1,4 +1,4 @@
-import type { ClickChange, ClickWeek, WeeklyClickOutlook } from '@signal/contracts';
+import type { ClickChange, ClickWeek, WeeklyClickOutlook } from '@ownvero-rank/contracts';
 
 type Counts = { clicks: number; impressions: number };
 

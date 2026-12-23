@@ -39,9 +39,9 @@ The marked demo inventory also passed [second-page navigation and reload](eviden
 Use a disposable PostgreSQL 16 service granting creation of temporary test databases. No provider credentials or network crawl are needed.
 
 ```sh
-export SIGNAL_TEST_PG_ADMIN_URL=postgres://signal@127.0.0.1:5544/postgres
+export OWNVERO_RANK_TEST_PG_ADMIN_URL=postgres://ownvero_rank@127.0.0.1:5544/postgres
 pnpm exec vitest run apps/api/src/crawl-jobs.test.ts apps/api/src/website-investigation.test.ts packages/search-infra/src/crawl-policy.test.ts packages/search-infra/src/search-infra.test.ts
-SIGNAL_CRAWL_SCALE=1 pnpm exec vitest run apps/api/src/crawl-jobs.test.ts -t 'staged URL'
+OWNVERO_RANK_CRAWL_SCALE=1 pnpm exec vitest run apps/api/src/crawl-jobs.test.ts -t 'staged URL'
 ```
 
 After disposable demo setup as in [the operator guide](ARCHITECTURE.md), run `python3 scripts/website-check.py`. [Browser evidence](evidence/completion/website-change-previews.png) covers an imported snapshot, two resolved page checks, the three preview fields, queue limit validation, reload and mobile width.

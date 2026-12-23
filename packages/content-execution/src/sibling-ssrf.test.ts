@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { dispatchSignedSiblingWebhook, fetchWorkforceOsTask } from './sibling-integrations.js';
 
 const base = {
-  provider: 'ovelio' as const,
+  provider: 'ownvero_crm' as const,
   secret: 'x'.repeat(40),
   deliveryKey: 'dk_ssrf',
   payload: { probe: true },

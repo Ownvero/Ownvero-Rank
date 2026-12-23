@@ -1,4 +1,4 @@
-import type { DiagnosisStage, Opportunity } from '@signal/contracts';
+import type { DiagnosisStage, Opportunity } from '@ownvero-rank/contracts';
 
 /**
  * Proprietary Ownvero Rank Opportunity Engine.

@@ -4,7 +4,7 @@
 
 1. **Start Clean or Demo Mode**:
    - For a live customer proof-of-value, sign into a production workspace and click **Add a website** (no demo fixtures).
-   - For an offline sandbox walkthrough, boot locally with `SIGNAL_SEED_DEMO=true pnpm dev` and select **Ownvero Rank Demo Workspace (fictional data)** (`Harbourline Drainage (Demo)` — every seeded metric carries an explicit `Demo data` badge).
+   - For an offline sandbox walkthrough, boot locally with `OWNVERO_RANK_SEED_DEMO=true pnpm dev` and select **Ownvero Rank Demo Workspace (fictional data)** (`Harbourline Drainage (Demo)` — every seeded metric carries an explicit `Demo data` badge).
 2. **URL-First Evidence-Backed Onboarding** (`Website → Review → Plan`):
    - Enter any public HTTPS website URL. Ownvero Rank fetches the homepage, `robots.txt`, and `sitemap.xml` (SSRF-protected), presenting discovered business identity, offerings, audiences, competitor candidates, starter keywords, and buyer prompts with exact source evidence.
    - Confirm or edit findings, pick a monthly BYOK budget cap, and create the workspace. Ownvero Rank automatically runs an initial technical audit, registers a weekly crawl schedule, and synthesises initial opportunities.
@@ -31,7 +31,7 @@
 
 | Step | Action | Required? |
 | :--- | :--- | :--- |
-| 1 | Claim owner account using `SIGNAL_BOOTSTRAP_TOKEN` and create workspace | Required |
+| 1 | Claim owner account using `OWNVERO_RANK_BOOTSTRAP_TOKEN` and create workspace | Required |
 | 2 | Onboard primary website via URL-first wizard; confirm offerings, competitors & prompts | Required |
 | 3 | Review initial technical audit, robots.txt AI-bot blocks & internal linking opportunities | Core (no paid keys needed) |
 | 4 | Import existing GSC / keyword / backlink CSVs or connect first-party GSC/GA4/Bing/GBP tokens | Optional (free) |
@@ -39,5 +39,5 @@
 | 6 | Set per-project monthly budget cap (atomic reservation prevents overspend) | Recommended |
 | 7 | Connect WordPress, GitHub PR, or signed CMS Webhook for approval-gated publishing & rollback | Optional |
 | 8 | Configure white-label agency branding and schedule weekly executive PDF/HTML reports | Optional (Agency/Enterprise) |
-| 9 | Mint a scoped `SIGNAL_API_TOKEN` for MCP agents (`apps/mcp`) if connecting external AI assistants | Optional |
+| 9 | Mint a scoped `OWNVERO_RANK_API_TOKEN` for MCP agents (`apps/mcp`) if connecting external AI assistants | Optional |
 | 10 | Schedule nightly `./scripts/pg-backup.sh` on self-hosted Postgres or enable Neon point-in-time recovery | Recommended |

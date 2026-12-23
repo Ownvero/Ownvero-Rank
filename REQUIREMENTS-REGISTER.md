@@ -1,6 +1,6 @@
 # Ownvero Rank V2.1 requirements register
 
-15 December 2026 · Branch `completion/signal-v2.1` · [Release decision](RELEASE_DECISION.md) · [Resume ledger](RESUME.md)
+15 December 2026 · Branch `completion/ownvero-rank-v2.1` · [Release decision](RELEASE_DECISION.md) · [Resume ledger](RESUME.md)
 
 Each requirement of the V2.1 final completion brief carries one status:
 
@@ -9,15 +9,15 @@ Each requirement of the V2.1 final completion brief carries one status:
 * **MISSING**: not built.
 * **EXTERNALLY BLOCKED**: needs hardware, accounts, people or authority this environment lacks.
 
-"Local" means a disposable installation on the verification host: Linux 6.18 x86-64, 4 vCPU Intel Xeon @ 2.10 GHz, 15.7 GiB RAM, PostgreSQL 16.15, Node 22, Docker 29.9.3. Revisions are on `completion/signal-v2.1`.
+"Local" means a disposable installation on the verification host: Linux 6.18 x86-64, 4 vCPU Intel Xeon @ 2.10 GHz, 15.7 GiB RAM, PostgreSQL 16.15, Node 22, Docker 29.9.3. Revisions are on `completion/ownvero-rank-v2.1`.
 
 ## 1. Integrations
 
 | Requirement | Status | Evidence |
 | --- | --- | --- |
 | Fix the Ownvero Automate delegation defect | **VERIFIED** | `d5261fc`. The payload now matches the repository's real contract (signed `POST /api/webhook`, `type:'run'` body). [Schema acceptance](docs/v2/evidence/v21/integrations/workforce-os-schema-verification.json); [old payload rejected](docs/v2/evidence/v21/integrations/workforce-os-schema-old-payload-rejected.json) |
-| Ownvero CRM integration (optional) | **VERIFIED** locally / **EXTERNALLY BLOCKED** live | Signature scheme and attribution models matched to `Ownvero/ovelio@0e6318a6` ([final-workflows-v21.test.ts](apps/api/src/final-workflows-v21.test.ts)). No deployed Ownvero CRM was available. |
-| Ownvero Leads integration (optional) | **VERIFIED** locally / **EXTERNALLY BLOCKED** live | The CSV export is accepted by Ownvero Leads's import rules ([verification](docs/v2/evidence/v21/integrations/prospectra-csv-import-verification.json)). |
+| Ownvero CRM integration (optional) | **VERIFIED** locally / **EXTERNALLY BLOCKED** live | Signature scheme and attribution models matched to `Ownvero/Ownvero-CRM@0e6318a6` ([final-workflows-v21.test.ts](apps/api/src/final-workflows-v21.test.ts)). No deployed Ownvero CRM was available. |
+| Ownvero Leads integration (optional) | **VERIFIED** locally / **EXTERNALLY BLOCKED** live | The CSV export is accepted by Ownvero Leads's import rules ([verification](docs/v2/evidence/v21/integrations/ownvero-leads-csv-import-verification.json)). |
 | Integrations stay optional, fail closed and are SSRF-safe | **VERIFIED** | Not-connected states in the UI. `a34e848` guarded HTTPS with rebinding tests ([sibling-ssrf.test.ts](packages/content-execution/src/sibling-ssrf.test.ts)). |
 | Reference repositories read-only, with no mandatory runtime dependency | **VERIFIED** | [REFERENCE-REPOSITORIES.md](docs/v2/REFERENCE-REPOSITORIES.md): eight clones, pinned, with clean working trees |
 

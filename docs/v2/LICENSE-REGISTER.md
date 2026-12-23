@@ -12,7 +12,7 @@ SIGNAL's own source carries no licence file. Every workspace package is marked `
 | --- | --- |
 | [`pnpm-licenses-prod.json`](evidence/v21/supply-chain/pnpm-licenses-prod.json) | 261 production npm packages from `pnpm licenses list -r --prod`. These are bundled into the API bundle and the web assets. |
 | [`sbom-source.spdx.json`](evidence/v21/supply-chain/sbom-source.spdx.json) / [`.cdx.json`](evidence/v21/supply-chain/sbom-source.cdx.json) | Syft 1.57.2 SBOM of the source tree, covering development tooling and production dependencies. |
-| `sbom-signal-{runtime,web}-{amd64,arm64}.{spdx,cdx}.json` in [supply-chain evidence](evidence/v21/supply-chain/) | Syft SBOMs of the four shipped images. |
+| `sbom-ownvero-rank-{runtime,web}-{amd64,arm64}.{spdx,cdx}.json` in [supply-chain evidence](evidence/v21/supply-chain/) | Syft SBOMs of the four shipped images. |
 
 The runtime image holds an esbuild bundle, so its SBOM lists only Node.js and the Alpine packages. The npm code inside the bundle is covered by the production inventory and the source SBOM.
 
@@ -36,8 +36,8 @@ No production npm dependency carries a copyleft or source-available licence. The
 
 | Image | Base | Notable licences |
 | --- | --- | --- |
-| `signal-runtime` | `node:22-alpine` (Alpine 3.25) | Node.js 22.24.0 (MIT, plus the bundled third-party notices in its distribution). OpenSSL 3.5 (Apache-2.0), musl (MIT), zlib (Zlib). GPL-2.0-only for BusyBox, apk-tools, alpine-baselayout and scanelf. GPL/LGPL with the GCC runtime exception for libgcc, libstdc++ and libatomic. |
-| `signal-web` | `nginx:1.30-alpine` (Alpine 3.24) | nginx 1.30.9 and njs (BSD-2-Clause style), PCRE2 (BSD-3-Clause), OpenSSL (Apache-2.0). GPL-2.0-only for BusyBox and apk-tools. LGPL for libintl, geoip and libidn2 (dual GPL/LGPL). gettext-envsubst (GPL-3.0-or-later). FreeType (FTL or GPL-2.0-or-later). |
+| `ownvero-rank-runtime` | `node:22-alpine` (Alpine 3.25) | Node.js 22.24.0 (MIT, plus the bundled third-party notices in its distribution). OpenSSL 3.5 (Apache-2.0), musl (MIT), zlib (Zlib). GPL-2.0-only for BusyBox, apk-tools, alpine-baselayout and scanelf. GPL/LGPL with the GCC runtime exception for libgcc, libstdc++ and libatomic. |
+| `ownvero-rank-web` | `nginx:1.30-alpine` (Alpine 3.24) | nginx 1.30.9 and njs (BSD-2-Clause style), PCRE2 (BSD-3-Clause), OpenSSL (Apache-2.0). GPL-2.0-only for BusyBox and apk-tools. LGPL for libintl, geoip and libidn2 (dual GPL/LGPL). gettext-envsubst (GPL-3.0-or-later). FreeType (FTL or GPL-2.0-or-later). |
 
 Syft reports Node.js as `NOASSERTION` because the official image installs Node from a tarball rather than as an Alpine package. Node.js is MIT-licensed, and its distribution includes the licences of its vendored dependencies.
 

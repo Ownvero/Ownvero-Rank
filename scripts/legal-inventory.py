@@ -3,7 +3,7 @@
 
     python3 -I scripts/legal-inventory.py --out docs/legal \
         --pnpm pnpm-licenses-prod.json --node-license node-LICENSE.txt \
-        --image runtime-amd64=signal-runtime:amd64 --image web-amd64=signal-web:amd64 ...
+        --image runtime-amd64=ownvero-rank-runtime:amd64 --image web-amd64=ownvero-rank-web:amd64 ...
 
 --pnpm is the output of `pnpm -r licenses list --prod --json --long`, run in a
 checkout with dependencies installed: licence texts are read from the package

@@ -1,8 +1,8 @@
 import crypto from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { createTestDatabase, createUser, DEMO_TENANT_ID, seedDemoWorkspace, sql, upsertMembership, type DatabaseHandle } from '@signal/db';
-import type { PageInventory } from '@signal/contracts';
+import { createTestDatabase, createUser, DEMO_TENANT_ID, seedDemoWorkspace, sql, upsertMembership, type DatabaseHandle } from '@ownvero-rank/db';
+import type { PageInventory } from '@ownvero-rank/contracts';
 import { buildApiServer } from './app.js';
 
 describe('Page intelligence', () => {
@@ -13,7 +13,7 @@ describe('Page intelligence', () => {
   let other: string;
   const id='proj_demo_drainage';
   const prefix='/api/projects/'+id+'/pages';
-  const headers = (cookie=owner,tenant=DEMO_TENANT_ID) => ({cookie,'x-signal-tenant':tenant,'x-requested-with':'signal'});
+  const headers = (cookie=owner,tenant=DEMO_TENANT_ID) => ({cookie,'x-ownvero-rank-tenant':tenant,'x-requested-with':'ownvero-rank'});
   const get = (suffix='', tenant=DEMO_TENANT_ID) => app.inject({method:'GET',url:prefix+suffix,headers:headers(owner,tenant)});
   const post = (key:string,cookie=owner) => app.inject({method:'POST',url:prefix+'/'+key+'/review',headers:headers(cookie)});
   const target='https://harbourline.example/services/no-dig-drain-relining';

@@ -1,4 +1,4 @@
-import { assertStandardSerpQuery, dataForSeoLocation, normalizeHostname, reportedUsdCents } from '@signal/contracts';
+import { assertStandardSerpQuery, dataForSeoLocation, normalizeHostname, reportedUsdCents } from '@ownvero-rank/contracts';
 import { classifyKeywordIntent, type SearchIntent } from './seo-adapters.js';
 
 /**

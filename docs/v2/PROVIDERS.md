@@ -34,4 +34,4 @@ Before changing a paid default, add the corresponding tariff, reserve for bounde
 
 ## Local verification
 
-Run `pnpm --filter @signal/ai-visibility typecheck` and `pnpm exec vitest run packages/ai-visibility apps/api/src/api.test.ts apps/api/src/outcomes.test.ts`. The local run passed 31 tests, including nine adapter cases. These checks cover parsing, API integration and comparison safeguards. They cannot validate provider availability or actual cost.
+Run `pnpm --filter @ownvero-rank/ai-visibility typecheck` and `pnpm exec vitest run packages/ai-visibility apps/api/src/api.test.ts apps/api/src/outcomes.test.ts`. The local run passed 31 tests, including nine adapter cases. These checks cover parsing, API integration and comparison safeguards. They cannot validate provider availability or actual cost.

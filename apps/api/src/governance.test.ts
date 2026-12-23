@@ -1,8 +1,8 @@
 import crypto from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { createTestDatabase, type DatabaseHandle } from '@signal/db';
-import { DurableJobQueue } from '@signal/jobs';
+import { createTestDatabase, type DatabaseHandle } from '@ownvero-rank/db';
+import { DurableJobQueue } from '@ownvero-rank/jobs';
 import { buildApiServer } from './app.js';
 import { runClaimedJob } from './job-runtime.js';
 
@@ -24,8 +24,8 @@ describe('V2.1 Governance: project-scoped staff & clients, emergency suspension,
 
   const hdr = (cookie: string) => ({
     cookie,
-    'x-signal-tenant': tenantId,
-    'x-requested-with': 'signal',
+    'x-ownvero-rank-tenant': tenantId,
+    'x-requested-with': 'ownvero-rank',
   });
 
   beforeAll(async () => {

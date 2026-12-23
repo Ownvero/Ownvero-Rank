@@ -368,7 +368,7 @@ export function V21IntegrationsPanel({ projectId }: { projectId: string }) {
   return (
     <Stack gap={4}>
       {canManage && <OAuthConnections projectId={projectId} />}
-      <OvelioPanel projectId={projectId} canManage={canManage} canApprove={canApprove} />
+      <OwnveroCrmPanel projectId={projectId} canManage={canManage} canApprove={canApprove} />
       <WorkforcePanel projectId={projectId} canManage={canManage} canApprove={canApprove} />
       <FirstPartyDaily projectId={projectId} />
       <Receipts projectId={projectId} />
@@ -423,17 +423,17 @@ function OAuthConnections({ projectId }: { projectId: string }) {
   );
 }
 
-function OvelioPanel({ projectId, canManage, canApprove }: { projectId: string; canManage: boolean; canApprove: boolean }) {
+function OwnveroCrmPanel({ projectId, canManage, canApprove }: { projectId: string; canManage: boolean; canApprove: boolean }) {
   const [model, setModel] = useState('u_shaped');
   const attribution = useV21Load<{ model: string; rows: Array<{ channel: string; currency: string; creditedCents: number; dealCount: number; touchpointCount: number }>; unattributedCentsByCurrency: Record<string, number> }>(
-    `${pid(projectId)}/integrations/ovelio/attribution?model=${model}`,
+    `${pid(projectId)}/integrations/ownvero-crm/attribution?model=${model}`,
   );
   const [secret, setSecret] = useState<{ signingSecret: string; endpoint: string } | null>(null);
   const [hookUrl, setHookUrl] = useState('');
   const [email, setEmail] = useState('');
   const { busy, notice, setNotice, run } = useAction();
-  const rotate = () => run(async () => setSecret(await apiFetch<{ signingSecret: string; endpoint: string }>(`${pid(projectId)}/integrations/ovelio/webhook-secret`, post())), 'New Ownvero CRM signing secret created. Copy it now; it is not shown again.');
-  const push = () => run(() => apiFetch(`${pid(projectId)}/integrations/ovelio/sync-outbound`, post({ hookUrl: hookUrl.trim(), contact: { email: email.trim() } })), 'Contact sent to Ownvero CRM with a signed delivery receipt.');
+  const rotate = () => run(async () => setSecret(await apiFetch<{ signingSecret: string; endpoint: string }>(`${pid(projectId)}/integrations/ownvero-crm/webhook-secret`, post())), 'New Ownvero CRM signing secret created. Copy it now; it is not shown again.');
+  const push = () => run(() => apiFetch(`${pid(projectId)}/integrations/ownvero-crm/sync-outbound`, post({ hookUrl: hookUrl.trim(), contact: { email: email.trim() } })), 'Contact sent to Ownvero CRM with a signed delivery receipt.');
   return (
     <PanelCard
       title="Ownvero CRM (optional)"
@@ -472,14 +472,14 @@ function OvelioPanel({ projectId, canManage, canApprove }: { projectId: string; 
 }
 
 function WorkforcePanel({ projectId, canManage, canApprove }: { projectId: string; canManage: boolean; canApprove: boolean }) {
-  const receipts = useV21Load<{ receipts: Array<Receipt & { payload: { input?: { signalTaskId?: string; objective?: string } }; response: { result?: { id?: string } } | null }> }>(`${pid(projectId)}/integrations/sibling-receipts`);
+  const receipts = useV21Load<{ receipts: Array<Receipt & { payload: { input?: { ownveroRankTaskId?: string; objective?: string } }; response: { result?: { id?: string } } | null }> }>(`${pid(projectId)}/integrations/sibling-receipts`);
   const [secret, setSecret] = useState('');
   const [serviceKey, setServiceKey] = useState('');
-  const [form, setForm] = useState({ endpointUrl: '', agentId: '', channel: 'signal', objective: '', budget: '0' });
+  const [form, setForm] = useState({ endpointUrl: '', agentId: '', channel: 'ownvero-rank', objective: '', budget: '0' });
   const [statuses, setStatuses] = useState<Record<string, string>>({});
   const { busy, notice, setNotice, run } = useAction();
   const delegated = (receipts.data?.receipts ?? []).filter((r) => r.provider === 'workforce_os' && r.direction === 'outbound' && r.status === 'delegated');
-  const rotate = (provider: 'workforce-os' | 'prospectra') =>
+  const rotate = (provider: 'workforce-os' | 'ownvero-leads') =>
     run(async () => {
       const r = await apiFetch<{ secret: string; webhookEndpoint: string }>(`${pid(projectId)}/integrations/${provider}/signing-secret`, post());
       setSecret(`${provider}: ${r.secret} (callback ${r.webhookEndpoint})`);
@@ -511,7 +511,7 @@ function WorkforcePanel({ projectId, canManage, canApprove }: { projectId: strin
       {canManage && (
         <Grid columns={{ minWidth: 200, max: 3 }} gap={2} align="end">
           <Button label="Create Ownvero Automate signing secret" variant="ghost" isDisabled={busy} onClick={() => void rotate('workforce-os')} />
-          <Button label="Create Ownvero Leads relay secret" variant="ghost" isDisabled={busy} onClick={() => void rotate('prospectra')} />
+          <Button label="Create Ownvero Leads relay secret" variant="ghost" isDisabled={busy} onClick={() => void rotate('ownvero-leads')} />
           <Stack direction="horizontal" gap={2} align="end">
             <TextInput label="Ownvero Automate service key" value={serviceKey} onChange={setServiceKey} />
             <Button label="Store key" variant="secondary" isDisabled={busy || serviceKey.trim().length < 32} onClick={() => void storeKey()} />
@@ -537,8 +537,8 @@ function WorkforcePanel({ projectId, canManage, canApprove }: { projectId: strin
           columns={[
             { key: 'o', header: 'Objective', renderCell: (r) => <Text size="sm">{r.payload.input?.objective ?? '—'}</Text> },
             { key: 'e', header: 'Ownvero Automate task', renderCell: (r) => <Text size="xsm" color="secondary">{r.response?.result?.id ?? '—'}</Text> },
-            { key: 's', header: 'Status', renderCell: (r) => <Token size="sm" label={statuses[r.payload.input?.signalTaskId ?? ''] ?? 'delegated'} /> },
-            { key: 'a', header: 'Action', align: 'end', renderCell: (r) => (r.payload.input?.signalTaskId ? <Button size="sm" variant="ghost" label="Check status" isDisabled={busy} onClick={() => void sync(r.payload.input!.signalTaskId!)} /> : null) },
+            { key: 's', header: 'Status', renderCell: (r) => <Token size="sm" label={statuses[r.payload.input?.ownveroRankTaskId ?? ''] ?? 'delegated'} /> },
+            { key: 'a', header: 'Action', align: 'end', renderCell: (r) => (r.payload.input?.ownveroRankTaskId ? <Button size="sm" variant="ghost" label="Check status" isDisabled={busy} onClick={() => void sync(r.payload.input!.ownveroRankTaskId!)} /> : null) },
           ]}
         />
       </LoadState>

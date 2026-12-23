@@ -1,4 +1,4 @@
-import type { EngineId } from '@signal/contracts';
+import type { EngineId } from '@ownvero-rank/contracts';
 
 interface SavedResponse {
   modelVersion?: string;

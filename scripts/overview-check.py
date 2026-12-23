@@ -1,7 +1,7 @@
 """Run the read-only Overview journey on a local seeded QA instance after bootstrap.
 
 Use Playwright Python with installed Chrome. Set AXE_PATH to a local axe.min.js.
-SIGNAL_WEB_URL, SIGNAL_SCREENSHOT_DIR and CHROME_PATH override the defaults.
+OWNVERO_RANK_WEB_URL, OWNVERO_RANK_SCREENSHOT_DIR and CHROME_PATH override the defaults.
 """
 from datetime import datetime, timedelta, timezone
 import hashlib
@@ -13,7 +13,7 @@ from urllib.parse import parse_qs, urlparse
 from playwright.sync_api import expect, sync_playwright
 
 
-base = os.getenv("SIGNAL_WEB_URL", "http://127.0.0.1:4197").rstrip("/")
+base = os.getenv("OWNVERO_RANK_WEB_URL", "http://127.0.0.1:4197").rstrip("/")
 origin = urlparse(base)
 if (origin.scheme not in ("http", "https") or origin.hostname not in ("localhost", "127.0.0.1", "::1")
         or origin.username or origin.password or origin.path or origin.query or origin.fragment):
@@ -21,11 +21,11 @@ if (origin.scheme not in ("http", "https") or origin.hostname not in ("localhost
 axe = Path(os.getenv("AXE_PATH", ""))
 if not axe.is_file():
     raise SystemExit("Set AXE_PATH to the local axe-core axe.min.js.")
-out = Path(os.getenv("SIGNAL_SCREENSHOT_DIR", "test-results/overview"))
+out = Path(os.getenv("OWNVERO_RANK_SCREENSHOT_DIR", "test-results/overview"))
 out.mkdir(parents=True, exist_ok=True)
 tenant, project = "tenant_demo", "proj_demo_drainage"
 start = f"{base}/?tenant={tenant}&project={project}&section=overview&range=30d&source=demo_seed"
-headers = {"x-requested-with": "signal", "x-signal-tenant": tenant}
+headers = {"x-requested-with": "ownvero-rank", "x-ownvero-rank-tenant": tenant}
 path = "/services/no-dig-drain-relining"
 target = "https://harbourline.example" + path
 key = hashlib.sha256(target.encode()).hexdigest()
@@ -130,12 +130,12 @@ with sync_playwright() as playwright:
     browser = playwright.chromium.launch(**({"executable_path": chrome} if chrome else {"channel": "chrome"}))
     page = browser.new_page(viewport={"width": 1440, "height": 900}, service_workers="block",
                             color_scheme="light", reduced_motion="reduce")
-    page.set_default_timeout(int(os.getenv("SIGNAL_BROWSER_TIMEOUT_MS", "10000")))
+    page.set_default_timeout(int(os.getenv("OWNVERO_RANK_BROWSER_TIMEOUT_MS", "10000")))
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.route("**/*", local_only)
     try:
         login = page.request.post(base + "/api/auth/login", headers=headers, max_redirects=0, data={
-            "email": "qa@signal.test", "password": "signal-qa-password-2026",
+            "email": "qa@ownvero-rank.test", "password": "ownvero-rank-qa-password-2026",
         })
         assert login.ok, "Run the local QA bootstrap journey first."
         page.goto(start, wait_until="networkidle")

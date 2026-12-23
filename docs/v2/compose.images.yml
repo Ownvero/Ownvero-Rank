@@ -1,11 +1,11 @@
 # Pair with the repository's docker-compose.yml and the matching image archive.
 services:
   api:
-    image: signal-runtime:${SIGNAL_ARCH:?Set SIGNAL_ARCH to amd64 or arm64}
+    image: ownvero-rank-runtime:${OWNVERO_RANK_ARCH:?Set OWNVERO_RANK_ARCH to amd64 or arm64}
     pull_policy: never
   worker:
-    image: signal-runtime:${SIGNAL_ARCH:?Set SIGNAL_ARCH to amd64 or arm64}
+    image: ownvero-rank-runtime:${OWNVERO_RANK_ARCH:?Set OWNVERO_RANK_ARCH to amd64 or arm64}
     pull_policy: never
   web:
-    image: signal-web:${SIGNAL_ARCH:?Set SIGNAL_ARCH to amd64 or arm64}
+    image: ownvero-rank-web:${OWNVERO_RANK_ARCH:?Set OWNVERO_RANK_ARCH to amd64 or arm64}
     pull_policy: never

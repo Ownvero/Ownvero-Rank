@@ -1,6 +1,6 @@
 import { V21AiEvidencePanel, V21CommercePanel, V21LocalPanel, V21WebsiteDepthPanel } from '../components/V21VisibilityWebsitePanels.js';
 import { useNavigation, useMedia, useTab } from '../navigation.js';
-import { summarizeVisibilityObservations } from '@signal/contracts/statistics';
+import { summarizeVisibilityObservations } from '@ownvero-rank/contracts/statistics';
 import { evidenceSource, sources, selectAnswers } from '../evidence.js';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Banner } from '@astryxdesign/core/Banner';
@@ -19,11 +19,11 @@ import { TextInput } from '@astryxdesign/core/TextInput';
 import { Token } from '@astryxdesign/core/Token';
 import {
   apiFetch,
-  signalApi,
+  ownveroRankApi,
   type IntegrationStatusItem,
   type OverviewResponse,
 } from '../api.js';
-import { EngineVisibilityChart, OriginToken, StatMetric } from '../components/SignalPrimitives.js';
+import { EngineVisibilityChart, OriginToken, StatMetric } from '../components/RankPrimitives.js';
 
 import { Icon } from '@astryxdesign/core/Icon';
 import { Globe, Link2, MessageCircle, Plus, Radio, ThumbsUp } from 'lucide-react';
@@ -86,10 +86,10 @@ export function VisibilitySection({ data, integrations, onRefresh, onNavigate }:
     setBusy(true);
     try {
       if (id) {
-        await signalApi.deletePrompt(data.project.id, id);
+        await ownveroRankApi.deletePrompt(data.project.id, id);
         setFeedback({ status: 'info', text: 'Prompt removed from the portfolio.' });
       } else {
-        const result = await signalApi.addPrompt(data.project.id, text.trim());
+        const result = await ownveroRankApi.addPrompt(data.project.id, text.trim());
         setFeedback({ status: 'info', text: result.prompt ? 'Prompt saved. Manage recurring checks in Automation.' : 'The prompt is already in the portfolio.' });
         setNewPrompt('');
       }
@@ -344,17 +344,17 @@ export function WebsiteSection({
   const [auditUrl, setAuditUrl] = useState(`https://${data.project.primaryDomain}/`);
   const [auditHtml, setAuditHtml] = useState('');
   const [lhStrategy, setLhStrategy] = useState<'mobile' | 'desktop'>('mobile');
-  const [lhResult, setLhResult] = useState<Awaited<ReturnType<typeof signalApi.runLighthouse>>['lighthouse'] | null>(null);
+  const [lhResult, setLhResult] = useState<Awaited<ReturnType<typeof ownveroRankApi.runLighthouse>>['lighthouse'] | null>(null);
   const [commerceReport, setCommerceReport] = useState<{ score: number; checks: Array<{ code: string; label: string; passed: boolean; evidence: string; recommendation: string }> } | null>(null);
 
   // Crawler logs state
   const [rawLogs, setRawLogs] = useState(data.project.dataOrigin === 'demo_seed' ? SAMPLE_LOGS : '');
-  const [logEvents, setLogEvents] = useState<Awaited<ReturnType<typeof signalApi.listCrawlerLogs>>['events']>([]);
+  const [logEvents, setLogEvents] = useState<Awaited<ReturnType<typeof ownveroRankApi.listCrawlerLogs>>['events']>([]);
 
   useEffect(() => {
     setSeedUrl(`https://${data.project.primaryDomain}/`);
     setAuditUrl(`https://${data.project.primaryDomain}/`);
-    void signalApi.listCrawlerLogs(data.project.id).then((r) => setLogEvents(r.events)).catch(() => undefined);
+    void ownveroRankApi.listCrawlerLogs(data.project.id).then((r) => setLogEvents(r.events)).catch(() => undefined);
   }, [data.project.id]);
 
   function openAudit(url?: string) {
@@ -373,7 +373,7 @@ export function WebsiteSection({
     setBusy(true);
     setFeedback(null);
     try {
-      const res = await signalApi.runSiteCrawl(data.project.id, {
+      const res = await ownveroRankApi.runSiteCrawl(data.project.id, {
         seedUrl: seedUrl.trim(),
         maxPages: Number(maxPages) || 12,
       });
@@ -395,7 +395,7 @@ export function WebsiteSection({
     setBusy(true);
     setFeedback(null);
     try {
-      const res = await signalApi.runAudit(data.project.id, {
+      const res = await ownveroRankApi.runAudit(data.project.id, {
         url: auditUrl.trim(),
         ...(auditMode === 'snapshot' ? { html: auditHtml } : {}),
       });
@@ -414,7 +414,7 @@ export function WebsiteSection({
     setBusy(true);
     setFeedback(null);
     try {
-      const res = await signalApi.runLighthouse(data.project.id, auditUrl.trim(), lhStrategy);
+      const res = await ownveroRankApi.runLighthouse(data.project.id, auditUrl.trim(), lhStrategy);
       setLhResult(res.lighthouse);
       setFeedback({ status: 'info', text: `Loaded live Lighthouse (${lhStrategy}) metrics for ${res.lighthouse.url}.` });
     } catch (err) {
@@ -429,12 +429,12 @@ export function WebsiteSection({
     setBusy(true);
     setFeedback(null);
     try {
-      const res = await signalApi.ingestCrawlerLogs(data.project.id, rawLogs);
+      const res = await ownveroRankApi.ingestCrawlerLogs(data.project.id, rawLogs);
       setFeedback({
         status: 'info',
         text: `Ingested ${res.summary.parsedLines} of ${res.summary.totalLines} log lines across ${Object.keys(res.summary.byBot).length} recognised user-agent signatures. Identity is unverified.`,
       });
-      const updated = await signalApi.listCrawlerLogs(data.project.id);
+      const updated = await ownveroRankApi.listCrawlerLogs(data.project.id);
       setLogEvents(updated.events);
     } catch (err) {
       setFeedback({ status: 'error', text: err instanceof Error ? err.message : 'Log ingestion failed.' });

@@ -1,8 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import { crawlPreviews } from './crawl-previews.js';
 import {
-  and, asc, crawlRuns, desc, eq, inArray, isNull, lte, pageAudits, projects, sql, type SignalDb,
-} from '@signal/db';
+  and, asc, crawlRuns, desc, eq, inArray, isNull, lte, pageAudits, projects, sql, type OwnveroRankDb,
+} from '@ownvero-rank/db';
 import { httpError, requirePermission } from './auth.js';
 
 const summary = {
@@ -21,7 +21,7 @@ const auditFields = {
 
 // The original response has no field for missing coverage. Withhold its
 // aggregate comparison unless both complete samples are interchangeable.
-export async function legacyCrawlDiff(db: SignalDb, runs: Array<typeof crawlRuns.$inferSelect>) {
+export async function legacyCrawlDiff(db: OwnveroRankDb, runs: Array<typeof crawlRuns.$inferSelect>) {
   const [latest, prior] = runs;
   if (!latest || !prior || latest.status !== 'completed' || prior.status !== 'completed' ||
       !latest.finishedAt || !prior.finishedAt || latest.finishedAt < latest.startedAt ||
@@ -53,7 +53,7 @@ export async function legacyCrawlDiff(db: SignalDb, runs: Array<typeof crawlRuns
   };
 }
 
-export function registerWebsiteInvestigation(app: FastifyInstance, db: SignalDb) {
+export function registerWebsiteInvestigation(app: FastifyInstance, db: OwnveroRankDb) {
   const prefix = '/api/projects/:projectId';
   async function scope(tenantId: string, projectId: string) {
     const [project] = await db.select({ id: projects.id }).from(projects)
@@ -127,7 +127,7 @@ export function registerWebsiteInvestigation(app: FastifyInstance, db: SignalDb)
         const selected = urls.slice(0, 50).map(item => item.url);
         window = { page, size: selected.length, hasNext: urls.length > 50 };
         member = selected.length ? and(
-          inArray(sql`signal_page_key(${pageAudits.url})`, selected.map(url => sql`signal_page_key(${url})`)),
+          inArray(sql`ownvero_rank_page_key(${pageAudits.url})`, selected.map(url => sql`ownvero_rank_page_key(${url})`)),
           inArray(pageAudits.url, selected),
         ) : sql`false`;
       }
